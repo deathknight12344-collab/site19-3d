@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SITE-19 廊道突圍 v9.3 — Three.js 全 3D WebGL</title>
+  <title>SITE-19 廊道突圍 v9.4 — Three.js 全 3D WebGL</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
 <div id="app">
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · BUILD v9.3 · 三模式光束 × GLB 3D</div>
+  <div id="versionWatermark">SITE-19 · BUILD v9.4 · GLB 3D × 聖光柱 × 省電切換</div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -23,6 +23,7 @@
     </div>
     <div class="top-btns">
       <button id="netBadge" class="net-badge" type="button">📡 雙機 3×怪海</button>
+      <button id="qualityBtn" class="icon-btn quality-btn" type="button">畫質：標準</button>
       <button id="beamStyleBtn" class="icon-btn" type="button" style="border-color:rgba(192,132,252,0.7);color:#e9d5ff;">⚡ 閃電鏈</button>
       <button id="muteBtn" class="icon-btn" type="button">🔊 音效</button>
       <button id="pauseBtn" class="icon-btn" type="button">⏸ 暫停</button>
@@ -111,7 +112,7 @@
   <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
   <div id="lobbyModal" class="overlay">
     <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 9.3 3D <span class="lobby-ver-badge">BUILD v8.7</span></h1>
+      <h1 class="card-title">SITE-19 廊道突圍 9.4 3D <span class="lobby-ver-badge">BUILD v9.4</span></h1>
       <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 90° 轉角運鏡 × 89 素材 × v3.0 搖滾樂譜</p>
 
       <div class="armory-bar">

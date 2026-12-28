@@ -2,6 +2,14 @@ import './style.css';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AudioEngine } from './audio.js';
+import {
+  autoLoadBossGlbs,
+  loadBossGlbSafe,
+  mountBossGlb,
+  updateBossGlbVisual,
+  createScp001HolyPillar,
+  updateScp001HolyPillar
+} from './threeEngine.js';
 window.THREE = { ...THREE, GLTFLoader };
 
 // === EMBEDDED 63 TRANSPARENT & HD WEBP ASSETS (SITE-19 v8.1) ===
@@ -829,8 +837,42 @@ const GAME_ASSETS = {
       lavaMat: null,
       glbModels: {},
       glbMixers: [],
-      beamStyle: 0
+      beamStyle: 0,
+      qualityMode: (() => {
+        try {
+          return localStorage.getItem('site19_quality_mode') === 'eco' ? 'eco' : 'standard';
+        } catch (_e) {
+          return 'standard';
+        }
+      })()
     };
+
+    function getEffectiveDpr() {
+      const raw = window.devicePixelRatio || 1;
+      return T.qualityMode === 'eco' ? Math.min(raw, 0.9) : Math.min(raw, 1.5);
+    }
+
+    function getParticleScale() {
+      return T.qualityMode === 'eco' ? 0.35 : 1.0;
+    }
+
+    function applyRainDrawRange() {
+      if (!T.rainPoints || !T.rainPoints.geometry) return;
+      const total = (T.rainPoints.userData && T.rainPoints.userData.totalCount) || 320;
+      const count = T.qualityMode === 'eco' ? Math.max(40, Math.round(total * 0.35)) : total;
+      T.rainPoints.geometry.setDrawRange(0, count);
+    }
+
+    function setQualityMode(mode) {
+      T.qualityMode = mode === 'eco' ? 'eco' : 'standard';
+      try { localStorage.setItem('site19_quality_mode', T.qualityMode); } catch (_e) {}
+      if (T.renderer) {
+        T.renderer.setPixelRatio(getEffectiveDpr());
+        T.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+      applyRainDrawRange();
+      return T.qualityMode;
+    }
 
     const SECTOR_THEMES = {
       re_corridor:     { fog: 0x07111e, fogDen: 0.028, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
@@ -1078,6 +1120,8 @@ const GAME_ASSETS = {
         rainGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
         const rainMat = new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.14, transparent: true, opacity: 0.65 });
         T.rainPoints = new THREE.Points(rainGeo, rainMat);
+        T.rainPoints.userData = { totalCount: rainCount };
+        applyRainDrawRange();
         T.corridorGroup.add(T.rainPoints);
       }
 
@@ -1193,7 +1237,7 @@ const GAME_ASSETS = {
       } catch (err) {
         return false;
       }
-      T.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      T.renderer.setPixelRatio(getEffectiveDpr());
       T.renderer.setSize(window.innerWidth, window.innerHeight, false);
 
       T.scene = new THREE.Scene();
@@ -1340,7 +1384,7 @@ const GAME_ASSETS = {
 
     function resize(w, h) {
       if (!T.ready) return;
-      T.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      T.renderer.setPixelRatio(getEffectiveDpr());
       T.renderer.setSize(w, h, false);
       T.camera.aspect = w / Math.max(1, h);
       T.camera.fov = (h > w) ? 68 : 56;
@@ -1395,7 +1439,8 @@ const GAME_ASSETS = {
       if (!T.ready) return;
       const wp = toWorldPos(nx, z, yMeters || 1.4);
       let spawned = 0;
-      for (let i = 0; i < T.particles.length && spawned < (count || 12); i++) {
+      const targetCount = Math.max(2, Math.round((count || 12) * getParticleScale()));
+      for (let i = 0; i < T.particles.length && spawned < targetCount; i++) {
         const p = T.particles[i];
         if (p.life > 0) continue;
         p.mesh.position.set(wp.x, wp.y, wp.z);
@@ -1535,6 +1580,7 @@ const GAME_ASSETS = {
           grp.add(shadow);
 
           let bossHalo = null;
+          let holyPillar = null;
           let bullOrbs = [];
           if (e.isBoss) {
             bossHalo = new THREE.Mesh(
@@ -1543,9 +1589,13 @@ const GAME_ASSETS = {
             );
             bossHalo.position.set(0, 2.7, -0.35);
             grp.add(bossHalo);
+            if (e.key === 'e_scp001') {
+              holyPillar = createScp001HolyPillar();
+              grp.add(holyPillar.grp);
+            }
           }
           T.dynamicGroup.add(grp);
-          entry = { grp, plane, mat, shadow, bossHalo, bullOrbs, sprKey };
+          entry = { grp, plane, mat, shadow, bossHalo, holyPillar, bullOrbs, sprKey, glbAttached: false, glbState: null };
           T.enemyMeshes.set(e.uid, entry);
         }
 
@@ -1584,26 +1634,22 @@ const GAME_ASSETS = {
 
         T.rayTargets.push(entry.plane);
 
-        // Mount real .glb 3D Skeletal Boss if loaded into T.glbModels[e.key]!
+        // Mount real .glb 3D Boss if loaded into T.glbModels[e.key]!
         if (e.isBoss && T.glbModels[e.key] && !entry.glbAttached) {
-          const gltf = T.glbModels[e.key];
-          const model = gltf.scene.clone(true);
-          model.scale.setScalar(2.4);
-          model.position.set(0, 0, 0);
-          entry.grp.add(model);
-          entry.plane.visible = false;
+          entry.glbState = mountBossGlb(T.glbModels[e.key], entry, 5.5);
           entry.glbAttached = true;
-          if (gltf.animations && gltf.animations.length > 0) {
-            const mixer = new THREE.AnimationMixer(model);
-            mixer.clipAction(gltf.animations[0]).play();
-            T.glbMixers.push(mixer);
-          }
         }
-        // Sync Boss 3D Energy Halo & 3D Weakpoint Orbs!
+        if (entry.glbState) {
+          updateBossGlbVisual(entry.glbState, e, state.elapsed, dt);
+        }
+        // Sync Boss 3D Energy Halo, SCP-001 Holy Pillar & 3D Weakpoint Orbs!
         if (e.isBoss) {
           if (entry.bossHalo) {
             entry.bossHalo.rotation.z += dt * 1.4;
             entry.bossHalo.rotation.x = Math.sin(state.elapsed * 2.2) * 0.35;
+          }
+          if (entry.holyPillar) {
+            updateScp001HolyPillar(entry.holyPillar, e, state.elapsed, dt, T.qualityMode === 'eco');
           }
           const bs = e.bullseyes || [];
           while (entry.bullOrbs.length < bs.length) {
@@ -1931,8 +1977,10 @@ const GAME_ASSETS = {
         // Continuous high-energy impact spark shower!
         cb.sparkCd -= dt;
         if (cb.sparkCd <= 0) {
-          cb.sparkCd = 0.045;
-          for (let sp = 0; sp < 3; sp++) {
+          const isEco = T.qualityMode === 'eco';
+          cb.sparkCd = isEco ? 0.09 : 0.045;
+          const sparkCount = isEco ? 1 : 3;
+          for (let sp = 0; sp < sparkCount; sp++) {
             const p = T.particles.find(pt => pt.life <= 0);
             if (!p) break;
             p.mesh.position.copy(endWorld);
@@ -1946,11 +1994,6 @@ const GAME_ASSETS = {
             p.life = 0.25 + Math.random() * 0.2; p.maxLife = p.life;
           }
         }
-      }
-
-      // Advance any loaded .glb 3D Boss AnimationMixers
-      for (let i = 0; i < T.glbMixers.length; i++) {
-        T.glbMixers[i].update(dt);
       }
 
       // Animated sector props (SRA rings etc.)
@@ -2054,21 +2097,45 @@ const GAME_ASSETS = {
       getBeamStyleLabel() {
         return T.beamStyle === 1 ? '☄️ 等離子' : (T.beamStyle === 2 ? '🔫 雷射' : '⚡ 閃電鏈');
       },
-      registerBossGlb(bossKey, url) {
-        if (!T.ready || typeof THREE === 'undefined' || !THREE.GLTFLoader) return false;
-        try {
-          const loader = new THREE.GLTFLoader();
-          loader.load(url, (gltf) => {
-            T.glbModels[bossKey] = gltf;
-          });
+      getQualityMode() {
+        return T.qualityMode;
+      },
+      getQualityLabel() {
+        return T.qualityMode === 'eco' ? '畫質：省電' : '畫質：標準';
+      },
+      getEffectiveDpr,
+      getParticleScale,
+      setQualityMode,
+      toggleQualityMode() {
+        return setQualityMode(T.qualityMode === 'eco' ? 'standard' : 'eco');
+      },
+      setBossGlb(bossKey, gltf) {
+        if (bossKey && gltf && gltf.scene) {
+          T.glbModels[bossKey] = gltf;
           return true;
-        } catch (err) { return false; }
+        }
+        return false;
+      },
+      async autoLoadBossModels() {
+        await autoLoadBossGlbs((bossKey, gltf) => {
+          T.glbModels[bossKey] = gltf;
+        });
+      },
+      registerBossGlb(bossKey, url) {
+        if (!T.ready || !bossKey || !url) return false;
+        loadBossGlbSafe(url).then((gltf) => {
+          if (gltf && gltf.scene) T.glbModels[bossKey] = gltf;
+        });
+        return true;
       }
     };
   })();
+  window.ThreeEngine = ThreeEngine;
 
   function resizeCanvas() {
-    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    DPR = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getEffectiveDpr)
+      ? ThreeEngine.getEffectiveDpr()
+      : Math.min(window.devicePixelRatio || 1, 1.5);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2133,9 +2200,11 @@ const GAME_ASSETS = {
   }
 
   function addParticles(x, y, color, count) {
-    const c = Math.min(count, 16);
+    const pScale = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getParticleScale) ? ThreeEngine.getParticleScale() : 1.0;
+    const maxPts = pScale < 1 ? 30 : 75;
+    const c = Math.max(1, Math.min(Math.round(count * pScale), 16));
     for (let i = 0; i < c; i++) {
-      const pt = state.particles.length >= 75 ? state.particles.shift() : {};
+      const pt = state.particles.length >= maxPts ? state.particles.shift() : {};
       const ang = Math.random() * Math.PI * 2;
       const spd = 75 + Math.random() * 220;
       pt.x = x; pt.y = y; pt.vx = Math.cos(ang) * spd; pt.vy = Math.sin(ang) * spd - 60;
@@ -5710,6 +5779,7 @@ const GAME_ASSETS = {
     
   if (typeof ThreeEngine !== 'undefined') {
     ThreeEngine.init();
+    ThreeEngine.autoLoadBossModels();
     const beamBtn = document.getElementById('beamStyleBtn');
     if (beamBtn) {
       beamBtn.addEventListener('click', (ev) => {
@@ -5719,14 +5789,30 @@ const GAME_ASSETS = {
         if (typeof showRadio === 'function') showRadio('3D 光束模式切換：' + ThreeEngine.getBeamStyleLabel(), 1.6);
       });
     }
+    const qualityBtn = document.getElementById('qualityBtn');
+    if (qualityBtn) {
+      const syncQualityBtn = () => {
+        const isEco = ThreeEngine.getQualityMode() === 'eco';
+        qualityBtn.textContent = ThreeEngine.getQualityLabel();
+        qualityBtn.classList.toggle('eco-mode', isEco);
+      };
+      syncQualityBtn();
+      qualityBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ThreeEngine.toggleQualityMode();
+        syncQualityBtn();
+        resizeCanvas();
+        if (typeof showRadio === 'function') {
+          showRadio(
+            ThreeEngine.getQualityMode() === 'eco'
+              ? '已切換為【省電模式】：降低粒子密度與渲染倍率'
+              : '已切換為【標準畫質】：完整粒子密度（DPR ≤ 1.5）',
+            1.8
+          );
+        }
+      });
+    }
   }
   rafId = requestAnimationFrame(loop);
   });
 })();
-
-// Auto-load any .glb 3D Boss models dropped into public/models/
-['e_scp682', 'e_scp610_boss', 'e_scp3000', 'e_scp001'].forEach((k) => {
-  fetch('./models/' + k + '.glb', { method: 'HEAD' }).then((r) => {
-    if (r.ok && typeof ThreeEngine !== 'undefined') ThreeEngine.registerBossGlb(k, './models/' + k + '.glb');
-  }).catch(() => {});
-});
