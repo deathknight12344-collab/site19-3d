@@ -8,9 +8,34 @@ import {
   mountBossGlb,
   updateBossGlbVisual,
   createScp001HolyPillar,
-  updateScp001HolyPillar
+  updateScp001HolyPillar,
+  createProceduralPbrTextures
 } from './threeEngine.js';
 window.THREE = { ...THREE, GLTFLoader };
+
+let __lastErrMsg = '';
+function reportRuntimeError(tag, err) {
+  try {
+    const raw = (err && (err.message || err.reason || err)) ? String(err.message || err.reason || err) : 'Unknown error';
+    const msg = `[${tag}] ${raw}`.replace(/\s+/g, ' ').slice(0, 140);
+    if (msg === __lastErrMsg) return;
+    __lastErrMsg = msg;
+    if (typeof console !== 'undefined' && console.error) console.error(msg, err);
+    const banner = typeof document !== 'undefined' ? document.getElementById('debugErrorBanner') : null;
+    if (banner) {
+      banner.textContent = msg;
+      banner.style.display = 'block';
+    }
+  } catch (_e) {}
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', (ev) => {
+    reportRuntimeError('JS', (ev && (ev.error || ev.message)) || 'error');
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    reportRuntimeError('Promise', (ev && ev.reason) || 'rejection');
+  });
+}
 
 // === EMBEDDED 63 TRANSPARENT & HD WEBP ASSETS (SITE-19 v8.1) ===
 const GAME_ASSETS = {
@@ -837,6 +862,7 @@ const GAME_ASSETS = {
       emberPoints: null,
       lavaMat: null,
       activeFloorTex: null,
+      activeFloorSet: null,
       glbModels: {},
       glbMixers: [],
       beamStyle: 0,
@@ -907,7 +933,8 @@ const GAME_ASSETS = {
 
     function buildProceduralTextures() {
       T.procTex = createProceduralPbrTextures();
-      T.activeFloorTex = T.procTex.containmentFloor.map;
+      T.activeFloorSet = T.procTex ? T.procTex.containmentFloor : null;
+      T.activeFloorTex = T.activeFloorSet ? T.activeFloorSet.map : null;
     }
 
     function getSpriteTexture(key) {
@@ -1010,6 +1037,7 @@ const GAME_ASSETS = {
           metalness: 0.32
         });
       }
+      T.activeFloorSet = floorSet;
       T.activeFloorTex = floorSet.map;
 
       const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(corridorW + 18, corridorL + 20), floorMat);
@@ -1340,10 +1368,16 @@ const GAME_ASSETS = {
       T.worldGroup.add(T.fxGroup);
       T.scene.add(T.worldGroup);
 
-      buildProceduralTextures();
-      buildSectorEnvironment('re_corridor');
-      initFxPools();
-      initBranchGates();
+      try {
+        buildProceduralTextures();
+        buildSectorEnvironment('re_corridor');
+        initFxPools();
+        initBranchGates();
+      } catch (err) {
+        reportRuntimeError('3D Init', err);
+        T.ready = false;
+        return false;
+      }
 
       T.ready = true;
       return true;
@@ -1603,8 +1637,16 @@ const GAME_ASSETS = {
         T.doorRight.position.x = 3.28 + T.doorOpenAmt;
       }
 
-      // Scroll active PBR floor texture for forward depth sensation
-      if (T.activeFloorTex) {
+      // Scroll active PBR floor texture set synchronously so emissive/bump/roughness stay aligned
+      if (T.activeFloorSet) {
+        T.scrollZ += dt * (walking ? 3.8 : 0.28);
+        const oy = -(T.scrollZ % 1);
+        const fs = T.activeFloorSet;
+        if (fs.map) fs.map.offset.y = oy;
+        if (fs.bumpMap) fs.bumpMap.offset.y = oy;
+        if (fs.roughnessMap) fs.roughnessMap.offset.y = oy;
+        if (fs.emissiveMap) fs.emissiveMap.offset.y = oy;
+      } else if (T.activeFloorTex) {
         T.scrollZ += dt * (walking ? 3.8 : 0.28);
         T.activeFloorTex.offset.y = -(T.scrollZ % 1);
       }
@@ -1932,10 +1974,6 @@ const GAME_ASSETS = {
         T.muzzleLight.intensity = Math.max(0, (T.muzzleFlashTimer / 0.08) * 4.2);
       }
 
-      // Scroll Glowing Lava River Texture
-      if (T.procTex.lava) {
-        T.procTex.lava.offset.y = -((t * 0.55) % 1);
-      }
       // Rising 3D Volcanic Embers / Sparks
       if (T.emberPoints) {
         const ep = T.emberPoints.geometry.attributes.position;
@@ -2150,10 +2188,10 @@ const GAME_ASSETS = {
 
     function render(dt) {
       if (!T.ready) return;
-      updateCamera(dt);
-      syncEntities(dt);
-      updateFx(dt);
-      T.renderer.render(T.scene, T.camera);
+      try { updateCamera(dt); } catch (err) { reportRuntimeError('3D Cam', err); }
+      try { syncEntities(dt); } catch (err) { reportRuntimeError('3D Sync', err); }
+      try { updateFx(dt); } catch (err) { reportRuntimeError('3D Fx', err); }
+      try { T.renderer.render(T.scene, T.camera); } catch (err) { reportRuntimeError('3D Draw', err); }
     }
 
     return {
@@ -4815,19 +4853,21 @@ const GAME_ASSETS = {
   function render(dt) {
     const use3D = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready);
     if (use3D) {
-      ThreeEngine.render(dt || 0.016);
+      try { ThreeEngine.render(dt || 0.016); } catch (err) { reportRuntimeError('3D Render', err); }
       ctx.clearRect(0, 0, W, H);
       ctx.save();
       if (state.phase !== 'lobby') {
-        draw3DOverlayHud();
-        drawDeathGhosts();
-        if (net.active) {
-          drawFirstPersonWeapon(getLocalPlayer());
-        } else {
-          drawFirstPersonWeapon(state.p1);
-          if (settings.players === 2) drawFirstPersonWeapon(state.p2);
-        }
-        drawEffects();
+        try { draw3DOverlayHud(); } catch (err) { reportRuntimeError('2D HUD', err); }
+        try { drawDeathGhosts(); } catch (_err) {}
+        try {
+          if (net.active) {
+            drawFirstPersonWeapon(getLocalPlayer());
+          } else {
+            drawFirstPersonWeapon(state.p1);
+            if (settings.players === 2) drawFirstPersonWeapon(state.p2);
+          }
+        } catch (err) { reportRuntimeError('2D Gun', err); }
+        try { drawEffects(); } catch (err) { reportRuntimeError('2D Fx', err); }
       }
       ctx.restore();
       return;
@@ -4863,8 +4903,8 @@ const GAME_ASSETS = {
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTime) / 1000));
     lastTime = ts;
-    update(dt);
-    render(dt);
+    try { update(dt); } catch (err) { reportRuntimeError('Update', err); }
+    try { render(dt); } catch (err) { reportRuntimeError('Render', err); }
     rafId = requestAnimationFrame(loop);
   }
 
@@ -5882,8 +5922,17 @@ const GAME_ASSETS = {
     if (rafId) cancelAnimationFrame(rafId);
     
   if (typeof ThreeEngine !== 'undefined') {
-    ThreeEngine.init();
-    ThreeEngine.autoLoadBossModels();
+    try {
+      ThreeEngine.init();
+    } catch (err) {
+      reportRuntimeError('3D Init', err);
+    }
+    try {
+      const p = ThreeEngine.autoLoadBossModels();
+      if (p && typeof p.catch === 'function') p.catch((err) => reportRuntimeError('GLB Auto', err));
+    } catch (err) {
+      reportRuntimeError('GLB Auto', err);
+    }
     const beamBtn = document.getElementById('beamStyleBtn');
     if (beamBtn) {
       beamBtn.addEventListener('click', (ev) => {

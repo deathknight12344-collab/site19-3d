@@ -1,8 +1,13 @@
-# 《SITE-19 廊道突圍》v9.5 — Three.js 全 3D 重製版
+# 《SITE-19 廊道突圍》v9.5.1 — Three.js 全 3D 重製版
 
 - **公開遊玩網址**：https://deathknight12344-collab.github.io/site19-3d/
 - **基準版本**：完整繼承 v8.7（89 張高畫質 WebP 素材、Web Audio v3.0 16 首搖滾樂譜與 16 組 SFX、8 大關卡與 4 隻巨型魔王、DOOM 三分頁整備、肉鴿三選一強化、冰火屬性連鎖、本機軍功強化與 PeerJS 雙機連線）。
 - **全 3D 改造**：Three.js WebGL 8 大區域 3D 模組化場景、90 度轉角 Spline 運鏡、3D 防爆門、動態警示燈與體積霧、3D 敵人／魔王能量環與 3D 旋轉弱點靶心球、3D 高爆油桶／補給箱／分歧門牌，以及 `THREE.Raycaster` 精準 3D 射擊判定。
+
+## v9.5.1 緊急修復
+- **修復 v9.5 全黑畫面（`ReferenceError: createProceduralPbrTextures is not defined`）**：補回 `src/main.js` 漏掉的 `createProceduralPbrTextures` 匯入，恢復 Three.js 初始化、`boss_610.glb` 自動掛載、`3D` 徽章顯示與主渲染迴圈。
+- **PBR 地板貼圖同步捲動**：改為同步捲動 `activeFloorSet` 的 `map` / `bumpMap` / `roughnessMap` / `emissiveMap`，並移除舊的重複熔岩捲動碼，避免熔岩裂縫與底圖錯位。
+- **全面防崩潰隔離保護與頂部除錯條**：於 `ThreeEngine` 初始化／渲染各子階段、主迴圈 `update` / `render` 與全域 `error` / `unhandledrejection` 加入 `try/catch` 保護，確保任何單一 3D 異常皆不會拖垮 `#gameCanvas` 2D 槍枝與準星，並於真正發生例外時在頂部顯示單行紅色除錯訊息方便截圖回報。
 
 ## v9.5 升級內容
 - **GLB 路徑必中修正與「3D」驗收徽章**：透過 `new URL('../models/<file>', import.meta.url)`、`import.meta.env.BASE_URL` 與 `document.baseURI` 多重解析，確保 GitHub Pages 子路徑（`/site19-3d/models/boss_610.glb`）必中載入；成功載入 3D 魔王時於血條旁顯示 **「3D」** 小徽章方便驗收。

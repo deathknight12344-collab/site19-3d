@@ -123,87 +123,93 @@ export async function autoLoadBossGlbs(onLoaded) {
  * 3-point boss lighting rig, and sets up AnimationMixer if present.
  */
 export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
-  const model = gltf.scene.clone(true);
-  const materials = [];
+  if (!gltf || !gltf.scene || !entry || !entry.grp) return null;
+  try {
+    const model = gltf.scene.clone(true);
+    const materials = [];
 
-  model.traverse((obj) => {
-    if (!obj || !obj.isMesh || !obj.material) return;
-    const matList = Array.isArray(obj.material) ? obj.material : [obj.material];
-    const clonedList = matList.map((rawMat) => {
-      if (!rawMat || typeof rawMat.clone !== 'function') return rawMat;
-      const mat = rawMat.clone();
-      // Keep Tripo3D/Meshy PBR materials clearly legible under point/dir lighting (no IBL needed)
-      if (typeof mat.metalness === 'number') {
-        mat.metalness = Math.min(mat.metalness, 0.32);
-      }
-      if (typeof mat.roughness === 'number') {
-        mat.roughness = Math.max(mat.roughness, 0.42);
-      }
-      if (mat.color) mat.needsUpdate = true;
-      materials.push({
-        mat,
-        origColor: mat.color ? mat.color.clone() : null,
-        origEmissive: mat.emissive ? mat.emissive.clone() : null,
-        origEmissiveIntensity:
-          typeof mat.emissiveIntensity === 'number' ? mat.emissiveIntensity : 0
+    model.traverse((obj) => {
+      if (!obj || !obj.isMesh || !obj.material) return;
+      const matList = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const clonedList = matList.map((rawMat) => {
+        if (!rawMat || typeof rawMat.clone !== 'function') return rawMat;
+        const mat = rawMat.clone();
+        // Keep Tripo3D/Meshy PBR materials clearly legible under point/dir lighting (no IBL needed)
+        if (typeof mat.metalness === 'number') {
+          mat.metalness = Math.min(mat.metalness, 0.32);
+        }
+        if (typeof mat.roughness === 'number') {
+          mat.roughness = Math.max(mat.roughness, 0.42);
+        }
+        if (mat.color) mat.needsUpdate = true;
+        materials.push({
+          mat,
+          origColor: mat.color ? mat.color.clone() : null,
+          origEmissive: mat.emissive ? mat.emissive.clone() : null,
+          origEmissiveIntensity:
+            typeof mat.emissiveIntensity === 'number' ? mat.emissiveIntensity : 0
+        });
+        return mat;
       });
-      return mat;
+      obj.material = Array.isArray(obj.material) ? clonedList : clonedList[0];
     });
-    obj.material = Array.isArray(obj.material) ? clonedList : clonedList[0];
-  });
 
-  // Ensure front faces camera (+Z)
-  model.rotation.set(0, 0, 0);
+    // Ensure front faces camera (+Z)
+    model.rotation.set(0, 0, 0);
 
-  // 1) Scale uniformly to target height (~5.5m)
-  model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model);
-  const size = new THREE.Vector3();
-  box.getSize(size);
-  if (size.y > 0.0001) {
-    const scale = targetHeight / size.y;
-    model.scale.multiplyScalar(scale);
+    // 1) Scale uniformly to target height (~5.5m)
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    if (size.y > 0.0001) {
+      const scale = targetHeight / size.y;
+      model.scale.multiplyScalar(scale);
+    }
+
+    // 2) Recompute bounds to center X/Z and ground min.y to 0
+    model.updateMatrixWorld(true);
+    box.setFromObject(model);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    model.position.x -= center.x;
+    model.position.z -= center.z;
+    model.position.y -= box.min.y;
+
+    const pivot = new THREE.Group();
+    pivot.add(model);
+    entry.grp.add(pivot);
+    if (entry.plane) entry.plane.visible = false;
+
+    // Dedicated 3-point Boss lighting rig: cool-white top key, dark-red lava under-fill, warm rim
+    const lightRig = new THREE.Group();
+    const keyLight = new THREE.PointLight(0xe0f2fe, 4.2, 20, 1.2);
+    keyLight.position.set(1.4, 7.2, 5.2);
+    lightRig.add(keyLight);
+
+    const fillLight = new THREE.PointLight(0xdc2626, 3.0, 15, 1.3);
+    fillLight.position.set(0, 0.75, 3.2);
+    lightRig.add(fillLight);
+
+    const rimLight = new THREE.PointLight(0xfde68a, 3.6, 18, 1.2);
+    rimLight.position.set(-2.2, 5.0, -3.8);
+    lightRig.add(rimLight);
+
+    entry.grp.add(lightRig);
+
+    let mixer = null;
+    let hasAnimation = false;
+    if (gltf.animations && gltf.animations.length > 0) {
+      mixer = new THREE.AnimationMixer(model);
+      mixer.clipAction(gltf.animations[0]).play();
+      hasAnimation = true;
+    }
+
+    return { pivot, model, lightRig, mixer, hasAnimation, materials };
+  } catch (_err) {
+    if (entry && entry.plane) entry.plane.visible = true;
+    return null;
   }
-
-  // 2) Recompute bounds to center X/Z and ground min.y to 0
-  model.updateMatrixWorld(true);
-  box.setFromObject(model);
-  const center = new THREE.Vector3();
-  box.getCenter(center);
-  model.position.x -= center.x;
-  model.position.z -= center.z;
-  model.position.y -= box.min.y;
-
-  const pivot = new THREE.Group();
-  pivot.add(model);
-  entry.grp.add(pivot);
-  entry.plane.visible = false;
-
-  // Dedicated 3-point Boss lighting rig: cool-white top key, dark-red lava under-fill, warm rim
-  const lightRig = new THREE.Group();
-  const keyLight = new THREE.PointLight(0xe0f2fe, 4.2, 20, 1.2);
-  keyLight.position.set(1.4, 7.2, 5.2);
-  lightRig.add(keyLight);
-
-  const fillLight = new THREE.PointLight(0xdc2626, 3.0, 15, 1.3);
-  fillLight.position.set(0, 0.75, 3.2);
-  lightRig.add(fillLight);
-
-  const rimLight = new THREE.PointLight(0xfde68a, 3.6, 18, 1.2);
-  rimLight.position.set(-2.2, 5.0, -3.8);
-  lightRig.add(rimLight);
-
-  entry.grp.add(lightRig);
-
-  let mixer = null;
-  let hasAnimation = false;
-  if (gltf.animations && gltf.animations.length > 0) {
-    mixer = new THREE.AnimationMixer(model);
-    mixer.clipAction(gltf.animations[0]).play();
-    hasAnimation = true;
-  }
-
-  return { pivot, model, lightRig, mixer, hasAnimation, materials };
 }
 
 const _hitRedEmissive = new THREE.Color(0xef4444);
@@ -216,10 +222,11 @@ const _burnTint = new THREE.Color(0xf97316);
  * menacing left-right turn, forward lunge tilt, and hit/stagger recoil + flash red.
  */
 export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
-  if (!glbState) return;
-  if (glbState.mixer) {
-    glbState.mixer.update(dt);
-  }
+  if (!glbState || !glbState.pivot || !enemy) return;
+  try {
+    if (glbState.mixer) {
+      glbState.mixer.update(dt);
+    }
 
   const uid = enemy.uid || 0;
   const isHit = enemy.hitFlash > 0;
@@ -305,6 +312,7 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
       }
     }
   }
+  } catch (_err) {}
 }
 
 /**
@@ -312,72 +320,78 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
  * Uses only 3 low-poly additive meshes (zero extra dynamic point lights).
  */
 export function createScp001HolyPillar() {
-  const grp = new THREE.Group();
+  try {
+    const grp = new THREE.Group();
 
-  const innerMat = new THREE.MeshBasicMaterial({
-    color: 0xfef08a,
-    transparent: true,
-    opacity: 0.28,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  const inner = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.95, 1.35, 22, 14, 1, true),
-    innerMat
-  );
-  inner.position.set(0, 11, -0.25);
-  grp.add(inner);
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.35, 22, 14, 1, true),
+      innerMat
+    );
+    inner.position.set(0, 11, -0.25);
+    grp.add(inner);
 
-  const outerMat = new THREE.MeshBasicMaterial({
-    color: 0xf59e0b,
-    transparent: true,
-    opacity: 0.14,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  const outer = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.85, 2.55, 22, 16, 1, true),
-    outerMat
-  );
-  outer.position.set(0, 11, -0.25);
-  grp.add(outer);
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.14,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const outer = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.85, 2.55, 22, 16, 1, true),
+      outerMat
+    );
+    outer.position.set(0, 11, -0.25);
+    grp.add(outer);
 
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xfde047,
-    transparent: true,
-    opacity: 0.45,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.75, 24), ringMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(0, 0.06, 0);
-  grp.add(ring);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.75, 2.75, 24), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.06, 0);
+    grp.add(ring);
 
-  return { grp, inner, innerMat, outer, outerMat, ring, ringMat };
+    return { grp, inner, innerMat, outer, outerMat, ring, ringMat };
+  } catch (_err) {
+    return null;
+  }
 }
 
 export function updateScp001HolyPillar(pillar, enemy, elapsed, dt, isEco) {
   if (!pillar) return;
-  const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.8);
-  const hitBoost = enemy && enemy.hitFlash > 0 ? 0.18 : 0;
-  const ecoMul = isEco ? 0.72 : 1.0;
+  try {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.8);
+    const hitBoost = enemy && enemy.hitFlash > 0 ? 0.18 : 0;
+    const ecoMul = isEco ? 0.72 : 1.0;
 
-  pillar.inner.rotation.y += dt * 0.6;
-  pillar.outer.rotation.y -= dt * 0.35;
-  pillar.ring.rotation.z += dt * 0.85;
+    pillar.inner.rotation.y += dt * 0.6;
+    pillar.outer.rotation.y -= dt * 0.35;
+    pillar.ring.rotation.z += dt * 0.85;
 
-  const scaleXZ = 0.94 + pulse * 0.12;
-  pillar.inner.scale.set(scaleXZ, 1, scaleXZ);
-  pillar.outer.scale.set(0.92 + pulse * 0.16, 1, 0.92 + pulse * 0.16);
-  pillar.ring.scale.setScalar(0.95 + pulse * 0.14);
+    const scaleXZ = 0.94 + pulse * 0.12;
+    pillar.inner.scale.set(scaleXZ, 1, scaleXZ);
+    pillar.outer.scale.set(0.92 + pulse * 0.16, 1, 0.92 + pulse * 0.16);
+    pillar.ring.scale.setScalar(0.95 + pulse * 0.14);
 
-  pillar.innerMat.opacity = (0.22 + pulse * 0.12 + hitBoost) * ecoMul;
-  pillar.outerMat.opacity = (0.1 + pulse * 0.08 + hitBoost * 0.6) * ecoMul;
-  pillar.ringMat.opacity = (0.36 + pulse * 0.18 + hitBoost) * ecoMul;
+    pillar.innerMat.opacity = (0.22 + pulse * 0.12 + hitBoost) * ecoMul;
+    pillar.outerMat.opacity = (0.1 + pulse * 0.08 + hitBoost * 0.6) * ecoMul;
+    pillar.ringMat.opacity = (0.36 + pulse * 0.18 + hitBoost) * ecoMul;
+  } catch (_err) {}
 }
 
 // =========================================================================
@@ -916,62 +930,66 @@ function buildWetAsphaltFloorPbr() {
 }
 
 export function createProceduralPbrTextures() {
-  const containmentFloor = buildContainmentFloorPbr();
-  const containmentWall = buildContainmentWallPbr();
-  const obsidianFloor = buildObsidianFloorPbr();
-  const obsidianWall = buildObsidianWallPbr();
-  const underwaterFloor = buildUnderwaterFloorPbr();
-  const wetAsphaltFloor = buildWetAsphaltFloorPbr();
+  try {
+    const containmentFloor = buildContainmentFloorPbr();
+    const containmentWall = buildContainmentWallPbr();
+    const obsidianFloor = buildObsidianFloorPbr();
+    const obsidianWall = buildObsidianWallPbr();
+    const underwaterFloor = buildUnderwaterFloorPbr();
+    const wetAsphaltFloor = buildWetAsphaltFloorPbr();
 
-  // Upgraded hazard barrel & blast door textures
-  const barrel = makeTex(256, 256, (g, w, h) => {
-    const rand = seededRand(701);
-    g.fillStyle = '#b91c1c';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#7f1d1d';
-    g.fillRect(0, 0, w, 24);
-    g.fillRect(0, h - 24, w, 24);
-    drawHazardStripe(g, 0, h * 0.36, w, h * 0.26, 24);
-    drawNoiseDots(g, w, h, rand, 450, 0.22, 0.08, 4);
-  }, 1, 1);
+    // Upgraded hazard barrel & blast door textures
+    const barrel = makeTex(256, 256, (g, w, h) => {
+      const rand = seededRand(701);
+      g.fillStyle = '#b91c1c';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#7f1d1d';
+      g.fillRect(0, 0, w, 24);
+      g.fillRect(0, h - 24, w, 24);
+      drawHazardStripe(g, 0, h * 0.36, w, h * 0.26, 24);
+      drawNoiseDots(g, w, h, rand, 450, 0.22, 0.08, 4);
+    }, 1, 1);
 
-  const door = makeTex(512, 512, (g, w, h) => {
-    const rand = seededRand(702);
-    g.fillStyle = '#1f2937';
-    g.fillRect(0, 0, w, h);
-    drawNoiseDots(g, w, h, rand, 900, 0.25, 0.08, 5);
-    g.strokeStyle = '#64748b';
-    g.lineWidth = 12;
-    g.strokeRect(10, 10, w - 20, h - 20);
-    g.strokeStyle = '#334155';
-    g.lineWidth = 6;
-    g.strokeRect(48, 48, w - 96, h - 96);
-    drawHazardStripe(g, 24, h * 0.78, w - 48, 34, 24);
-    g.fillStyle = '#dc2626';
-    g.fillRect(w * 0.24, h * 0.42, w * 0.52, h * 0.1);
-  }, 1, 1);
+    const door = makeTex(512, 512, (g, w, h) => {
+      const rand = seededRand(702);
+      g.fillStyle = '#1f2937';
+      g.fillRect(0, 0, w, h);
+      drawNoiseDots(g, w, h, rand, 900, 0.25, 0.08, 5);
+      g.strokeStyle = '#64748b';
+      g.lineWidth = 12;
+      g.strokeRect(10, 10, w - 20, h - 20);
+      g.strokeStyle = '#334155';
+      g.lineWidth = 6;
+      g.strokeRect(48, 48, w - 96, h - 96);
+      drawHazardStripe(g, 24, h * 0.78, w - 48, 34, 24);
+      g.fillStyle = '#dc2626';
+      g.fillRect(w * 0.24, h * 0.42, w * 0.52, h * 0.1);
+    }, 1, 1);
 
-  const shadow = makeTex(64, 64, (g, w, h) => {
-    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
-    rg.addColorStop(0, 'rgba(0,0,0,0.78)');
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg;
-    g.fillRect(0, 0, w, h);
-  }, 1, 1);
+    const shadow = makeTex(64, 64, (g, w, h) => {
+      const rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+      rg.addColorStop(0, 'rgba(0,0,0,0.78)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, w, h);
+    }, 1, 1);
 
-  return {
-    containmentFloor,
-    containmentWall,
-    obsidianFloor,
-    obsidianWall,
-    underwaterFloor,
-    wetAsphaltFloor,
-    // Backward-compatible aliases
-    floor: containmentFloor.map,
-    wall: containmentWall.map,
-    lava: obsidianFloor.map,
-    barrel,
-    door,
-    shadow
-  };
+    return {
+      containmentFloor,
+      containmentWall,
+      obsidianFloor,
+      obsidianWall,
+      underwaterFloor,
+      wetAsphaltFloor,
+      // Backward-compatible aliases
+      floor: containmentFloor.map,
+      wall: containmentWall.map,
+      lava: obsidianFloor.map,
+      barrel,
+      door,
+      shadow
+    };
+  } catch (_err) {
+    return {};
+  }
 }
