@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SITE-19 廊道突圍 v9.4 — Three.js 全 3D WebGL</title>
+  <title>SITE-19 廊道突圍 v9.5 — Three.js 全 3D WebGL</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
 <div id="app">
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · BUILD v9.4 · GLB 3D × 聖光柱 × 省電切換</div>
+  <div id="versionWatermark">SITE-19 · BUILD v9.5 · PBR 場景 × 3D 魔王</div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -43,7 +43,7 @@
   <!-- Giant Boss HP Bar -->
   <div id="bossBarWrap">
     <div class="boss-head">
-      <span id="bossName">SCP-682 不滅孽蜥</span>
+      <span class="boss-title-group"><span id="bossName">SCP-682 不滅孽蜥</span><span id="boss3dBadge" class="boss-3d-badge">3D</span></span>
       <span id="bossHpText">100%</span>
     </div>
     <div class="boss-track"><div id="bossFill" class="boss-fill"></div></div>
@@ -112,7 +112,7 @@
   <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
   <div id="lobbyModal" class="overlay">
     <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 9.4 3D <span class="lobby-ver-badge">BUILD v9.4</span></h1>
+      <h1 class="card-title">SITE-19 廊道突圍 9.5 3D <span class="lobby-ver-badge">BUILD v9.5</span></h1>
       <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 90° 轉角運鏡 × 89 素材 × v3.0 搖滾樂譜</p>
 
       <div class="armory-bar">

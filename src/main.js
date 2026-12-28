@@ -332,6 +332,7 @@ const GAME_ASSETS = {
     pauseBtn: document.getElementById('pauseBtn'),
     bossBarWrap: document.getElementById('bossBarWrap'),
     bossName: document.getElementById('bossName'),
+    boss3dBadge: document.getElementById('boss3dBadge'),
     bossHpText: document.getElementById('bossHpText'),
     bossFill: document.getElementById('bossFill'),
     cutsceneBar: document.getElementById('cutsceneBar'),
@@ -835,6 +836,7 @@ const GAME_ASSETS = {
       contBeams: [],
       emberPoints: null,
       lavaMat: null,
+      activeFloorTex: null,
       glbModels: {},
       glbMixers: [],
       beamStyle: 0,
@@ -904,107 +906,8 @@ const GAME_ASSETS = {
     }
 
     function buildProceduralTextures() {
-      // Industrial metal tread-plate floor
-      T.procTex.floor = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#334155'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#1e293b'; g.lineWidth = 4;
-        g.strokeRect(2, 2, w - 4, h - 4);
-        g.strokeStyle = '#475569'; g.lineWidth = 2;
-        for (let y = 16; y < h; y += 32) {
-          for (let x = 16; x < w; x += 32) {
-            g.beginPath(); g.moveTo(x - 6, y - 3); g.lineTo(x + 6, y + 3); g.stroke();
-            g.beginPath(); g.moveTo(x + 6, y - 3); g.lineTo(x - 6, y + 3); g.stroke();
-          }
-        }
-        // Center guide line
-        g.fillStyle = 'rgba(250, 204, 21, 0.28)';
-        g.fillRect(w * 0.47, 0, w * 0.06, h);
-      }, 4, 14);
-
-      // Riveted containment wall with hazard stripe
-      T.procTex.wall = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#475569'; g.fillRect(0, 0, w, h);
-        g.fillStyle = '#334155'; g.fillRect(8, 8, w - 16, h - 56);
-        g.strokeStyle = '#64748b'; g.lineWidth = 3;
-        g.strokeRect(10, 10, w - 20, h - 60);
-        // Rivets
-        g.fillStyle = '#94a3b8';
-        for (let x = 22; x < w - 10; x += 42) {
-          g.beginPath(); g.arc(x, 22, 3, 0, Math.PI * 2); g.fill();
-          g.beginPath(); g.arc(x, h - 62, 3, 0, Math.PI * 2); g.fill();
-        }
-        // Hazard stripe bottom band
-        g.fillStyle = '#eab308'; g.fillRect(0, h - 38, w, 24);
-        g.fillStyle = '#0f172a';
-        for (let x = -32; x < w + 32; x += 32) {
-          g.beginPath();
-          g.moveTo(x, h - 38); g.lineTo(x + 16, h - 38);
-          g.lineTo(x + 4, h - 14); g.lineTo(x - 12, h - 14);
-          g.closePath(); g.fill();
-        }
-      }, 10, 1);
-
-      // Explosive barrel wrap texture
-      T.procTex.barrel = makeCanvasTex(128, 128, (g, w, h) => {
-        g.fillStyle = '#dc2626'; g.fillRect(0, 0, w, h);
-        g.fillStyle = '#991b1b'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14);
-        g.fillStyle = '#facc15'; g.fillRect(0, h * 0.36, w, h * 0.28);
-        g.fillStyle = '#111827';
-        for (let x = -16; x < w + 16; x += 24) {
-          g.beginPath();
-          g.moveTo(x, h * 0.36); g.lineTo(x + 11, h * 0.36);
-          g.lineTo(x + 2, h * 0.64); g.lineTo(x - 9, h * 0.64);
-          g.closePath(); g.fill();
-        }
-      }, 1, 1);
-
-      // Blast door texture
-      T.procTex.door = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#1e293b'; g.fillRect(0, 0, w, h);
-        g.strokeStyle = '#64748b'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
-        g.fillStyle = '#f59e0b';
-        for (let y = 24; y < h - 24; y += 36) {
-          g.fillRect(14, y, 18, 18);
-          g.fillRect(w - 32, y, 18, 18);
-        }
-        g.fillStyle = '#ef4444'; g.fillRect(w * 0.25, h * 0.44, w * 0.5, h * 0.12);
-      }, 1, 1);
-
-      // Soft radial shadow disc
-      T.procTex.shadow = makeCanvasTex(64, 64, (g, w, h) => {
-        const rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
-        rg.addColorStop(0, 'rgba(0,0,0,0.72)');
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = rg; g.fillRect(0, 0, w, h);
-      }, 1, 1);
-
-      // Flowing Molten Lava River + Steel Catwalk Grating (Arcade Volcanic Arena!)
-      T.procTex.lava = makeCanvasTex(256, 256, (g, w, h) => {
-        g.fillStyle = '#2a0804'; g.fillRect(0, 0, w, h);
-        // Glowing magma veins
-        for (let i = 0; i < 9; i++) {
-          const y = (i / 9) * h;
-          const grad = g.createLinearGradient(0, y, w, y + 28);
-          grad.addColorStop(0, '#dc2626');
-          grad.addColorStop(0.5, '#f97316');
-          grad.addColorStop(1, '#fde047');
-          g.strokeStyle = grad;
-          g.lineWidth = 6 + (i % 3) * 4;
-          g.beginPath();
-          g.moveTo(0, y);
-          g.bezierCurveTo(w * 0.33, y + 18, w * 0.66, y - 18, w, y);
-          g.stroke();
-        }
-        // Dark volcanic rock islands & center steel bridge ribs
-        g.fillStyle = 'rgba(20, 12, 14, 0.72)';
-        g.fillRect(w * 0.32, 0, w * 0.36, h);
-        g.strokeStyle = '#fb923c'; g.lineWidth = 3;
-        g.strokeRect(w * 0.32, 0, w * 0.36, h);
-        g.fillStyle = 'rgba(253, 224, 71, 0.35)';
-        for (let y = 0; y < h; y += 32) {
-          g.fillRect(w * 0.34, y, w * 0.32, 4);
-        }
-      }, 2, 10);
+      T.procTex = createProceduralPbrTextures();
+      T.activeFloorTex = T.procTex.containmentFloor.map;
     }
 
     function getSpriteTexture(key) {
@@ -1043,26 +946,79 @@ const GAME_ASSETS = {
       const corridorH = 8.6;
       const corridorL = 56;
       const isOpenAir = cfg.style === 'helipad';
+      const isVolcanic = (cfg.style === 'reactor' || cfg.style === 'flesh');
+      const isUnderwater = (cfg.style === 'underwater');
+      const isContainment = (cfg.style === 'corridor' || cfg.style === 'biolab' || cfg.style === 'mansion' || cfg.style === 'sra');
 
       T.emberPoints = null;
       T.lavaMat = null;
-      const isVolcanic = (cfg.style === 'reactor' || cfg.style === 'flesh');
 
-      // Main 3D Floor (Glowing Molten Lava River + Catwalk for Volcanic Boss Arenas!)
-      const floorMat = isVolcanic ? new THREE.MeshStandardMaterial({
-        color: 0xffffff, map: T.procTex.lava, emissive: 0xea580c, emissiveMap: T.procTex.lava,
-        emissiveIntensity: 0.78, roughness: 0.35, metalness: 0.25
-      }) : new THREE.MeshStandardMaterial({
-        color: cfg.floor, map: T.procTex.floor, roughness: isOpenAir ? 0.45 : 0.62, metalness: 0.45
-      });
-      if (isVolcanic) T.lavaMat = floorMat;
+      // Select 512x512 procedural PBR floor & wall textures per sector theme
+      let floorSet = T.procTex.containmentFloor;
+      let wallSet = T.procTex.containmentWall;
+      let floorMat;
+
+      if (isVolcanic) {
+        floorSet = T.procTex.obsidianFloor;
+        wallSet = T.procTex.obsidianWall;
+        floorMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: floorSet.map,
+          bumpMap: floorSet.bumpMap,
+          bumpScale: 0.16,
+          roughnessMap: floorSet.roughnessMap,
+          roughness: 0.72,
+          metalness: 0.28,
+          emissive: 0xff5a1f,
+          emissiveMap: floorSet.emissiveMap,
+          emissiveIntensity: 0.92
+        });
+        T.lavaMat = floorMat;
+      } else if (isUnderwater) {
+        floorSet = T.procTex.underwaterFloor;
+        floorMat = new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          map: floorSet.map,
+          bumpMap: floorSet.bumpMap,
+          bumpScale: 0.08,
+          roughnessMap: floorSet.roughnessMap,
+          roughness: 0.36,
+          metalness: 0.42,
+          emissive: 0x0ea5e9,
+          emissiveMap: floorSet.emissiveMap,
+          emissiveIntensity: 0.58
+        });
+      } else if (isOpenAir) {
+        floorSet = T.procTex.wetAsphaltFloor;
+        floorMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: floorSet.map,
+          bumpMap: floorSet.bumpMap,
+          bumpScale: 0.09,
+          roughnessMap: floorSet.roughnessMap,
+          roughness: 0.85,
+          metalness: 0.25
+        });
+      } else {
+        floorMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: floorSet.map,
+          bumpMap: floorSet.bumpMap,
+          bumpScale: 0.1,
+          roughnessMap: floorSet.roughnessMap,
+          roughness: 0.88,
+          metalness: 0.32
+        });
+      }
+      T.activeFloorTex = floorSet.map;
+
       const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(corridorW + 18, corridorL + 20), floorMat);
       floorMesh.rotation.x = -Math.PI / 2;
       floorMesh.position.set(0, 0, -22);
       T.corridorGroup.add(floorMesh);
 
-      // Rising 3D Volcanic Embers / Atmospheric Sparks (Arcade Cabinet Energy!)
-      const emberCount = isVolcanic ? 220 : 90;
+      // Rising 3D Volcanic Embers / Atmospheric Dust
+      const emberCount = isVolcanic ? 180 : 75;
       const eGeo = new THREE.BufferGeometry();
       const ePos = new Float32Array(emberCount * 3);
       for (let i = 0; i < emberCount; i++) {
@@ -1072,14 +1028,20 @@ const GAME_ASSETS = {
       }
       eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
       const eMat = new THREE.PointsMaterial({
-        color: isVolcanic ? 0xfb923c : cfg.accent, size: isVolcanic ? 0.19 : 0.11, transparent: true, opacity: 0.85
+        color: isVolcanic ? 0xfb923c : cfg.accent, size: isVolcanic ? 0.16 : 0.1, transparent: true, opacity: 0.8
       });
       T.emberPoints = new THREE.Points(eGeo, eMat);
       T.corridorGroup.add(T.emberPoints);
 
-      // Left & Right 3D Walls (with 90-degree side corridor openings near the far end!)
+      // Left & Right 3D PBR Walls
       const wallMat = new THREE.MeshStandardMaterial({
-        color: cfg.wall, map: T.procTex.wall, roughness: 0.68, metalness: 0.35
+        color: isVolcanic ? 0xd6c7c7 : cfg.wall,
+        map: wallSet.map,
+        bumpMap: wallSet.bumpMap,
+        bumpScale: 0.14,
+        roughnessMap: wallSet.roughnessMap,
+        roughness: isVolcanic ? 0.88 : 0.82,
+        metalness: isVolcanic ? 0.18 : 0.34
       });
       const wallH = isOpenAir ? 2.4 : corridorH;
       const wallGeoFront = new THREE.BoxGeometry(0.6, wallH, 34);
@@ -1091,7 +1053,7 @@ const GAME_ASSETS = {
       rightWall.position.set(corridorW * 0.5, wallH * 0.5, -13);
       T.corridorGroup.add(rightWall);
 
-      // 90-Degree Turn Side-Corridor Wing Walls (visible when camera banks/turns!)
+      // 90-Degree Turn Side-Corridor Wing Walls
       const wingGeo = new THREE.BoxGeometry(14, wallH, 0.6);
       const leftWingBack = new THREE.Mesh(wingGeo, wallMat);
       leftWingBack.position.set(-corridorW * 0.5 - 7, wallH * 0.5, -42);
@@ -1102,13 +1064,13 @@ const GAME_ASSETS = {
 
       // Ceiling (unless open-air helipad/street)
       if (!isOpenAir) {
-        const ceilMat = new THREE.MeshStandardMaterial({ color: cfg.ceil, roughness: 0.8, metalness: 0.3 });
+        const ceilMat = new THREE.MeshStandardMaterial({ color: cfg.ceil, roughness: 0.82, metalness: 0.28 });
         const ceilMesh = new THREE.Mesh(new THREE.PlaneGeometry(corridorW + 16, corridorL + 16), ceilMat);
         ceilMesh.rotation.x = Math.PI / 2;
         ceilMesh.position.set(0, corridorH, -22);
         T.corridorGroup.add(ceilMesh);
       } else {
-        // Stormy sky glow dome + 3D Rain Particles for Sector 08
+        // Stormy sky rain particles for Sector 08 wet asphalt street
         const rainGeo = new THREE.BufferGeometry();
         const rainCount = 320;
         const posArr = new Float32Array(rainCount * 3);
@@ -1125,9 +1087,26 @@ const GAME_ASSETS = {
         T.corridorGroup.add(T.rainPoints);
       }
 
+      // Overhead longitudinal industrial pipes for A/C/F/G SCP containment corridors
+      const pipeDarkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.46, metalness: 0.72 });
+      const pipeWarnMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.5, metalness: 0.55 });
+      if (isContainment) {
+        for (const side of [-1, 1]) {
+          const mainPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 44, 10), pipeDarkMat);
+          mainPipe.rotation.x = Math.PI * 0.5;
+          mainPipe.position.set(side * (corridorW * 0.5 - 1.35), corridorH - 0.95, -20);
+          T.corridorGroup.add(mainPipe);
+
+          const subPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 44, 8), pipeWarnMat);
+          subPipe.rotation.x = Math.PI * 0.5;
+          subPipe.position.set(side * (corridorW * 0.5 - 1.95), corridorH - 0.72, -20);
+          T.corridorGroup.add(subPipe);
+        }
+      }
+
       // Far-End 3D Sliding Blast Doors (animated on segment turns!)
       const doorMat = new THREE.MeshStandardMaterial({
-        color: cfg.wall, map: T.procTex.door, roughness: 0.5, metalness: 0.65
+        color: 0xe2e8f0, map: T.procTex.door, roughness: 0.48, metalness: 0.62
       });
       const doorGeo = new THREE.BoxGeometry(corridorW * 0.52, corridorH, 0.7);
       T.doorLeft = new THREE.Mesh(doorGeo, doorMat);
@@ -1138,10 +1117,26 @@ const GAME_ASSETS = {
       T.doorRight.position.set(corridorW * 0.26, corridorH * 0.5, -42.5);
       T.corridorGroup.add(T.doorRight);
 
-      // Repeating 3D Architectural Ribs, Overhead Light Strips & Sector Props
-      const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.7 });
+      // Repeating 3D Architectural Ribs, Light Strips, Rotating Beacons & Sector Props
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.68 });
       const lightStripMat = new THREE.MeshBasicMaterial({ color: cfg.accent });
       const alertStripMat = new THREE.MeshBasicMaterial({ color: cfg.alert });
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35,
+        transparent: true, opacity: 0.22, roughness: 0.12, metalness: 0.2, side: THREE.DoubleSide
+      });
+      const basaltMat = new THREE.MeshStandardMaterial({
+        color: 0x292524, bumpMap: T.procTex.obsidianWall.bumpMap, bumpScale: 0.18,
+        roughness: 0.85, metalness: 0.22
+      });
+      const fleshMat = new THREE.MeshStandardMaterial({
+        color: 0x7f1d1d, emissive: 0x450a0a, emissiveIntensity: 0.5,
+        bumpMap: T.procTex.obsidianWall.bumpMap, bumpScale: 0.22, roughness: 0.42, metalness: 0.12
+      });
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: cfg.alert, transparent: true, opacity: 0.16,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
 
       for (let z = -2; z >= -38; z -= 6.5) {
         // Side columns / bulkhead ribs
@@ -1154,17 +1149,36 @@ const GAME_ASSETS = {
         T.corridorGroup.add(colR);
 
         if (!isOpenAir) {
-          // Overhead bulkhead beam
+          // Overhead bulkhead truss beam
           const beam = new THREE.Mesh(new THREE.BoxGeometry(corridorW, 0.55, 0.75), ribMat);
           beam.position.set(0, corridorH - 0.25, z);
           T.corridorGroup.add(beam);
 
           // Glowing ceiling fluorescent strip
-          const strip = new THREE.Mesh(new THREE.BoxGeometry(corridorW * 0.42, 0.12, 0.22), lightStripMat);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(corridorW * 0.38, 0.11, 0.22), lightStripMat);
           strip.position.set(0, corridorH - 0.55, z);
           T.corridorGroup.add(strip);
+
+          // Rotating emergency warning beacon on alternating containment beams
+          if (isContainment && Math.abs(Math.round(z)) % 13 === 2) {
+            const beaconGrp = new THREE.Group();
+            beaconGrp.position.set(0, corridorH - 0.78, z);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.22, 10), alertStripMat);
+            beaconGrp.add(cap);
+            const coneGeo = new THREE.ConeGeometry(1.1, 4.4, 12, 1, true);
+            const coneA = new THREE.Mesh(coneGeo, coneMat);
+            coneA.rotation.z = Math.PI * 0.5;
+            coneA.position.x = 2.2;
+            beaconGrp.add(coneA);
+            const coneB = new THREE.Mesh(coneGeo, coneMat);
+            coneB.rotation.z = -Math.PI * 0.5;
+            coneB.position.x = -2.2;
+            beaconGrp.add(coneB);
+            T.corridorGroup.add(beaconGrp);
+            T.propsAnimated.push({ mesh: beaconGrp, axis: 'y', speed: 2.6 });
+          }
         } else {
-          // Street emergency beacon posts
+          // Wet street emergency beacon posts
           const postL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.2, 0.35), ribMat);
           postL.position.set(-corridorW * 0.5 + 0.4, 1.6, z);
           T.corridorGroup.add(postL);
@@ -1173,55 +1187,108 @@ const GAME_ASSETS = {
           T.corridorGroup.add(lampL);
         }
 
-        // Sector-specific 3D set pieces!
+        // Sector-specific 3D set pieces (zero red dodecahedron spheres!)
         if (cfg.style === 'biolab') {
           const tankMat = new THREE.MeshStandardMaterial({
-            color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.55, transparent: true, opacity: 0.65, roughness: 0.15
+            color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.48, transparent: true, opacity: 0.58, roughness: 0.14
           });
-          const tankL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 12), tankMat);
-          tankL.position.set(-corridorW * 0.5 + 1.15, 1.8, z - 3.2);
+          const tankL = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 3.4, 12), tankMat);
+          tankL.position.set(-corridorW * 0.5 + 1.15, 1.7, z - 3.2);
           T.corridorGroup.add(tankL);
-          const tankR = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 12), tankMat);
-          tankR.position.set(corridorW * 0.5 - 1.15, 1.8, z - 3.2);
+          const tankR = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 3.4, 12), tankMat);
+          tankR.position.set(corridorW * 0.5 - 1.15, 1.7, z - 3.2);
           T.corridorGroup.add(tankR);
         } else if (cfg.style === 'reactor') {
-          const pipeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.7 });
-          const pipeL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 5.5, 10), pipeMat);
-          pipeL.rotation.z = Math.PI * 0.5;
-          pipeL.position.set(-corridorW * 0.5 + 0.7, 3.6, z - 3.2);
-          T.corridorGroup.add(pipeL);
-          const pipeR = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 5.5, 10), pipeMat);
-          pipeR.rotation.z = Math.PI * 0.5;
-          pipeR.position.set(corridorW * 0.5 - 0.7, 3.6, z - 3.2);
-          T.corridorGroup.add(pipeR);
+          // Sculpted jagged volcanic basalt columns along both sides
+          for (const side of [-1, 1]) {
+            const pH = 4.6 + ((Math.abs(Math.round(z)) + (side > 0 ? 1 : 0)) % 3) * 1.1;
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.92, pH, 7), basaltMat);
+            col.position.set(side * (corridorW * 0.5 - 1.0), pH * 0.5, z - 3.0);
+            col.rotation.z = side * -0.08;
+            T.corridorGroup.add(col);
+
+            const vein = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, pH * 0.65, 0.18),
+              new THREE.MeshBasicMaterial({ color: 0xf97316 })
+            );
+            vein.position.set(side * (corridorW * 0.5 - 1.5), pH * 0.36, z - 2.8);
+            T.corridorGroup.add(vein);
+          }
         } else if (cfg.style === 'sra') {
-          const ringMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.48 });
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 });
           const ring = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.12, 8, 28), ringMat);
           ring.position.set(0, 3.5, z - 3.2);
           T.corridorGroup.add(ring);
           T.propsAnimated.push({ mesh: ring, speed: (z % 2 === 0 ? 0.6 : -0.6) });
         } else if (cfg.style === 'underwater') {
-          const archMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.4, transparent: true, opacity: 0.32 });
-          const arch = new THREE.Mesh(new THREE.TorusGeometry(corridorW * 0.49, 0.22, 8, 24, Math.PI), archMat);
-          arch.position.set(0, 2.2, z - 3.2);
-          T.corridorGroup.add(arch);
+          // Underwater glass arch canopy + structural ribs + caustic shimmer strip
+          const archRib = new THREE.Mesh(
+            new THREE.TorusGeometry(corridorW * 0.49, 0.24, 8, 24, Math.PI),
+            ribMat
+          );
+          archRib.position.set(0, 2.2, z - 3.2);
+          T.corridorGroup.add(archRib);
+
+          const glassCanopy = new THREE.Mesh(
+            new THREE.CylinderGeometry(corridorW * 0.48, corridorW * 0.48, 6.2, 16, 1, true, 0, Math.PI),
+            glassMat
+          );
+          glassCanopy.rotation.z = Math.PI * 0.5;
+          glassCanopy.rotation.y = Math.PI * 0.5;
+          glassCanopy.position.set(0, 2.2, z - 3.2);
+          T.corridorGroup.add(glassCanopy);
+
+          const causticPatch = new THREE.Mesh(
+            new THREE.PlaneGeometry(4.2, 2.2),
+            new THREE.MeshBasicMaterial({
+              color: 0x7dd3fc, transparent: true, opacity: 0.14,
+              blending: THREE.AdditiveBlending, depthWrite: false
+            })
+          );
+          causticPatch.rotation.x = -Math.PI * 0.5;
+          causticPatch.position.set((Math.sin(z) * 1.8), 0.04, z - 2.6);
+          T.corridorGroup.add(causticPatch);
         } else if (cfg.style === 'flesh') {
-          const sporeMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xef4444, emissiveIntensity: 0.45, roughness: 0.4 });
-          const podL = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), sporeMat);
-          podL.position.set(-corridorW * 0.5 + 0.9, 1.1, z - 3.2);
-          T.corridorGroup.add(podL);
-          const podR = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), sporeMat);
-          podR.position.set(corridorW * 0.5 - 0.9, 1.1, z - 3.2);
-          T.corridorGroup.add(podR);
+          // Organic pulsing flesh-tendril pillars replacing old red dodecahedron spheres
+          for (const side of [-1, 1]) {
+            const pGrp = new THREE.Group();
+            pGrp.position.set(side * (corridorW * 0.5 - 1.05), 0, z - 3.2);
+            const segCount = 4;
+            for (let s = 0; s < segCount; s++) {
+              const rTop = 0.48 + Math.sin(s * 1.4) * 0.16;
+              const rBot = 0.62 - s * 0.04;
+              const segMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(rTop, rBot, 1.55, 10),
+                fleshMat
+              );
+              segMesh.position.set(Math.sin(s * 1.2) * 0.14 * side, 0.78 + s * 1.42, 0);
+              segMesh.rotation.z = Math.cos(s * 1.1) * 0.09 * side;
+              pGrp.add(segMesh);
+            }
+            const veinRing = new THREE.Mesh(
+              new THREE.TorusGeometry(0.56, 0.07, 6, 14),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.7 })
+            );
+            veinRing.rotation.x = Math.PI * 0.5;
+            veinRing.position.y = 2.5;
+            pGrp.add(veinRing);
+            T.corridorGroup.add(pGrp);
+            T.propsAnimated.push({
+              mesh: pGrp,
+              kind: 'pulsePillar',
+              phase: Math.abs(z) * 0.4 + (side > 0 ? 1.5 : 0),
+              speed: 2.2
+            });
+          }
         }
       }
 
       // Dynamic Pulsing Emergency Lights along the corridor
       for (let i = 0; i < 3; i++) {
-        const pl = new THREE.PointLight(i === 1 ? cfg.alert : cfg.accent, 2.4, 24, 1.6);
-        pl.position.set(i === 1 ? 0 : (i === 0 ? -3.5 : 3.5), 5.4, -7 - i * 13);
+        const pl = new THREE.PointLight(i === 1 ? cfg.alert : cfg.accent, 2.5, 26, 1.5);
+        pl.position.set(i === 1 ? 0 : (i === 0 ? -3.5 : 3.5), 5.6, -7 - i * 13);
         T.corridorGroup.add(pl);
-        T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.3 });
+        T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.4 });
       }
     }
 
@@ -1510,18 +1577,18 @@ const GAME_ASSETS = {
       let bankRoll = (typeof rail !== 'undefined' ? rail.rollAngle : 0) * 1.45;
 
       if (bossActive) {
-        // Arcade Cabinet Cinematic Dynamic Boss Orbit & Swoop!
+        // Closer cinematic 3D boss showcase orbit & swoop
         const b = state.bossEntity;
-        const bwp = toWorldPos(b.nx, Math.min(0.68, b.z), 2.5);
-        const orbitX = Math.sin(t * 0.62) * 2.15;
-        const swoopZ = Math.sin(t * 0.45) * 1.35 + (b.bossAnim === 'stagger' ? -1.4 : 0);
+        const bwp = toWorldPos(b.nx, Math.min(0.84, Math.max(0.75, b.z)), 2.5);
+        const orbitX = Math.sin(t * 0.58) * 3.85;
+        const swoopZ = Math.sin(t * 0.45) * 1.1 + (b.bossAnim === 'stagger' ? -1.0 : 0);
         camX = orbitX;
-        camY = 2.45 + Math.sin(t * 0.9) * 0.25;
-        camZ = 3.4 + swoopZ;
-        lookX = bwp.x * 0.72;
-        lookY = 2.65;
+        camY = 2.5 + Math.sin(t * 0.85) * 0.24;
+        camZ = 1.25 + swoopZ;
+        lookX = bwp.x * 0.85;
+        lookY = 2.75;
         lookZ = bwp.z;
-        bankRoll = -orbitX * 0.018;
+        bankRoll = -orbitX * 0.014;
       }
 
       T.camera.position.set(camX, camY, camZ);
@@ -1536,10 +1603,10 @@ const GAME_ASSETS = {
         T.doorRight.position.x = 3.28 + T.doorOpenAmt;
       }
 
-      // Scroll floor texture to create endless forward depth sensation
-      if (T.procTex.floor) {
-        T.scrollZ += dt * (walking ? 3.8 : 0.32);
-        T.procTex.floor.offset.y = -(T.scrollZ % 1);
+      // Scroll active PBR floor texture for forward depth sensation
+      if (T.activeFloorTex) {
+        T.scrollZ += dt * (walking ? 3.8 : 0.28);
+        T.activeFloorTex.offset.y = -(T.scrollZ % 1);
       }
     }
 
@@ -1996,9 +2063,19 @@ const GAME_ASSETS = {
         }
       }
 
-      // Animated sector props (SRA rings etc.)
+      // Animated sector props (SRA rings, rotating beacons, pulsing flesh pillars)
+      const propClock = (typeof state !== 'undefined') ? state.elapsed : 0;
       for (let i = 0; i < T.propsAnimated.length; i++) {
-        T.propsAnimated[i].mesh.rotation.z += dt * T.propsAnimated[i].speed;
+        const pa = T.propsAnimated[i];
+        if (pa.kind === 'pulsePillar') {
+          const pw = Math.sin(propClock * (pa.speed || 2.2) + (pa.phase || 0));
+          pa.mesh.scale.set(1 + pw * 0.14, 1 + pw * 0.04, 1 + pw * 0.14);
+          pa.mesh.rotation.z = Math.cos(propClock * 1.3 + (pa.phase || 0)) * 0.045;
+        } else if (pa.axis === 'y') {
+          pa.mesh.rotation.y += dt * pa.speed;
+        } else {
+          pa.mesh.rotation.z += dt * pa.speed;
+        }
       }
 
       // Storm rain & lightning for Sector 08
@@ -2120,6 +2197,9 @@ const GAME_ASSETS = {
         await autoLoadBossGlbs((bossKey, gltf) => {
           T.glbModels[bossKey] = gltf;
         });
+      },
+      hasBossGlb(bossKey) {
+        return !!(bossKey && T.glbModels[bossKey] && T.glbModels[bossKey].scene);
       },
       registerBossGlb(bossKey, url) {
         if (!T.ready || !bossKey || !url) return false;
@@ -2453,6 +2533,18 @@ const GAME_ASSETS = {
     if (isBoss) {
       state.bossEntity = e;
       state.bossSpawned = true;
+      // Keep the center showcase lane clear when a giant boss enters
+      const keepCap = isOnlineCoop() ? 4 : 2;
+      let kept = 0;
+      state.enemies = state.enemies.filter((en) => {
+        if (en.isBoss || en.uid === e.uid) return true;
+        if (kept >= keepCap) return false;
+        if (Math.abs(en.nx) < 0.54) {
+          en.nx = (kept % 2 === 0 ? -1 : 1) * 0.72;
+        }
+        kept++;
+        return true;
+      });
       rail.walking = false;
       rail.turnDir = 0;
       rail.navLabel = '⚠ 巨型魔王對決';
@@ -3404,11 +3496,11 @@ const GAME_ASSETS = {
     const maxOnScreen = onlineCoop ? 60 : (settings.players === 2 ? 40 : 32);
     state.spawnTimer -= sdt;
     if (!rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
-      const bossMinionCap = onlineCoop ? 26 : 16;
+      const bossMinionCap = onlineCoop ? 6 : 3;
       const stillNeed = state.segKills < state.segQuota || (state.bossEntity && state.enemies.length < bossMinionCap);
       if (stillNeed) {
-        const baseBatch = state.bossEntity ? 3 : (5 + Math.floor(Math.random() * 4) + (state.stageIdx >= 1 ? 1 : 0) + (state.stageIdx >= 4 ? 1 : 0));
-        const batchSize = onlineCoop ? baseBatch * 3 : baseBatch;
+        const baseBatch = state.bossEntity ? 1 : (5 + Math.floor(Math.random() * 4) + (state.stageIdx >= 1 ? 1 : 0) + (state.stageIdx >= 4 ? 1 : 0));
+        const batchSize = state.bossEntity ? (onlineCoop ? 2 : 1) : (onlineCoop ? baseBatch * 3 : baseBatch);
         for (let b = 0; b < batchSize && state.enemies.length < maxOnScreen; b++) {
           const r = Math.random();
           let pickKey;
@@ -3424,13 +3516,17 @@ const GAME_ASSETS = {
             pickKey = COMMON_POOL[Math.floor(Math.random() * COMMON_POOL.length)];
           }
           const spreadStep = onlineCoop ? (1.60 / Math.max(1, batchSize - 1)) : (1.42 / Math.max(1, batchSize - 1));
-          const nxSpread = Math.max(-0.86, Math.min(0.86, ((b - (batchSize - 1) * 0.5) * spreadStep) + (Math.random() - 0.5) * 0.22));
+          let nxSpread = Math.max(-0.86, Math.min(0.86, ((b - (batchSize - 1) * 0.5) * spreadStep) + (Math.random() - 0.5) * 0.22));
+          if (state.bossEntity) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            nxSpread = side * (0.54 + Math.random() * 0.34);
+          }
           const zJitter = onlineCoop ? (0.01 + Math.random() * 0.16) : (0.01 + Math.random() * 0.11);
           const spawned = spawnEnemy(pickKey, nxSpread, forceFirstACounter ? 0.20 : zJitter);
           if (forceFirstACounter && spawned) { spawned.chargeCd = 0.65; }
         }
       }
-      const baseInt = state.bossEntity ? 2.1 : Math.max(0.72, 1.35 - state.stageIdx * 0.12);
+      const baseInt = state.bossEntity ? 4.2 : Math.max(0.72, 1.35 - state.stageIdx * 0.12);
       state.spawnTimer = baseInt * (onlineCoop ? 0.76 : (settings.players === 2 ? 0.80 : 1.0));
     }
 
@@ -3730,15 +3826,20 @@ const GAME_ASSETS = {
     });
 
     const b = state.bossEntity;
-    const bk = b ? (b.name + '|' + Math.ceil(b.hp)) : 'none';
+    const has3d = !!(b && typeof ThreeEngine !== 'undefined' && ThreeEngine.hasBossGlb && ThreeEngine.hasBossGlb(b.key));
+    const bk = b ? (b.name + '|' + Math.ceil(b.hp) + '|' + (has3d ? '3d' : '2d')) : 'none';
     setCached('boss', bk, () => {
       if (b && b.hp > 0) {
         dom.bossBarWrap.style.display = 'block';
         dom.bossName.textContent = b.name;
+        if (dom.boss3dBadge) dom.boss3dBadge.classList.toggle('show', has3d);
         const pct = Math.max(0, Math.round((b.hp / b.maxHp) * 100));
         dom.bossHpText.textContent = pct + '%';
         dom.bossFill.style.width = pct + '%';
-      } else dom.bossBarWrap.style.display = 'none';
+      } else {
+        dom.bossBarWrap.style.display = 'none';
+        if (dom.boss3dBadge) dom.boss3dBadge.classList.remove('show');
+      }
     });
 
     const p1 = getLocalPlayer();
@@ -4346,36 +4447,37 @@ const GAME_ASSETS = {
     }
   }
 
-  // v8.1 High-Contrast DOOM Tactical FPS Crosshair + Live Weapon Ammo Bar
+  // v9.5 Compact Semi-Transparent Tactical Crosshair (keeps Boss face clear)
   function drawReticle(p) {
     const x = Math.max(20, Math.min(W - 20, p.aimX || W * 0.5));
     const y = Math.max(20, Math.min(H - 20, p.aimY || H * 0.45));
     const w = WEAPONS[p.weapon] || WEAPONS.p_mg;
     const col = p.odTimer > 0 ? '#f472b6' : (w.color || p.color || '#38bdf8');
-    const spread = (p.firing ? 5 : 0) + p.hitPulse * 7;
-    const r = (p.odTimer > 0 ? 34 : (w.fpStyle === 'sg' ? 32 : 25)) + spread;
+    const spread = (p.firing ? 4 : 0) + p.hitPulse * 5;
+    const r = (p.odTimer > 0 ? 24 : (w.fpStyle === 'sg' ? 22 : 17)) + spread;
     const rot = state.elapsed * (p.firing ? 5.2 : 1.4) * (p.id === 1 ? 1 : -1);
+    const hasBoss = !!(state.bossEntity && state.bossEntity.hp > 0);
 
     ctx.save();
     ctx.translate(x, y);
-    if (state.phase === 'cutscene') ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = state.phase === 'cutscene' ? 0.35 : (hasBoss ? 0.55 : 0.72);
 
-    // 1. Rotating outer tactical bracket arcs with crisp dark halo
+    // 1. Rotating outer tactical bracket arcs (slimmer)
     ctx.save();
     ctx.rotate(rot);
     for (let k = 0; k < 4; k++) {
-      const a0 = k * Math.PI * 0.5 + 0.22, a1 = (k + 1) * Math.PI * 0.5 - 0.22;
-      ctx.strokeStyle = 'rgba(2, 6, 23, 0.88)'; ctx.lineWidth = 6;
+      const a0 = k * Math.PI * 0.5 + 0.25, a1 = (k + 1) * Math.PI * 0.5 - 0.25;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.7)'; ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
-      ctx.strokeStyle = col; ctx.lineWidth = 3;
+      ctx.strokeStyle = col; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
     }
     ctx.restore();
 
-    // 2. Classic high-contrast FPS crosshair ticks (+) so aim point is unmistakably clear!
-    const tIn = 7 + spread * 0.35, tOut = r + 7;
+    // 2. Compact crosshair ticks (+)
+    const tIn = 5 + spread * 0.3, tOut = r + 5;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)'; ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.78)'; ctx.lineWidth = 3.4;
     ctx.beginPath();
     ctx.moveTo(-tOut, 0); ctx.lineTo(-tIn, 0);
     ctx.moveTo(tIn, 0);  ctx.lineTo(tOut, 0);
@@ -4383,7 +4485,7 @@ const GAME_ASSETS = {
     ctx.moveTo(0, tIn);  ctx.lineTo(0, tOut);
     ctx.stroke();
 
-    ctx.strokeStyle = p.hitPulse > 0.2 ? '#fef08a' : '#f8fafc'; ctx.lineWidth = 2.4;
+    ctx.strokeStyle = p.hitPulse > 0.2 ? '#fef08a' : '#f8fafc'; ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(-tOut, 0); ctx.lineTo(-tIn, 0);
     ctx.moveTo(tIn, 0);  ctx.lineTo(tOut, 0);
@@ -4391,24 +4493,26 @@ const GAME_ASSETS = {
     ctx.moveTo(0, tIn);  ctx.lineTo(0, tOut);
     ctx.stroke();
 
-    // 3. Center laser dot with dark ring
-    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = p.odTimer > 0 ? '#f472b6' : '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+    // 3. Compact center dot
+    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.odTimer > 0 ? '#f472b6' : '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
 
-    // 4. Hit marker X flash
+    // 4. Hit marker X flash (kept crisp on hit)
     if (p.hitMarkerTimer > 0) {
-      const hm = 10 + (p.hitMarkerTimer / 0.18) * 8;
-      ctx.strokeStyle = p.hitMarkerCol || '#fde047'; ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.92;
+      const hm = 8 + (p.hitMarkerTimer / 0.18) * 6;
+      ctx.strokeStyle = p.hitMarkerCol || '#fde047'; ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(-hm, -hm); ctx.lineTo(-4, -4);
-      ctx.moveTo(hm, -hm); ctx.lineTo(4, -4);
-      ctx.moveTo(-hm, hm); ctx.lineTo(-4, 4);
-      ctx.moveTo(hm, hm); ctx.lineTo(4, 4);
+      ctx.moveTo(-hm, -hm); ctx.lineTo(-3, -3);
+      ctx.moveTo(hm, -hm); ctx.lineTo(3, -3);
+      ctx.moveTo(-hm, hm); ctx.lineTo(-3, 3);
+      ctx.moveTo(hm, hm); ctx.lineTo(3, 3);
       ctx.stroke();
     }
 
-    // 5. Live micro ammo / reload bar underneath reticle (all primary & secondary weapons)
+    // 5. Slim live micro ammo / reload bar underneath reticle
     if (p.odTimer <= 0) {
+      ctx.globalAlpha = hasBoss ? 0.5 : 0.72;
       let pct = 1, low = false;
       if (p.reloading > 0) {
         pct = 1 - Math.min(1, p.reloading / (w.reloadTime || 1.1));
@@ -4422,10 +4526,10 @@ const GAME_ASSETS = {
         pct = Math.max(0, Math.min(1, (p.ammo[p.weapon] || 0) / cap));
         low = (p.ammo[p.weapon] || 0) <= 1;
       }
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
-      ctx.fillRect(-24, r + 9, 48, 6);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+      ctx.fillRect(-18, r + 7, 36, 4.5);
       ctx.fillStyle = p.reloading > 0 ? '#fbbf24' : (low ? '#f43f5e' : col);
-      ctx.fillRect(-23, r + 10, 46 * pct, 4);
+      ctx.fillRect(-17, r + 8, 34 * pct, 2.5);
     }
     if (settings.players === 2) {
       ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';

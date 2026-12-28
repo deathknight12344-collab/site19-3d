@@ -1,12 +1,52 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export const BOSS_GLB_CANDIDATES = {
-  e_scp610_boss: ['./models/boss_610.glb', './models/e_scp610_boss.glb'],
-  e_scp682: ['./models/e_scp682.glb'],
-  e_scp3000: ['./models/e_scp3000.glb'],
-  e_scp001: ['./models/e_scp001.glb']
+export const BOSS_GLB_FILES = {
+  e_scp610_boss: ['boss_610.glb', 'e_scp610_boss.glb'],
+  e_scp682: ['e_scp682.glb'],
+  e_scp3000: ['e_scp3000.glb'],
+  e_scp001: ['e_scp001.glb']
 };
+
+/**
+ * Resolves deduplicated candidate URLs for a model under public/models/,
+ * ensuring GitHub Pages subpaths (e.g. /site19-3d/) always hit.
+ */
+export function resolveModelUrls(filename) {
+  const urls = [];
+  const pushUnique = (u) => {
+    if (u && !urls.includes(u)) urls.push(u);
+  };
+
+  try {
+    pushUnique(new URL('../models/' + filename, import.meta.url).href);
+  } catch (_e) {}
+
+  try {
+    const base =
+      typeof import.meta !== 'undefined' &&
+      import.meta.env &&
+      import.meta.env.BASE_URL
+        ? import.meta.env.BASE_URL
+        : './';
+    pushUnique(base.replace(/\/?$/, '/') + 'models/' + filename);
+  } catch (_e) {}
+
+  try {
+    const docBase =
+      typeof document !== 'undefined' && document.baseURI
+        ? document.baseURI
+        : typeof window !== 'undefined'
+          ? window.location.href
+          : '';
+    if (docBase) {
+      pushUnique(new URL('./models/' + filename, docBase).href);
+    }
+  } catch (_e) {}
+
+  pushUnique('./models/' + filename);
+  return urls;
+}
 
 export function createThreeEngine(getCtx) {
   // Wrapper exposing ThreeEngine as standalone ES module
@@ -14,7 +54,7 @@ export function createThreeEngine(getCtx) {
 }
 
 /**
- * Safely fetch and parse a GLB/GLTF model from a relative URL.
+ * Safely fetch and parse a GLB/GLTF model from a URL.
  * Silently returns null if the file is missing, is an HTML fallback, or fails to parse.
  */
 export async function loadBossGlbSafe(url) {
@@ -55,18 +95,21 @@ export async function loadBossGlbSafe(url) {
 }
 
 /**
- * Automatically probes relative paths in public/models/ for each Boss key.
+ * Automatically probes subpath-safe URLs in public/models/ for each Boss key.
  * Stops at the first valid model per Boss and invokes onLoaded(bossKey, gltf).
  */
 export async function autoLoadBossGlbs(onLoaded) {
-  const entries = Object.entries(BOSS_GLB_CANDIDATES);
+  const entries = Object.entries(BOSS_GLB_FILES);
   await Promise.all(
-    entries.map(async ([bossKey, candidates]) => {
-      for (let i = 0; i < candidates.length; i++) {
-        const gltf = await loadBossGlbSafe(candidates[i]);
-        if (gltf && gltf.scene) {
-          if (typeof onLoaded === 'function') onLoaded(bossKey, gltf);
-          break;
+    entries.map(async ([bossKey, files]) => {
+      for (let f = 0; f < files.length; f++) {
+        const candidates = resolveModelUrls(files[f]);
+        for (let i = 0; i < candidates.length; i++) {
+          const gltf = await loadBossGlbSafe(candidates[i]);
+          if (gltf && gltf.scene) {
+            if (typeof onLoaded === 'function') onLoaded(bossKey, gltf);
+            return;
+          }
         }
       }
     })
@@ -75,8 +118,9 @@ export async function autoLoadBossGlbs(onLoaded) {
 
 /**
  * Clones a loaded GLTF scene, normalizes height to targetHeight meters,
- * horizontally centers it, grounds min.y to 0, collects cloned materials
- * for hit-flash/status tinting, and sets up AnimationMixer if present.
+ * horizontally centers it, grounds min.y to 0, clamps PBR roughness/metalness
+ * so Tripo3D models don't turn dark without an IBL, attaches a dedicated
+ * 3-point boss lighting rig, and sets up AnimationMixer if present.
  */
 export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
   const model = gltf.scene.clone(true);
@@ -88,6 +132,14 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
     const clonedList = matList.map((rawMat) => {
       if (!rawMat || typeof rawMat.clone !== 'function') return rawMat;
       const mat = rawMat.clone();
+      // Keep Tripo3D/Meshy PBR materials clearly legible under point/dir lighting (no IBL needed)
+      if (typeof mat.metalness === 'number') {
+        mat.metalness = Math.min(mat.metalness, 0.32);
+      }
+      if (typeof mat.roughness === 'number') {
+        mat.roughness = Math.max(mat.roughness, 0.42);
+      }
+      if (mat.color) mat.needsUpdate = true;
       materials.push({
         mat,
         origColor: mat.color ? mat.color.clone() : null,
@@ -99,6 +151,9 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
     });
     obj.material = Array.isArray(obj.material) ? clonedList : clonedList[0];
   });
+
+  // Ensure front faces camera (+Z)
+  model.rotation.set(0, 0, 0);
 
   // 1) Scale uniformly to target height (~5.5m)
   model.updateMatrixWorld(true);
@@ -124,6 +179,22 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
   entry.grp.add(pivot);
   entry.plane.visible = false;
 
+  // Dedicated 3-point Boss lighting rig: cool-white top key, dark-red lava under-fill, warm rim
+  const lightRig = new THREE.Group();
+  const keyLight = new THREE.PointLight(0xe0f2fe, 4.2, 20, 1.2);
+  keyLight.position.set(1.4, 7.2, 5.2);
+  lightRig.add(keyLight);
+
+  const fillLight = new THREE.PointLight(0xdc2626, 3.0, 15, 1.3);
+  fillLight.position.set(0, 0.75, 3.2);
+  lightRig.add(fillLight);
+
+  const rimLight = new THREE.PointLight(0xfde68a, 3.6, 18, 1.2);
+  rimLight.position.set(-2.2, 5.0, -3.8);
+  lightRig.add(rimLight);
+
+  entry.grp.add(lightRig);
+
   let mixer = null;
   let hasAnimation = false;
   if (gltf.animations && gltf.animations.length > 0) {
@@ -132,17 +203,17 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
     hasAnimation = true;
   }
 
-  return { pivot, model, mixer, hasAnimation, materials };
+  return { pivot, model, lightRig, mixer, hasAnimation, materials };
 }
 
-const _hitRedEmissive = new THREE.Color(0xdc2626);
-const _hitRedColor = new THREE.Color(0xff6666);
+const _hitRedEmissive = new THREE.Color(0xef4444);
+const _hitRedColor = new THREE.Color(0xff5555);
 const _freezeTint = new THREE.Color(0x38bdf8);
 const _burnTint = new THREE.Color(0xf97316);
 
 /**
- * Advances GLB skeletal animation or applies subtle idle breathing/floating,
- * plus hit-flash red highlight and freeze/burn tinting.
+ * Advances GLB skeletal animation or applies pronounced idle breathing,
+ * menacing left-right turn, forward lunge tilt, and hit/stagger recoil + flash red.
  */
 export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
   if (!glbState) return;
@@ -151,26 +222,51 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
   }
 
   const uid = enemy.uid || 0;
-  if (!glbState.hasAnimation) {
-    const wave = Math.sin(elapsed * 2.4 + uid);
-    glbState.pivot.position.y = wave * 0.14;
-    glbState.pivot.scale.set(
-      1 + wave * 0.015,
-      1 + wave * 0.025,
-      1 + wave * 0.015
-    );
-    glbState.pivot.rotation.y = Math.sin(elapsed * 1.1 + uid) * 0.07;
-  }
-
   const isHit = enemy.hitFlash > 0;
+  const isStagger = enemy.bossAnim === 'stagger';
+  const isWindup = enemy.bossAnim === 'windup';
+  const lungeVal = enemy.lungeOffset || 0;
+  const isLunge = enemy.bossAnim === 'lunge' || lungeVal > 0.04;
   const isFreeze = !isHit && enemy.freezeTimer > 0;
   const isBurn = !isHit && enemy.burnTimer > 0;
 
-  if (isHit) {
-    glbState.pivot.rotation.z = (uid % 2 === 0 ? 1 : -1) * 0.055;
-  } else {
-    glbState.pivot.rotation.z = 0;
+  if (!glbState.hasAnimation) {
+    const breath = Math.sin(elapsed * 2.5 + uid);
+    glbState.pivot.position.y = breath * 0.17;
+    glbState.pivot.scale.set(
+      1 + breath * 0.03,
+      1 + breath * 0.048,
+      1 + breath * 0.03
+    );
+
+    const swayYaw = Math.sin(elapsed * 1.15 + uid) * 0.25;
+    const windupJitter = isWindup ? Math.sin(elapsed * 18) * 0.06 : 0;
+    glbState.pivot.rotation.y = swayYaw + windupJitter;
+
+    let targetRotX = 0;
+    let targetPosZ = 0;
+    if (isStagger) {
+      targetRotX = -0.26;
+      targetPosZ = -0.35;
+    } else if (isHit) {
+      targetRotX = -0.19 * Math.min(1, enemy.hitFlash / 0.14);
+      targetPosZ = -0.28;
+    } else if (isLunge) {
+      targetRotX = 0.28 * Math.min(1, Math.max(0.4, lungeVal * 3));
+      targetPosZ = lungeVal * 2.8;
+    } else if (isWindup) {
+      targetRotX = -0.1;
+      targetPosZ = -0.15;
+    }
+
+    const lerpAmt = Math.min(1, dt * 10);
+    glbState.pivot.rotation.x += (targetRotX - glbState.pivot.rotation.x) * lerpAmt;
+    glbState.pivot.position.z += (targetPosZ - glbState.pivot.position.z) * lerpAmt;
   }
+
+  glbState.pivot.rotation.z = isHit
+    ? (uid % 2 === 0 ? 1 : -1) * 0.065
+    : 0;
 
   const mats = glbState.materials || [];
   for (let i = 0; i < mats.length; i++) {
@@ -181,9 +277,9 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
     if (isHit) {
       if (m.emissive && info.origEmissive) {
         m.emissive.copy(_hitRedEmissive);
-        m.emissiveIntensity = 0.85;
+        m.emissiveIntensity = 1.05;
       } else if (m.color && info.origColor) {
-        m.color.copy(info.origColor).lerp(_hitRedColor, 0.65);
+        m.color.copy(info.origColor).lerp(_hitRedColor, 0.72);
       }
     } else if (isFreeze) {
       if (m.color && info.origColor) {
@@ -282,4 +378,600 @@ export function updateScp001HolyPillar(pillar, enemy, elapsed, dt, isEco) {
   pillar.innerMat.opacity = (0.22 + pulse * 0.12 + hitBoost) * ecoMul;
   pillar.outerMat.opacity = (0.1 + pulse * 0.08 + hitBoost * 0.6) * ecoMul;
   pillar.ringMat.opacity = (0.36 + pulse * 0.18 + hitBoost) * ecoMul;
+}
+
+// =========================================================================
+// 512x512 Procedural PBR Texture Factory (map + bumpMap + roughnessMap)
+// =========================================================================
+
+function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  drawFn(g, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = 2;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function seededRand(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function drawNoiseDots(g, w, h, rand, count, darkAlpha, lightAlpha, maxSize = 6) {
+  for (let i = 0; i < count; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const r = 1 + rand() * maxSize;
+    const isDark = rand() > 0.42;
+    g.fillStyle = isDark
+      ? `rgba(8, 10, 14, ${rand() * darkAlpha})`
+      : `rgba(210, 220, 232, ${rand() * lightAlpha})`;
+    g.fillRect(x, y, r, r);
+  }
+}
+
+function drawHazardStripe(g, x0, y0, w, h, stripeW = 24) {
+  g.save();
+  g.beginPath();
+  g.rect(x0, y0, w, h);
+  g.clip();
+  g.fillStyle = '#eab308';
+  g.fillRect(x0, y0, w, h);
+  g.fillStyle = '#0f172a';
+  const vertical = h > w;
+  if (vertical) {
+    for (let y = y0 - w; y < y0 + h + w; y += stripeW * 2) {
+      g.beginPath();
+      g.moveTo(x0, y);
+      g.lineTo(x0 + w, y + w * 0.65);
+      g.lineTo(x0 + w, y + w * 0.65 + stripeW);
+      g.lineTo(x0, y + stripeW);
+      g.closePath();
+      g.fill();
+    }
+  } else {
+    for (let x = x0 - h; x < x0 + w + h; x += stripeW * 2) {
+      g.beginPath();
+      g.moveTo(x, y0);
+      g.lineTo(x + stripeW, y0);
+      g.lineTo(x + stripeW - h * 0.65, y0 + h);
+      g.lineTo(x - h * 0.65, y0 + h);
+      g.closePath();
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+function buildContainmentFloorPbr() {
+  const S = 512;
+  const rx = 2, ry = 8;
+
+  const map = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(101);
+    g.fillStyle = '#313b47';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1800, 0.28, 0.08, 8);
+
+    // Oil stains & scuffs
+    for (let i = 0; i < 14; i++) {
+      const x = rand() * w, y = rand() * h, rad = 22 + rand() * 58;
+      const rg = g.createRadialGradient(x, y, 4, x, y, rad);
+      rg.addColorStop(0, 'rgba(10, 14, 20, 0.34)');
+      rg.addColorStop(1, 'rgba(10, 14, 20, 0)');
+      g.fillStyle = rg;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+
+    // Concrete slab joints + center steel walkway plates
+    g.strokeStyle = 'rgba(12, 16, 22, 0.72)';
+    g.lineWidth = 5;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.beginPath();
+    g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5);
+    g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h);
+    g.stroke();
+
+    // Subtle inset steel plate seams
+    g.fillStyle = 'rgba(71, 85, 105, 0.22)';
+    g.fillRect(58, 12, w - 116, h * 0.5 - 24);
+    g.fillRect(58, h * 0.5 + 12, w - 116, h * 0.5 - 24);
+    g.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    g.lineWidth = 2;
+    g.strokeRect(58, 12, w - 116, h * 0.5 - 24);
+    g.strokeRect(58, h * 0.5 + 12, w - 116, h * 0.5 - 24);
+
+    // Side yellow/black hazard edge bands (NO horizontal zebra stripes)
+    drawHazardStripe(g, 18, 0, 22, h, 26);
+    drawHazardStripe(g, w - 40, 0, 22, h, 26);
+  }, rx, ry);
+
+  const bumpMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(102);
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1600, 0.25, 0.22, 5);
+    g.strokeStyle = '#202020';
+    g.lineWidth = 6;
+    g.strokeRect(2, 2, w - 4, h - 4);
+    g.beginPath();
+    g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5);
+    g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h);
+    g.stroke();
+  }, rx, ry);
+
+  const roughnessMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(103);
+    g.fillStyle = '#b4b4b4';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1000, 0.2, 0.14, 10);
+    // Slightly shinier worn metal plates & oil puddles
+    for (let i = 0; i < 8; i++) {
+      const x = rand() * w, y = rand() * h, rad = 28 + rand() * 54;
+      const rg = g.createRadialGradient(x, y, 4, x, y, rad);
+      rg.addColorStop(0, 'rgba(52, 52, 52, 0.65)');
+      rg.addColorStop(1, 'rgba(52, 52, 52, 0)');
+      g.fillStyle = rg;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }, rx, ry);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function buildContainmentWallPbr() {
+  const S = 512;
+  const rx = 8, ry = 1;
+
+  const map = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(201);
+    // Upper stained concrete
+    g.fillStyle = '#47515e';
+    g.fillRect(0, 0, w, h * 0.6);
+    drawNoiseDots(g, w, h * 0.6, rand, 1400, 0.25, 0.09, 7);
+
+    // Vertical water/rust stains
+    for (let i = 0; i < 16; i++) {
+      const x = rand() * w;
+      const sw = 6 + rand() * 20;
+      const sl = 60 + rand() * 220;
+      const gr = g.createLinearGradient(0, 0, 0, sl);
+      gr.addColorStop(0, 'rgba(22, 18, 16, 0.42)');
+      gr.addColorStop(1, 'rgba(22, 18, 16, 0)');
+      g.fillStyle = gr;
+      g.fillRect(x, 0, sw, sl);
+    }
+
+    // Panel joints on concrete
+    g.strokeStyle = 'rgba(15, 20, 28, 0.6)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h * 0.6);
+    g.moveTo(0, h * 0.3); g.lineTo(w, h * 0.3);
+    g.stroke();
+
+    // Lower riveted steel bulkhead
+    g.fillStyle = '#2d3748';
+    g.fillRect(0, h * 0.6, w, h * 0.4);
+    g.fillStyle = '#3b4656';
+    g.fillRect(14, h * 0.62, w * 0.5 - 24, h * 0.28);
+    g.fillRect(w * 0.5 + 10, h * 0.62, w * 0.5 - 24, h * 0.28);
+    g.strokeStyle = '#64748b';
+    g.lineWidth = 3;
+    g.strokeRect(14, h * 0.62, w * 0.5 - 24, h * 0.28);
+    g.strokeRect(w * 0.5 + 10, h * 0.62, w * 0.5 - 24, h * 0.28);
+
+    // Rivets
+    for (let x = 28; x < w - 16; x += 38) {
+      for (const ryPos of [h * 0.65, h * 0.87]) {
+        g.fillStyle = '#0f172a';
+        g.beginPath(); g.arc(x + 1, ryPos + 1, 4.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#94a3b8';
+        g.beginPath(); g.arc(x, ryPos, 3.6, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    // Bottom hazard trim
+    drawHazardStripe(g, 0, h - 34, w, 24, 24);
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, h - 10, w, 10);
+  }, rx, ry);
+
+  const bumpMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(202);
+    g.fillStyle = '#7c7c7c';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h * 0.6, rand, 1200, 0.28, 0.22, 5);
+    g.fillStyle = '#b0b0b0';
+    g.fillRect(0, h * 0.59, w, 10);
+    g.strokeStyle = '#242424';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h);
+    g.stroke();
+    g.fillStyle = '#f0f0f0';
+    for (let x = 28; x < w - 16; x += 38) {
+      g.beginPath(); g.arc(x, h * 0.65, 4, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x, h * 0.87, 4, 0, Math.PI * 2); g.fill();
+    }
+  }, rx, ry);
+
+  const roughnessMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(203);
+    g.fillStyle = '#c8c8c8'; // matte concrete upper
+    g.fillRect(0, 0, w, h * 0.6);
+    g.fillStyle = '#787878'; // smoother metal lower
+    g.fillRect(0, h * 0.6, w, h * 0.4);
+    drawNoiseDots(g, w, h, rand, 900, 0.22, 0.12, 8);
+  }, rx, ry);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function drawMagmaCrack(g, rand, x0, y0, angle, len, width, depth, isEmissive) {
+  let x = x0, y = y0, ang = angle;
+  const segs = 5 + Math.floor(rand() * 4);
+  const pts = [{ x, y }];
+  for (let i = 0; i < segs; i++) {
+    const step = (len / segs) * (0.7 + rand() * 0.6);
+    ang += (rand() - 0.5) * 0.95;
+    x += Math.cos(ang) * step;
+    y += Math.sin(ang) * step;
+    pts.push({ x, y });
+  }
+  const strokePath = (col, lw) => {
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+    g.stroke();
+  };
+  strokePath(isEmissive ? '#991b1b' : '#7f1d1d', width * 2.1);
+  strokePath('#ea580c', width * 1.15);
+  strokePath('#fde047', Math.max(1.5, width * 0.45));
+
+  if (depth > 0 && pts.length > 3) {
+    const branchAt = pts[1 + Math.floor(rand() * (pts.length - 2))];
+    drawMagmaCrack(
+      g,
+      rand,
+      branchAt.x,
+      branchAt.y,
+      ang + (rand() > 0.5 ? 0.85 : -0.85),
+      len * 0.55,
+      width * 0.62,
+      depth - 1,
+      isEmissive
+    );
+  }
+}
+
+function buildObsidianFloorPbr() {
+  const S = 512;
+  const rx = 2, ry = 6;
+
+  // Deterministic crack network shared by map, emissiveMap, bumpMap, roughnessMap
+  const generateCracks = (g, mode) => {
+    const rand = seededRand(305);
+    const roots = 9;
+    for (let i = 0; i < roots; i++) {
+      const x0 = rand() * S;
+      const y0 = rand() * S;
+      const ang = rand() * Math.PI * 2;
+      const len = 95 + rand() * 145;
+      const wid = 4 + rand() * 5.5;
+      if (mode === 'color' || mode === 'emissive') {
+        drawMagmaCrack(g, rand, x0, y0, ang, len, wid, 2, mode === 'emissive');
+      } else {
+        // Consume same random structure roughly for dark groove in bump/roughness
+        let x = x0, y = y0, a = ang;
+        g.strokeStyle = mode === 'bump' ? '#101010' : '#282828';
+        g.lineWidth = wid * 2.2;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(x, y);
+        const segs = 5 + Math.floor(rand() * 4);
+        for (let k = 0; k < segs; k++) {
+          const step = (len / segs) * (0.7 + rand() * 0.6);
+          a += (rand() - 0.5) * 0.95;
+          x += Math.cos(a) * step;
+          y += Math.sin(a) * step;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+    }
+  };
+
+  const map = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(301);
+    g.fillStyle = '#141114';
+    g.fillRect(0, 0, w, h);
+    // Charred basalt plates
+    for (let i = 0; i < 42; i++) {
+      const x = rand() * w, y = rand() * h;
+      const pw = 36 + rand() * 90, ph = 30 + rand() * 75;
+      g.fillStyle = rand() > 0.5 ? 'rgba(34, 24, 26, 0.55)' : 'rgba(12, 10, 12, 0.62)';
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + pw, y + (rand() - 0.5) * 18);
+      g.lineTo(x + pw * 0.9, y + ph);
+      g.lineTo(x + (rand() - 0.5) * 18, y + ph * 0.88);
+      g.closePath();
+      g.fill();
+    }
+    drawNoiseDots(g, w, h, rand, 1800, 0.32, 0.08, 6);
+    generateCracks(g, 'color');
+  }, rx, ry);
+
+  const emissiveMap = makeTex(S, S, (g, w, h) => {
+    g.fillStyle = '#000000';
+    g.fillRect(0, 0, w, h);
+    generateCracks(g, 'emissive');
+  }, rx, ry);
+
+  const bumpMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(302);
+    g.fillStyle = '#888888';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1800, 0.35, 0.25, 6);
+    generateCracks(g, 'bump');
+  }, rx, ry);
+
+  const roughnessMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(303);
+    g.fillStyle = '#686868'; // glossy volcanic obsidian
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1100, 0.22, 0.28, 9);
+    generateCracks(g, 'rough');
+  }, rx, ry);
+
+  return { map, emissiveMap, bumpMap, roughnessMap };
+}
+
+function buildObsidianWallPbr() {
+  const S = 512;
+  const rx = 8, ry = 1;
+
+  const map = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(401);
+    g.fillStyle = '#1e1214';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 36; i++) {
+      const x = rand() * w, y = rand() * h;
+      const pw = 40 + rand() * 80, ph = 48 + rand() * 110;
+      g.fillStyle = rand() > 0.5 ? 'rgba(54, 22, 26, 0.45)' : 'rgba(18, 12, 14, 0.58)';
+      g.fillRect(x, y, pw, ph);
+    }
+    drawNoiseDots(g, w, h, rand, 1500, 0.32, 0.08, 7);
+    // Thin vertical ember seams
+    for (let i = 0; i < 5; i++) {
+      drawMagmaCrack(g, rand, rand() * w, h * (0.3 + rand() * 0.6), -Math.PI * 0.5, 110, 2.5, 1, false);
+    }
+  }, rx, ry);
+
+  const bumpMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(402);
+    g.fillStyle = '#7e7e7e';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1600, 0.35, 0.3, 6);
+  }, rx, ry);
+
+  const roughnessMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(403);
+    g.fillStyle = '#929292';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1000, 0.25, 0.22, 9);
+  }, rx, ry);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function buildUnderwaterFloorPbr() {
+  const S = 512;
+  const rx = 2, ry = 8;
+
+  const drawCaustics = (g, w, h, alpha) => {
+    const rand = seededRand(501);
+    for (let i = 0; i < 34; i++) {
+      const x = rand() * w, y = rand() * h;
+      const rad = 26 + rand() * 58;
+      g.strokeStyle = `rgba(56, 189, 248, ${alpha * (0.5 + rand() * 0.5)})`;
+      g.lineWidth = 3 + rand() * 4;
+      g.beginPath();
+      g.ellipse(x, y, rad, rad * (0.5 + rand() * 0.4), rand() * Math.PI, 0, Math.PI * 2);
+      g.stroke();
+    }
+  };
+
+  const map = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(502);
+    g.fillStyle = '#0d2238';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1000, 0.2, 0.08, 6);
+    g.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    g.lineWidth = 4;
+    g.strokeRect(4, 4, w - 8, h - 8);
+    g.beginPath();
+    g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h);
+    g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5);
+    g.stroke();
+    drawCaustics(g, w, h, 0.34);
+  }, rx, ry);
+
+  const emissiveMap = makeTex(S, S, (g, w, h) => {
+    g.fillStyle = '#000000';
+    g.fillRect(0, 0, w, h);
+    drawCaustics(g, w, h, 0.55);
+  }, rx, ry);
+
+  const bumpMap = makeTex(S, S, (g, w, h) => {
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#303030';
+    g.lineWidth = 5;
+    g.strokeRect(4, 4, w - 8, h - 8);
+  }, rx, ry);
+
+  const roughnessMap = makeTex(S, S, (g, w, h) => {
+    g.fillStyle = '#484848'; // damp reflective deck
+    g.fillRect(0, 0, w, h);
+  }, rx, ry);
+
+  return { map, emissiveMap, bumpMap, roughnessMap };
+}
+
+function buildWetAsphaltFloorPbr() {
+  const S = 512;
+  const rx = 2, ry = 7;
+
+  const puddles = [];
+  const pRand = seededRand(601);
+  for (let i = 0; i < 9; i++) {
+    puddles.push({
+      x: pRand() * S,
+      y: pRand() * S,
+      rx: 42 + pRand() * 88,
+      ry: 28 + pRand() * 68,
+      rot: pRand() * Math.PI
+    });
+  }
+
+  const map = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(602);
+    g.fillStyle = '#1c1f26';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 2800, 0.35, 0.14, 3);
+    // Subtle road lane dashes along Z (not horizontal zebra stripes)
+    g.fillStyle = 'rgba(250, 204, 21, 0.42)';
+    g.fillRect(w * 0.485, 36, w * 0.03, 150);
+    g.fillRect(w * 0.485, 290, w * 0.03, 150);
+    // Slightly darker wet puddle zones
+    for (const p of puddles) {
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.rot);
+      g.fillStyle = 'rgba(10, 14, 22, 0.42)';
+      g.beginPath();
+      g.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }, rx, ry);
+
+  const bumpMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(603);
+    g.fillStyle = '#7f7f7f';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 2600, 0.32, 0.28, 3);
+    // Smooth water puddles
+    for (const p of puddles) {
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.rot);
+      g.fillStyle = '#808080';
+      g.beginPath();
+      g.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }, rx, ry);
+
+  const roughnessMap = makeTex(S, S, (g, w, h) => {
+    const rand = seededRand(604);
+    g.fillStyle = '#b8b8b8'; // ~0.72 damp asphalt
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1200, 0.2, 0.14, 5);
+    // Mirror-slick puddles (~0.10 roughness)
+    for (const p of puddles) {
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.rot);
+      const rg = g.createRadialGradient(0, 0, 6, 0, 0, Math.max(p.rx, p.ry));
+      rg.addColorStop(0, 'rgba(22, 22, 22, 0.96)');
+      rg.addColorStop(0.75, 'rgba(32, 32, 32, 0.85)');
+      rg.addColorStop(1, 'rgba(184, 184, 184, 0)');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }, rx, ry);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+export function createProceduralPbrTextures() {
+  const containmentFloor = buildContainmentFloorPbr();
+  const containmentWall = buildContainmentWallPbr();
+  const obsidianFloor = buildObsidianFloorPbr();
+  const obsidianWall = buildObsidianWallPbr();
+  const underwaterFloor = buildUnderwaterFloorPbr();
+  const wetAsphaltFloor = buildWetAsphaltFloorPbr();
+
+  // Upgraded hazard barrel & blast door textures
+  const barrel = makeTex(256, 256, (g, w, h) => {
+    const rand = seededRand(701);
+    g.fillStyle = '#b91c1c';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#7f1d1d';
+    g.fillRect(0, 0, w, 24);
+    g.fillRect(0, h - 24, w, 24);
+    drawHazardStripe(g, 0, h * 0.36, w, h * 0.26, 24);
+    drawNoiseDots(g, w, h, rand, 450, 0.22, 0.08, 4);
+  }, 1, 1);
+
+  const door = makeTex(512, 512, (g, w, h) => {
+    const rand = seededRand(702);
+    g.fillStyle = '#1f2937';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 900, 0.25, 0.08, 5);
+    g.strokeStyle = '#64748b';
+    g.lineWidth = 12;
+    g.strokeRect(10, 10, w - 20, h - 20);
+    g.strokeStyle = '#334155';
+    g.lineWidth = 6;
+    g.strokeRect(48, 48, w - 96, h - 96);
+    drawHazardStripe(g, 24, h * 0.78, w - 48, 34, 24);
+    g.fillStyle = '#dc2626';
+    g.fillRect(w * 0.24, h * 0.42, w * 0.52, h * 0.1);
+  }, 1, 1);
+
+  const shadow = makeTex(64, 64, (g, w, h) => {
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+    rg.addColorStop(0, 'rgba(0,0,0,0.78)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, w, h);
+  }, 1, 1);
+
+  return {
+    containmentFloor,
+    containmentWall,
+    obsidianFloor,
+    obsidianWall,
+    underwaterFloor,
+    wetAsphaltFloor,
+    // Backward-compatible aliases
+    floor: containmentFloor.map,
+    wall: containmentWall.map,
+    lava: obsidianFloor.map,
+    barrel,
+    door,
+    shadow
+  };
 }

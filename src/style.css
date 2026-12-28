@@ -139,6 +139,8 @@
   .boss-head {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 8px;
     font-size: 13.5px;
     font-weight: 900;
     color: #fef08a;
@@ -146,6 +148,29 @@
     margin-bottom: 3px;
     padding: 0 6px;
   }
+  .boss-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .boss-3d-badge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #022c22;
+    background: linear-gradient(90deg, #38bdf8, #34d399);
+    border: 1px solid #e0f2fe;
+    text-shadow: none;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    flex-shrink: 0;
+  }
+  .boss-3d-badge.show { display: inline-flex; }
   .boss-track {
     width: 100%;
     height: 15px;
@@ -592,9 +617,9 @@
     .orb-row { flex-wrap: nowrap; }
     .orb-btn { min-width: 44px; padding: 4px 4px; font-size: 10px; flex-shrink: 0; }
     .orb-btn.reload-btn { min-width: 64px; padding: 6px 6px; font-size: 11px; }
-    #routeTrack { top: auto; bottom: 72px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; padding: 2px 8px; }
-    #radioSub { bottom: 104px; font-size: 12px; max-width: 74vw; }
-    #thumbDock { bottom: 142px; gap: 6px; }
+    #routeTrack { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; padding: 2px 8px; }
+    #radioSub { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); font-size: 11.5px; max-width: 74vw; }
+    #thumbDock { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); gap: 6px; }
     .thumb-fab { min-width: 74px; padding: 8px 8px; font-size: 11.5px; }
   }
 
@@ -893,7 +918,7 @@
     }
     @media (max-width: 640px) {
       #thumbDock {
-        bottom: 92px !important;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 104px) !important;
         right: 5px !important;
         gap: 4px !important;
       }
@@ -913,22 +938,34 @@
     }
 
 
-    /* v8.3 Version Watermark & Stage-Select Playtest Controls */
+    /* v9.5 Version Watermark (zero overlap with bottom weapon deck & route bar) */
     #versionWatermark {
       position: fixed;
-      right: 10px;
-      bottom: 6px;
+      left: 10px;
+      right: auto;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
       z-index: 45;
       pointer-events: none;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      color: rgba(125, 211, 252, 0.72);
-      background: rgba(2, 6, 23, 0.56);
-      border: 1px solid rgba(56, 189, 248, 0.32);
+      letter-spacing: 0.06em;
+      color: rgba(125, 211, 252, 0.78);
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(56, 189, 248, 0.34);
       border-radius: 999px;
       padding: 2px 9px;
+      white-space: nowrap;
       user-select: none;
+    }
+    @media (max-width: 760px) {
+      #versionWatermark {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
+        font-size: 9.5px;
+        padding: 1px 8px;
+      }
     }
     .lobby-ver-badge {
       display: inline-block;
