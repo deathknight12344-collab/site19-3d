@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SITE-19 廊道突圍 v9.3 — Three.js 全 3D WebGL</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="webglCanvas"></canvas>
+  <canvas id="gameCanvas"></canvas>
+  <div id="versionWatermark">SITE-19 · BUILD v9.3 · 三模式光束 × GLB 3D</div>
+
+  <!-- Top Arcade HUD -->
+  <div id="topHud">
+    <div class="arcade-plates">
+      <div id="plateP1" class="hex-plate plate-p1">P1 · 000,000</div>
+      <div id="plateStage" class="hex-plate plate-stage">區域 1/5</div>
+      <div id="plateNav" class="hex-plate plate-nav">⬆ 自動推進</div>
+      <div id="plateCombo" class="hex-plate plate-combo">連擊 0 擊</div>
+      <div id="plateP2" class="hex-plate plate-p2">P2 · 000,000</div>
+    </div>
+    <div class="top-btns">
+      <button id="netBadge" class="net-badge" type="button">📡 雙機 3×怪海</button>
+      <button id="beamStyleBtn" class="icon-btn" type="button" style="border-color:rgba(192,132,252,0.7);color:#e9d5ff;">⚡ 閃電鏈</button>
+      <button id="muteBtn" class="icon-btn" type="button">🔊 音效</button>
+      <button id="pauseBtn" class="icon-btn" type="button">⏸ 暫停</button>
+    </div>
+  </div>
+
+  <!-- Top 3-Node Route Progress Bar -->
+  <div id="routeTrack">
+    <span id="rt0" class="rt-node now">① 突入</span>
+    <span>➜</span>
+    <span id="rt1" class="rt-node">② 轉彎</span>
+    <span>➜</span>
+    <span id="rt2" class="rt-node">③ 魔王</span>
+  </div>
+  <div id="medalBanner">🎯 神槍手 3 連爆頭 +300!</div>
+
+  <!-- Giant Boss HP Bar -->
+  <div id="bossBarWrap">
+    <div class="boss-head">
+      <span id="bossName">SCP-682 不滅孽蜥</span>
+      <span id="bossHpText">100%</span>
+    </div>
+    <div class="boss-track"><div id="bossFill" class="boss-fill"></div></div>
+  </div>
+
+  <!-- Story / Rail Transition Letterbox -->
+  <div id="cutsceneBar">
+    <div class="cine-letterbox">
+      <div id="cineZone" class="cine-zone">SECTOR 01 · 地下收容廊道 A 區</div>
+      <button id="skipCineBtn" class="skip-btn" type="button">跳過劇情 ⏭</button>
+    </div>
+    <div class="cine-letterbox bottom">
+      <div id="cineSpeaker" style="font-size:12px;font-weight:900;color:#7dd3fc;">【MTF 機動特遣隊即時通訊】</div>
+      <div id="cineLine" class="cine-line">隔離閘門已開啟！小隊自動沿軌道推進！</div>
+    </div>
+  </div>
+
+  <!-- Urgent Empty Magazine Tap-to-Reload Button -->
+  <button id="emptyReloadPrompt" type="button">⚠ 機槍彈盡 (0/20)！點此立即補充子彈</button>
+
+  <!-- Tactical Radio Subtitle -->
+  <div id="radioSub">快瞄準魔王弱點靶心！</div>
+
+  <!-- Right-Edge Ergonomic Thumb Quick Dock (1P Easy Swap & Reload) -->
+  <div id="thumbDock">
+    <button id="thumbDodgeBtn" class="thumb-fab dodge-fab" type="button">🛡 掩護<span id="thumbDodgeSub" class="thumb-sub">就緒 Shift</span></button>
+    <button id="thumbSwapBtn" class="thumb-fab swap-fab" type="button">⇄ 換武器<span id="thumbSwapSub" class="thumb-sub">機槍 20/20</span></button>
+    <button id="thumbReloadBtn" class="thumb-fab reload-fab" type="button">🔄 補彈<span id="thumbReloadSub" class="thumb-sub">自動/手動</span></button>
+  </div>
+
+  <!-- Bottom Ergonomic Command Deck -->
+  <div id="bottomPods">
+    <div id="podP1" class="pod">
+      <div class="pod-col">
+        <div class="bar-row">
+          <span style="color:#6ee7b7;">HP</span>
+          <div class="bar-track"><div id="hpFill" class="hp-fill"></div></div>
+          <span id="hpText" style="min-width:44px;color:#ecfdf5;">100</span>
+        </div>
+        <div class="bar-row">
+          <span style="color:#f472b6;">大招</span>
+          <div class="bar-track"><div id="skillFill1" class="skill-fill"></div></div>
+          <span id="magTxt1" style="min-width:44px;color:#7dd3fc;">20/20</span>
+        </div>
+      </div>
+      <div class="orb-row">
+        <button id="wSlot0Btn" class="orb-btn slot-main active" type="button">1 主武<span id="wSlot0Sub" class="sub-tiny">120/120</span></button>
+        <button id="wSlot1Btn" class="orb-btn slot-sec" type="button">2 副武A<span id="wSlot1Sub" class="sub-tiny">8發</span></button>
+        <button id="wSlot2Btn" class="orb-btn slot-sec" type="button">3 副武B<span id="wSlot2Sub" class="sub-tiny">3發</span></button>
+        <button id="p1SwapBtn" class="orb-btn cycle-btn" type="button">⇄ 換武 Q<span id="p1SwapSub" class="sub-tiny">切副武</span></button>
+        <button id="p1SkillBtn" class="orb-btn skill-btn" type="button">🔥 幹員技 E<span id="p1SkillTxt" class="sub-tiny">0%</span></button>
+        <button id="p1ReloadBtn" class="orb-btn reload-btn" type="button">補彈 R</button>
+      </div>
+    </div>
+
+    <!-- P2 Co-op Pod -->
+    <div id="podP2" class="pod p2-pod">
+      <div class="orb-row">
+        <button id="p2ReloadBtn" class="orb-btn reload-btn p2-col" type="button">P2 補彈</button>
+        <button id="p2WpnCycle" class="orb-btn active" type="button">機槍<span id="p2WpnSub" class="sub-tiny">20/20</span></button>
+        <button id="p2SkillBtn" class="orb-btn skill-btn" type="button">🔥 P2技<span id="p2SkillTxt" class="sub-tiny">0%</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
+  <div id="lobbyModal" class="overlay">
+    <div class="card">
+      <h1 class="card-title">SITE-19 廊道突圍 9.3 3D <span class="lobby-ver-badge">BUILD v8.7</span></h1>
+      <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 90° 轉角運鏡 × 89 素材 × v3.0 搖滾樂譜</p>
+
+      <div class="armory-bar">
+        <div id="lobbyMeritTxt" class="armory-pts">🏆 基金會軍功：0</div>
+        <button id="openArmoryBtn" class="armory-btn" type="button">⚙ 軍功強化庫</button>
+      </div>
+
+      <!-- 3-Step Tab Bar -->
+      <div class="lobby-tabs">
+        <button id="tabBtn0" class="lobby-tab active" type="button">① 選擇角色</button>
+        <button id="tabBtn1" class="lobby-tab" type="button">② 挑選武器</button>
+        <button id="tabBtn2" class="lobby-tab" type="button">③ 出擊設定</button>
+      </div>
+
+      <!-- TAB 1: DOOM-Style 1-Character-Per-Page Carousel -->
+      <div id="tabPane0" class="tab-pane active">
+        <div class="section-lbl">步驟 1：左右翻頁選擇出擊幹員（每位職業綁定專屬超大彈匣主武）</div>
+
+        <div id="heroCarousel" class="hero-carousel">
+          <button id="heroPrevBtn" class="carousel-arrow" type="button" aria-label="上一位幹員">◀</button>
+          <div id="heroStage" class="hero-stage">
+            <div class="hero-portrait-wrap">
+              <img id="heroCarouselImg" alt="出擊幹員立繪" />
+            </div>
+            <div class="hero-info">
+              <span id="heroBadge" class="hero-badge">ASSAULT · 02 / 03</span>
+              <div id="heroTitle" class="hero-title">九尾狐隊長</div>
+              <div class="hero-stat-row">
+                <span id="heroHpPill" class="hero-stat-pill">HP 105</span>
+                <span id="heroPrimaryPill" class="hero-stat-pill">主武：連散衝鋒 28發</span>
+              </div>
+              <div id="heroDesc" class="hero-desc">廣域扇形掃倒怪海，換彈極快。<br>大招【超載光束】：8秒雙聯雷射無限連發＋2倍傷害！</div>
+            </div>
+          </div>
+          <button id="heroNextBtn" class="carousel-arrow" type="button" aria-label="下一位幹員">▶</button>
+        </div>
+
+        <div class="hero-dots">
+          <button id="heroDot0" class="hero-dot" type="button" aria-label="重裝火神"></button>
+          <button id="heroDot1" class="hero-dot active" type="button" aria-label="九尾狐隊長"></button>
+          <button id="heroDot2" class="hero-dot" type="button" aria-label="幽靈狙擊手"></button>
+        </div>
+
+        <!-- Hidden legacy buttons preserved for safe compatibility -->
+        <div style="display:none;">
+          <button id="opHeavyBtn" type="button"><img id="opHeavyImg" alt="" /></button>
+          <button id="opMtfBtn" type="button"><img id="opMtfImg" alt="" /></button>
+          <button id="opSniperBtn" type="button"><img id="opSniperImg" alt="" /></button>
+        </div>
+
+        <div id="p2OpSelectWrap">
+          <div class="section-lbl" style="color:#fbbf24;">選擇 P2 合作幹員：</div>
+          <div class="p2-op-row">
+            <button id="p2OpMtf" class="p2-op-btn" type="button">九尾狐隊長</button>
+            <button id="p2OpHeavy" class="p2-op-btn selected" type="button">重裝火神</button>
+            <button id="p2OpSniper" class="p2-op-btn" type="button">幽靈狙擊手</button>
+          </div>
+        </div>
+
+        <div class="tab-nav-row">
+          <button id="nextToWeaponsBtn" class="primary-btn" type="button">就決定是你了 · 下一步挑副武 ➜</button>
+        <div class="quick-test-strip">
+          <button id="lobbyQuickBossDBtn" class="boss-d-btn" type="button">👹 一鍵直達 D 區魔王驗收（SCP-610 血肉巨像）</button>
+        </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Secondary Weapons Selection (Realistic Studio Weapon Art) -->
+      <div id="tabPane1" class="tab-pane">
+        <div class="section-lbl" style="color:#fde047;">步驟 2：挑選 2 把副武器出門（打斷／擊殺反擊菁英與史詩怪即可補彈）</div>
+        <div class="sec-grid-v74">
+          <button id="secSgBtn" class="sec-card-v74 selected" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="iconSgImg" alt="散彈槍" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>散彈槍</span><span class="sec-chip-tag">10發 · 群掃</span></div>
+              <div class="sec-chip-syn">❄️ 打冷凍觸發「碎裂 1.8×」</div>
+            </div>
+          </button>
+          <button id="secRailBtn" class="sec-card-v74" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="iconRailImg" alt="磁軌砲" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>磁軌砲</span><span class="sec-chip-tag">5發 · 貫穿</span></div>
+              <div class="sec-chip-syn">❄️🔥 冰晶碎裂／烈焰雙連鎖</div>
+            </div>
+          </button>
+          <button id="secFlameBtn" class="sec-card-v74" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="iconFlameImg" alt="火焰噴射" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>火焰噴射</span><span class="sec-chip-tag">16發 · 灼燒</span></div>
+              <div class="sec-chip-syn">🔥 點燃怪海與高爆油桶</div>
+            </div>
+          </button>
+          <button id="secCryoBtn" class="sec-card-v74" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="iconCryoImg" alt="冷凍砲" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>冷凍砲</span><span class="sec-chip-tag">6發 · 緩速</span></div>
+              <div class="sec-chip-syn">❄️ 凍結控場接重砲碎裂</div>
+            </div>
+          </button>
+          <button id="secRpgBtn" class="sec-card-v74 selected" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="iconRpgImg" alt="高爆火箭" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>高爆火箭</span><span class="sec-chip-tag">4發 · 巨額轟炸</span></div>
+              <div class="sec-chip-syn">❄️🔥 最高爆發清場王，引爆冷凍與灼燒</div>
+            </div>
+          </button>
+          <button id="secMagnumBtn" class="sec-card-v74" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="iconMagnumImg" alt="麥格農左輪" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>麥格農左輪</span><span class="sec-chip-tag">12發 · 3.2×爆頭</span></div>
+              <div class="sec-chip-syn">🎯❄️🔥 重砲穿心，弱點處決兼雙屬性連鎖</div>
+            </div>
+          </button>
+        </div>
+        <div id="loadoutSummary" class="loadout-summary">目前配裝：九尾狐隊長（連散衝鋒）＋ 散彈槍 ＋ 高爆火箭</div>
+        <div class="tab-nav-row">
+          <button id="backToCharsBtn" class="secondary-btn" type="button">⬅ 回選角色</button>
+          <button id="nextToDeployBtn" class="primary-btn" type="button">下一步：模式與出擊 ➜</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: Mode, View & Deploy -->
+      <div id="tabPane2" class="tab-pane">
+        <div id="deployRecapBox" class="loadout-recap-box">出擊配裝：九尾狐隊長（連散衝鋒）＋ 散彈槍 ＋ 高爆火箭</div>
+
+        <div class="opt-row">
+          <button id="modeCampaignBtn" class="seg-btn selected" type="button">
+            8 區劇情戰役
+            <small>完整對話演繹＋4 大魔王部位破壞</small>
+          </button>
+          <button id="modeEndlessBtn" class="seg-btn" type="button">
+            無盡潮水模式
+            <small>源源不絕怪海＋每波強化</small>
+          </button>
+        </div>
+
+        <div class="opt-row">
+          <button id="players1Btn" class="seg-btn selected" type="button">
+            單人出擊 (1P)
+            <small>觸控筆／滑鼠高速掃射</small>
+          </button>
+          <button id="players2Btn" class="seg-btn" type="button">
+            平板同機雙人 (2P)
+            <small>單一平板多指同樂</small>
+          </button>
+        </div>
+        <button id="openOnlineBtn" class="online-launch-btn" type="button">
+          📡 雙機跨手機連線合作 (2P Online Co-op)
+          <small>🔥 兩台手機連線同戰｜怪獸數量 ×3 倍 × 怪獸血量 ×1.5 倍（先於分頁1/2選好各自配裝）</small>
+        </button>
+
+        <div class="opt-row">
+          <button id="handRightBtn" class="seg-btn selected" type="button">快切區：右側<small>右手拇指換武／補彈</small></button>
+          <button id="handLeftBtn" class="seg-btn" type="button">快切區：左側（推薦觸控筆）<small>左手換武、右手拿筆瞄射</small></button>
+        </div>
+
+        <div class="stage-jump-box">
+          <div class="stage-jump-head">
+            <span>🧪 選關測試鈕（直接跳轉指定區域開打）</span>
+            <span style="color:#fde047;">v8.6 驗收專用</span>
+          </div>
+          <div class="stage-jump-grid">
+            <button class="stage-jump-btn" data-lobby-stage="0" type="button">A區 廊道</button>
+            <button class="stage-jump-btn boss-tag" data-lobby-stage="1" type="button">B區·682</button>
+            <button class="stage-jump-btn" data-lobby-stage="2" type="button">C區 實驗</button>
+            <button class="stage-jump-btn boss-tag" data-lobby-stage="3" type="button">D區·610</button>
+            <button class="stage-jump-btn boss-tag" data-lobby-stage="4" type="button">E區·3000</button>
+            <button class="stage-jump-btn" data-lobby-stage="5" type="button">F區 軍火</button>
+            <button class="stage-jump-btn" data-lobby-stage="6" type="button">G區 核心</button>
+            <button class="stage-jump-btn boss-tag" data-lobby-stage="7" type="button">H區·001</button>
+          </div>
+          <button id="deployBossDBtn" class="boss-d-btn" type="button">👹 直接開打 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
+        </div>
+
+        <div id="bestScoreLine" style="text-align:center;font-size:12px;color:#7dd3fc;font-weight:800;margin:6px 0;">歷史最高分：0</div>
+        <div class="tab-nav-row">
+          <button id="backToWeaponsBtn" class="secondary-btn" type="button">⬅ 改配裝</button>
+          <button id="startBtn" class="primary-btn" type="button">🔥 確認小隊 · 立即出擊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roguelite 3-Choice Tactical Perk Modal -->
+  <div id="perkModal" class="overlay hidden">
+    <div class="card">
+      <h2 id="perkTitle" class="card-title">⚡ 區域突破 · 選擇 1 張戰術強化卡</h2>
+      <p class="card-sub">點選 1 張強化卡預覽，按下下方「確認按鈕」後立即套用並進入下一區</p>
+      <div id="perkGrid" class="perk-grid"></div>
+      <div id="perkSelectedHint" class="perk-selected-hint">👆 請先點選上方 1 張戰術強化卡</div>
+      <button id="perkConfirmBtn" class="primary-btn perk-confirm-btn" type="button" disabled>✔ 請先選擇 1 張強化卡</button>
+    </div>
+  </div>
+
+  <!-- Permanent Meta-Progression Armory Modal -->
+  <div id="armoryModal" class="overlay hidden">
+    <div class="card">
+      <h2 class="card-title">🏆 基金會軍功永久強化庫</h2>
+      <p class="card-sub">作戰結算自動累積軍功（本機永久存檔），套用於所有職業出擊</p>
+      <div id="armoryMeritHeader" class="merit-gain-line">目前持有軍功：0 點</div>
+      <div id="armoryGrid" class="armory-grid"></div>
+      <button id="closeArmoryBtn" class="primary-btn" type="button">完成強化 · 返回整備</button>
+    </div>
+  </div>
+
+
+  <!-- v8.6 Dual-Track 2-Phone Online Co-op Modal -->
+  <div id="onlineModal" class="overlay hidden">
+    <div class="card" style="max-width:460px;">
+      <h2 class="card-title">📡 雙機跨手機連線合作 (2P)</h2>
+      <div class="net-rule-banner">
+        🔥 雙機合作專屬強化：怪獸數量 <b>×3 倍</b> ｜ 怪獸血量 <b>×1.5 倍</b><br>
+        兩台手機皆享全螢幕第一人稱操作＋各自於分頁 1／2 挑選的職業與副武！
+      </div>
+
+      <div class="net-tabs">
+        <button id="netTabDirectBtn" class="net-tab-btn active" type="button">📋 零伺服器直連碼（推薦）</button>
+        <button id="netTabRoomBtn" class="net-tab-btn" type="button">🔢 4 碼房號連線（快連）</button>
+      </div>
+
+      <!-- Track 1: Zero-Server Native WebRTC Direct Pairing -->
+      <div id="netDirectPanel" class="net-panel">
+        <div class="net-box">
+          <div class="net-box-title">👑 房主手機（擔任 P1・主控戰場）</div>
+          <div class="net-row" style="margin-top:0;">
+            <button id="netMakeOfferBtn" class="net-btn" type="button">1. 產生邀請碼</button>
+            <button id="netCopyOfferBtn" class="net-btn amber" type="button" style="flex:0.45;">📋 複製</button>
+          </div>
+          <textarea id="netOfferOut" class="net-ta" style="margin-top:6px;" readonly placeholder="按下「1. 產生邀請碼」後會自動複製，用 LINE 傳給隊友手機..."></textarea>
+          <textarea id="netAnswerIn" class="net-ta" style="margin-top:6px;" placeholder="貼上隊友傳回的回應碼（S19A-...）"></textarea>
+          <div class="net-row">
+            <button id="netAcceptAnswerBtn" class="net-btn green" type="button">3. 完成配對並立即開戰！</button>
+          </div>
+        </div>
+
+        <div class="net-box">
+          <div class="net-box-title">🎯 隊友手機（擔任 P2・自動帶入你的配裝）</div>
+          <textarea id="netOfferIn" class="net-ta" placeholder="貼上房主傳來的邀請碼（S19O-...）"></textarea>
+          <div class="net-row">
+            <button id="netMakeAnswerBtn" class="net-btn amber" type="button">2. 產生回應碼</button>
+            <button id="netCopyAnswerBtn" class="net-btn" type="button" style="flex:0.45;">📋 複製</button>
+          </div>
+          <textarea id="netAnswerOut" class="net-ta" style="margin-top:6px;" readonly placeholder="產生後會自動複製，傳回給房主即可自動開戰..."></textarea>
+        </div>
+      </div>
+
+      <!-- Track 2: 4-Digit Room Code (PeerJS) -->
+      <div id="netRoomPanel" class="net-panel hidden">
+        <div class="net-box">
+          <div class="net-box-title">👑 房主開房（擔任 P1）</div>
+          <button id="netHostBtn" class="net-btn green" type="button" style="width:100%;">📡 建立 4 碼雙機合作房間</button>
+          <div id="netRoomCodeBox" class="net-code-box hidden">
+            <div>
+              <div style="font-size:11px;color:#94a3b8;font-weight:700;">房間號碼</div>
+              <div id="netRoomCodeNum" class="net-code-num">----</div>
+            </div>
+            <button id="netCopyCodeBtn" class="net-btn amber" type="button" style="flex:0 0 auto;">📋 複製房號</button>
+          </div>
+        </div>
+
+        <div class="net-box">
+          <div class="net-box-title">🎯 隊友加入（擔任 P2）</div>
+          <div class="net-row" style="margin-top:0;">
+            <input id="netJoinInput" class="net-input" type="tel" maxlength="4" placeholder="輸入 4 碼">
+            <button id="netJoinBtn" class="net-btn" type="button" style="flex:0.75;padding:11px 8px;">🚀 加入開戰</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="netStatusBox" class="net-status">提示：先在整備畫面選好你的角色與 2 把副武，再透過上方任一方式配對兩台手機！</div>
+      <div class="net-row" style="margin-top:10px;">
+        <button id="netDisconnectBtn" class="net-btn red" type="button" style="display:none;">🔌 中斷雙機連線</button>
+        <button id="closeOnlineBtn" class="secondary-btn" type="button" style="flex:1;margin:0;">返回整備大廳</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause / Playtest Modal -->
+  <div id="pauseModal" class="overlay hidden">
+    <div class="card">
+      <h2 class="card-title">作戰暫停</h2>
+      <p class="card-sub">即時調整參數、測試左右轉彎推進或直接對決巨型魔王</p>
+      <button id="resumeBtn" class="primary-btn" type="button">繼續作戰</button>
+      <button id="restartBtn" class="secondary-btn" type="button">重新開始本局</button>
+      <button id="backLobbyBtn" class="secondary-btn" type="button">返回大廳更換幹員</button>
+
+      <div class="dev-panel">
+        <div class="dev-label">試玩調參控制（內建測試開關）</div>
+        <div class="dev-grid">
+          <button id="devSpeedBtn" class="seg-btn" type="button">遊戲速度：1x</button>
+          <button id="devDiffBtn" class="seg-btn" type="button">難度：普通</button>
+          <button id="devGodBtn" class="seg-btn" type="button">無敵模式：關</button>
+          <button id="devShakeBtn" class="seg-btn selected" type="button">畫面震動：開</button>
+          <button id="devSkipBtn" class="seg-btn" type="button">前進下一場景區域</button>
+          <button id="devBossBtn" class="seg-btn" type="button">立即召喚巨型魔王</button>
+          <button id="devSkillBtn" class="seg-btn" type="button">立即滿能量（大招）</button>
+          <button id="devAmmoBtn" class="seg-btn" type="button">補滿全 5 種副武器</button>
+          <button id="devHandBtn" class="seg-btn" type="button">切換快切區：左／右</button>
+        </div>
+        <div class="stage-jump-box" style="margin-top:8px;">
+          <div class="stage-jump-head">
+            <span>🧪 選關測試（立即切換場景）</span>
+            <span style="color:#fde047;">v8.6</span>
+          </div>
+          <div class="stage-jump-grid">
+            <button class="stage-jump-btn" data-pause-stage="0" type="button">A區</button>
+            <button class="stage-jump-btn boss-tag" data-pause-stage="1" type="button">B區·682</button>
+            <button class="stage-jump-btn" data-pause-stage="2" type="button">C區</button>
+            <button class="stage-jump-btn boss-tag" data-pause-stage="3" type="button">D區·610</button>
+            <button class="stage-jump-btn boss-tag" data-pause-stage="4" type="button">E區·3000</button>
+            <button class="stage-jump-btn" data-pause-stage="5" type="button">F區</button>
+            <button class="stage-jump-btn" data-pause-stage="6" type="button">G區</button>
+            <button class="stage-jump-btn boss-tag" data-pause-stage="7" type="button">H區·001</button>
+          </div>
+          <button id="devBossDBtn" class="boss-d-btn" type="button">👹 直達 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Modal with Arcade S/A/B/C Rank (Fix #10) -->
+  <div id="resultModal" class="overlay hidden">
+    <div class="card">
+      <h2 id="resultTitle" class="card-title">SITE-19 突圍成功！</h2>
+      <div id="resultRank" class="rank-badge">RANK S</div>
+      <p id="resultSub" class="card-sub">全 8 大區域劇情突圍成功！</p>
+      <div class="stat-grid">
+        <div class="stat-cell"><div id="resScore" class="stat-val">0</div><div class="stat-key">總得分</div></div>
+        <div class="stat-cell"><div id="resKills" class="stat-val">0</div><div class="stat-key">擊退異常數</div></div>
+        <div class="stat-cell"><div id="resHeadshots" class="stat-val">0</div><div class="stat-key">爆頭／靶心破防</div></div>
+        <div class="stat-cell"><div id="resAcc" class="stat-val">0%</div><div class="stat-key">射擊命中率</div></div>
+      </div>
+      <div id="resMeritLine" class="merit-gain-line">🏆 本局獲得軍功：+0（累計：0）</div>
+      <div id="resCoopRow" style="display:none;text-align:center;font-size:13px;font-weight:800;color:#fde047;margin-bottom:8px;"></div>
+      <button id="playAgainBtn" class="primary-btn" type="button">再打一局</button>
+      <button id="resultLobbyBtn" class="secondary-btn" type="button">返回大廳更換幹員</button>
+    </div>
+  </div>
+</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

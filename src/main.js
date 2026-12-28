@@ -1,0 +1,5732 @@
+import './style.css';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { AudioEngine } from './audio.js';
+window.THREE = { ...THREE, GLTFLoader };
+
+// === EMBEDDED 63 TRANSPARENT & HD WEBP ASSETS (SITE-19 v8.1) ===
+const GAME_ASSETS = {
+  "u_flamethrower": "./assets/u_flamethrower.webp",
+  "u_turret": "./assets/u_turret.webp",
+  "u_railgun": "./assets/u_railgun.webp",
+  "u_o5mech": "./assets/u_o5mech.webp",
+  "e_scp053": "./assets/e_scp053.webp",
+  "e_scp610": "./assets/e_scp610.webp",
+  "e_scp1471": "./assets/e_scp1471.webp",
+  "e_scp3000": "./assets/e_scp3000.webp",
+  "e_decoy": "./assets/e_decoy.webp",
+  "u_researcher": "./assets/u_researcher.webp",
+  "u_mtf": "./assets/u_mtf.webp",
+  "u_sra": "./assets/u_sra.webp",
+  "u_cryo": "./assets/u_cryo.webp",
+  "u_heavy": "./assets/u_heavy.webp",
+  "u_tesla": "./assets/u_tesla.webp",
+  "u_scp999": "./assets/u_scp999.webp",
+  "u_sniper": "./assets/u_sniper.webp",
+  "u_sweeper": "./assets/u_sweeper.webp",
+  "e_infected": "./assets/e_infected.webp",
+  "e_scp0492": "./assets/e_scp0492.webp",
+  "e_scp939": "./assets/e_scp939.webp",
+  "e_scp173": "./assets/e_scp173.webp",
+  "e_scp049": "./assets/e_scp049.webp",
+  "e_scp096": "./assets/e_scp096.webp",
+  "e_scp106": "./assets/e_scp106.webp",
+  "e_scp076": "./assets/e_scp076.webp",
+  "e_scp682": "./assets/e_scp682.webp",
+  "e_scp096_rage": "./assets/e_scp096_rage.webp",
+  "bg_site19": "./assets/bg_site19.webp",
+  "e_scp035": "./assets/e_scp035.webp",
+  "e_scp3199": "./assets/e_scp3199.webp",
+  "e_scp457": "./assets/e_scp457.webp",
+  "e_scp966": "./assets/e_scp966.webp",
+  "e_scp058": "./assets/e_scp058.webp",
+  "e_scp1048": "./assets/e_scp1048.webp",
+  "e_scp079": "./assets/e_scp079.webp",
+  "e_scp3008": "./assets/e_scp3008.webp",
+  "e_scp2521": "./assets/e_scp2521.webp",
+  "e_scp001": "./assets/e_scp001.webp",
+  "u_warhead": "./assets/u_warhead.webp",
+  "bg_corridor": "./assets/bg_corridor.webp",
+  "bg_reactor": "./assets/bg_reactor.webp",
+  "bg_biolab": "./assets/bg_biolab.webp",
+  "bg_underwater": "./assets/bg_underwater.webp",
+  "bg_helipad": "./assets/bg_helipad.webp",
+  "hero_heavy": "./assets/hero_heavy.webp",
+  "hero_mtf": "./assets/hero_mtf.webp",
+  "hero_sniper": "./assets/hero_sniper.webp",
+  "fp_mg": "./assets/fp_mg.webp",
+  "fp_sg": "./assets/fp_sg.webp",
+  "fp_rail": "./assets/fp_rail.webp",
+  "fp_rpg": "./assets/fp_rpg.webp",
+  "fp_flame": "./assets/fp_flame.webp",
+  "fp_cryo": "./assets/fp_cryo.webp",
+  "bg_flesh": "./assets/bg_flesh.webp",
+  "bg_armory": "./assets/bg_armory.webp",
+  "bg_sra_core": "./assets/bg_sra_core.webp",
+  "boss_610_colossus": "./assets/boss_610_colossus.webp",
+  "boss_682_dmg": "./assets/boss_682_dmg.webp",
+  "boss_610_dmg": "./assets/boss_610_dmg.webp",
+  "boss_3000_dmg": "./assets/boss_3000_dmg.webp",
+  "boss_001_dmg": "./assets/boss_001_dmg.webp",
+  "e_scp939_alpha": "./assets/e_scp939_alpha.webp",
+  "icon_sg": "./assets/icon_sg.webp",
+  "icon_rail": "./assets/icon_rail.webp",
+  "icon_flame": "./assets/icon_flame.webp",
+  "icon_cryo": "./assets/icon_cryo.webp",
+  "icon_rpg": "./assets/icon_rpg.webp",
+  "prop_barrel": "./assets/prop_barrel.webp",
+  "fp_rifle": "./assets/fp_rifle.webp",
+  "fp_magnum": "./assets/fp_magnum.webp",
+  "icon_magnum": "./assets/icon_magnum.webp",
+  "item_ammo_crate": "./assets/item_ammo_crate.webp",
+  "item_medkit": "./assets/item_medkit.webp",
+  "item_energy_cell": "./assets/item_energy_cell.webp",
+  "item_grenade_he": "./assets/item_grenade_he.webp",
+  "item_flashbang": "./assets/item_flashbang.webp",
+  "vfx_fire_explosion": "./assets/vfx_fire_explosion.webp",
+  "vfx_acid_splash": "./assets/vfx_acid_splash.webp",
+  "vfx_ice_shatter": "./assets/vfx_ice_shatter.webp",
+  "vfx_crit_slash": "./assets/vfx_crit_slash.webp",
+  "vfx_rail_beam": "./assets/vfx_rail_beam.webp",
+  "vfx_muzzle_flash": "./assets/vfx_muzzle_flash.webp",
+  "vfx_boss_weakpoint": "./assets/vfx_boss_weakpoint.webp",
+  "bg_re_corridor": "./assets/bg_re_corridor.webp",
+  "bg_horror_hospital": "./assets/bg_horror_hospital.webp",
+  "bg_catacomb_vault": "./assets/bg_catacomb_vault.webp",
+  "bg_re_mansion": "./assets/bg_re_mansion.webp",
+  "bg_zombie_street": "./assets/bg_zombie_street.webp"
+};
+
+
+(function () {
+  'use strict';
+
+  const IMG = {};
+  const assetKeys = Object.keys(GAME_ASSETS);
+  for (let i = 0; i < assetKeys.length; i++) {
+    const k = assetKeys[i];
+    const im = new Image();
+    im.src = GAME_ASSETS[k];
+    IMG[k] = im;
+  }
+
+  document.getElementById('opMtfImg').src = GAME_ASSETS.hero_mtf || GAME_ASSETS.u_mtf || '';
+  document.getElementById('opHeavyImg').src = GAME_ASSETS.hero_heavy || GAME_ASSETS.u_heavy || '';
+  document.getElementById('opSniperImg').src = GAME_ASSETS.hero_sniper || GAME_ASSETS.u_sniper || '';
+  document.getElementById('iconSgImg').src    = GAME_ASSETS.icon_sg || '';
+  document.getElementById('iconRailImg').src  = GAME_ASSETS.icon_rail || '';
+  document.getElementById('iconFlameImg').src = GAME_ASSETS.icon_flame || '';
+  document.getElementById('iconCryoImg').src  = GAME_ASSETS.icon_cryo || '';
+  document.getElementById('iconRpgImg').src   = GAME_ASSETS.icon_rpg || '';
+  const _magImg = document.getElementById('iconMagnumImg');
+  if (_magImg) _magImg.src = GAME_ASSETS.icon_magnum || GAME_ASSETS.fp_magnum || '';
+
+  // ---------- 3 Foundation Operators (Class-Bound Large-Mag Primary Weapons!) ----------
+  const OPERATORS = {
+    mtf:    { id: 'mtf',    name: '九尾狐隊長', sprite: 'u_mtf',    primary: 'p_autosg', maxHp: 105, reloadMult: 0.78, hsMult: 2.2, skillName: '超載光束',    skillSprite: 'u_mtf',    color: '#38bdf8' },
+    heavy:  { id: 'heavy',  name: '重裝火神',   sprite: 'u_heavy',  primary: 'p_mg',     maxHp: 130, reloadMult: 0.95, hsMult: 2.1, skillName: 'O5 機甲掃蕩', skillSprite: 'u_o5mech', color: '#fb923c' },
+    sniper: { id: 'sniper', name: '幽靈狙擊手', sprite: 'u_sniper', primary: 'p_pulse',  maxHp: 95,  reloadMult: 0.88, hsMult: 2.8, skillName: 'SRA 時停錨',  skillSprite: 'u_sra',    color: '#a855f7' }
+  };
+
+  // ---------- 3 Class Primary Weapons (Huge Mag!) + 5 Limited Secondary Weapons ----------
+  const WEAPONS = {
+    p_mg:     { id: 'p_mg',     name: '彈鼓機槍', mag: 120, dmg: 24,  radius: 26,  reload: 1.35, fireRate: 0.075, isPrimary: true,  color: '#fb923c', fpStyle: 'mg' },
+    p_autosg: { id: 'p_autosg', name: '連散衝鋒', mag: 28,  dmg: 44,  radius: 86,  reload: 1.05, fireRate: 0.22,  isPrimary: true,  color: '#38bdf8', fpStyle: 'sg', aoe: true },
+    p_pulse:  { id: 'p_pulse',  name: '穿甲步槍', mag: 48,  dmg: 62,  radius: 30,  reload: 1.15, fireRate: 0.19,  isPrimary: true,  color: '#a855f7', fpStyle: 'rifle', pierce: true, maxPierce: 2 },
+    // Secondary Weapons (Choose 2 in Loadout!)
+    sg:       { id: 'sg',       name: '散彈槍',   dmg: 74,  radius: 128, fireRate: 0.34, isPrimary: false, color: '#fb923c', startAmmo: 10, ammoDrop: 4, fpStyle: 'sg', aoe: true },
+    rail:     { id: 'rail',     name: '磁軌砲',   dmg: 185, radius: 42,  fireRate: 0.42, isPrimary: false, color: '#22d3ee', startAmmo: 5,  ammoDrop: 2, fpStyle: 'rail', pierce: true },
+    flame:    { id: 'flame',    name: '火焰噴射', dmg: 38,  radius: 112, fireRate: 0.13, isPrimary: false, color: '#f97316', startAmmo: 16, ammoDrop: 6, fpStyle: 'flame', burn: true, aoe: true },
+    cryo:     { id: 'cryo',     name: '冷凍砲',   dmg: 54,  radius: 138, fireRate: 0.38, isPrimary: false, color: '#67e8f9', startAmmo: 6,  ammoDrop: 3, fpStyle: 'cryo', freeze: true, aoe: true },
+    rpg:      { id: 'rpg',      name: '高爆火箭', dmg: 260, radius: 195, fireRate: 0.55, isPrimary: false, color: '#f43f5e', startAmmo: 4,  ammoDrop: 1, fpStyle: 'rpg', blast: true, aoe: true },
+    magnum:   { id: 'magnum',   name: '麥格農左輪', dmg: 148, radius: 38,  fireRate: 0.35, isPrimary: false, color: '#facc15', startAmmo: 12, ammoDrop: 5, fpStyle: 'magnum', magnumCrit: 1.45, heavy: true }
+  };
+
+  // ---------- 4-Tier SCP Bestiary (common / elite / epic / boss) ----------
+  const TIER_META = {
+    common: { label: '一般', color: '#94a3b8', border: 'rgba(148,163,184,0.4)' },
+    elite:  { label: '菁英', color: '#fbbf24', border: '#fbbf24' },
+    epic:   { label: '史詩', color: '#e879f9', border: '#e879f9' },
+    boss:   { label: '魔王', color: '#f43f5e', border: '#f43f5e' }
+  };
+
+  const SCP_DEFS = {
+    // v8.7 Boosted Horde & Strength! Common Horde (HP +25%, Speed +12%, Dmg +20%)
+    e_infected: { tier: 'common', name: '感染體', hp: 48, spd: 0.092, dmg: 10, score: 90, size: 0.94, sway: 0.038, ability: 'none' },
+    e_scp0492:  { tier: 'common', name: 'SCP-049-2', hp: 56, spd: 0.096, dmg: 11, score: 105, size: 0.96, sway: 0.042, ability: 'none' },
+    e_scp3008:  { tier: 'common', name: 'SCP-3008 員工', hp: 64, spd: 0.086, dmg: 12, score: 120, size: 1.0, sway: 0.028, ability: 'none' },
+    e_scp1048:  { tier: 'common', name: 'SCP-1048 泰迪', hp: 46, spd: 0.116, dmg: 9, score: 120, size: 0.82, sway: 0.065, ability: 'none' },
+    e_scp053:   { tier: 'common', name: 'SCP-053 小女孩', hp: 54, spd: 0.114, dmg: 11, score: 130, size: 0.84, sway: 0.06, ability: 'none' },
+    e_decoy:    { tier: 'common', name: '幻影誘餌', hp: 24, spd: 0.106, dmg: 5, score: 60, size: 0.90, sway: 0.065, ability: 'decoyUnit' },
+    // Elite (HP +30%: 315 ~ 425, Speed +10%, Dmg +22%)
+    e_scp035:   { tier: 'elite', name: 'SCP-035 面具', hp: 315, spd: 0.073, dmg: 16, score: 380, size: 1.12, sway: 0.045, ability: 'none' },
+    e_scp939:   { tier: 'elite', name: 'SCP-939 千喉獸', hp: 360, spd: 0.090, dmg: 17, score: 420, size: 1.16, sway: 0.085, ability: 'zig' },
+    e_scp3199:  { tier: 'elite', name: 'SCP-3199 人類駁斥', hp: 385, spd: 0.088, dmg: 17, score: 440, size: 1.15, sway: 0.08, ability: 'zig' },
+    e_scp058:   { tier: 'elite', name: 'SCP-058 黑暗之心', hp: 405, spd: 0.096, dmg: 18, score: 460, size: 1.08, sway: 0.085, ability: 'zig' },
+    e_scp173:   { tier: 'elite', name: 'SCP-173 雕塑', hp: 425, spd: 0.034, dmg: 22, score: 520, size: 1.16, sway: 0.0, ability: 'blink' },
+    e_scp1471:  { tier: 'elite', name: 'SCP-1471 MalO', hp: 345, spd: 0.084, dmg: 17, score: 430, size: 1.12, sway: 0.065, ability: 'phase' },
+    e_scp966:   { tier: 'elite', name: 'SCP-966 睡夢殺手', hp: 335, spd: 0.088, dmg: 16, score: 430, size: 1.10, sway: 0.07, ability: 'phase' },
+    e_scp079:   { tier: 'elite', name: 'SCP-079 舊AI', hp: 380, spd: 0.062, dmg: 15, score: 480, size: 1.08, sway: 0.032, ability: 'decoy' },
+    // Epic (HP +32%: 980 ~ 1260, Speed +10%, Dmg +22%)
+    e_scp096:   { tier: 'epic', name: 'SCP-096 羞澀的人', hp: 1030, spd: 0.056, dmg: 24, score: 1100, size: 1.38, sway: 0.022, ability: 'rage' },
+    e_scp049:   { tier: 'epic', name: 'SCP-049 疫醫', hp: 1000, spd: 0.058, dmg: 19, score: 1080, size: 1.36, sway: 0.028, ability: 'summon' },
+    e_scp106:   { tier: 'epic', name: 'SCP-106 恐怖老人', hp: 1080, spd: 0.064, dmg: 21, score: 1150, size: 1.35, sway: 0.045, ability: 'phase' },
+    e_scp2521:  { tier: 'epic', name: 'SCP-2521', hp: 980, spd: 0.075, dmg: 20, score: 1050, size: 1.34, sway: 0.055, ability: 'phase' },
+    e_scp457:   { tier: 'epic', name: 'SCP-457 燃燒人', hp: 1180, spd: 0.064, dmg: 21, score: 1220, size: 1.42, sway: 0.035, ability: 'none' },
+    e_scp610:   { tier: 'epic', name: 'SCP-610 憎惡血肉', hp: 1260, spd: 0.060, dmg: 22, score: 1300, size: 1.46, sway: 0.035, ability: 'none' },
+    e_scp076:       { tier: 'epic', name: 'SCP-076 亞伯', hp: 1160, spd: 0.088, dmg: 23, score: 1380, size: 1.38, sway: 0.08, ability: 'zig', counterLabel: '暗影飛刃', counterColor: '#f43f5e' },
+    e_scp939_alpha: { tier: 'epic', name: 'SCP-939 深紅毒霧領主', hp: 1110, spd: 0.082, dmg: 22, score: 1350, size: 1.44, sway: 0.075, ability: 'zig', counterLabel: '深紅酸霧彈', counterColor: '#84cc16' },
+    // 4 Colossal Bosses (HP +35%, Ring HP +25%, Dmg +25%)
+    e_scp682:      { tier: 'boss', name: '巨型魔王 · SCP-682 不滅孽蜥', hp: 2650, spd: 0.024, dmg: 27, score: 4200, size: 2.38, sway: 0.045, ability: 'boss', dmgSprite: 'boss_682_dmg', breakText: '裝甲骨板碎裂！', ringHp: 165, ringTime: 3.4, throwLabel: '防爆鐵門', throwColor: '#f59e0b', bullseyeLabel: '巨顎核心' },
+    e_scp610_boss: { tier: 'boss', name: '血肉巨獸 · SCP-610 血肉巨像', spriteKey: 'boss_610_colossus', hp: 3200, spd: 0.022, dmg: 30, score: 5400, size: 2.46, sway: 0.05, ability: 'boss', dmgSprite: 'boss_610_dmg', breakText: '血肉腫瘤核心炸裂！', ringHp: 185, ringTime: 3.3, throwLabel: '腐蝕血肉球', throwColor: '#ef4444', bullseyeLabel: '血肉腫瘤核' },
+    e_scp3000:     { tier: 'boss', name: '深海魔王 · SCP-3000 阿難陀舍沙', hp: 3750, spd: 0.021, dmg: 31, score: 6800, size: 2.52, sway: 0.075, ability: 'boss', dmgSprite: 'boss_3000_dmg', breakText: '深淵巨顎重創！', ringHp: 195, ringTime: 3.2, throwLabel: '深淵精神球', throwColor: '#a855f7', bullseyeLabel: '深淵咽喉' },
+    e_scp001:      { tier: 'boss', name: '終極巨獸 · SCP-001 守門人', hp: 4800, spd: 0.019, dmg: 34, score: 10800, size: 2.65, sway: 0.055, ability: 'boss', dmgSprite: 'boss_001_dmg', breakText: '熾翼聖鎧崩解！', ringHp: 225, ringTime: 3.0, throwLabel: '烈焰聖劍波', throwColor: '#fb7185', bullseyeLabel: '熾翼聖核' }
+  };
+
+  const COMMON_POOL = ['e_infected', 'e_scp0492', 'e_scp3008', 'e_scp1048', 'e_scp053'];
+  const ELITE_POOL  = ['e_scp035', 'e_scp939', 'e_scp3199', 'e_scp058', 'e_scp173', 'e_scp1471', 'e_scp966', 'e_scp079'];
+  const EPIC_POOL   = ['e_scp096', 'e_scp049', 'e_scp106', 'e_scp2521', 'e_scp457', 'e_scp610', 'e_scp076', 'e_scp939_alpha'];
+
+  // ---------- 8 Story Sectors with Full Multi-Line Dialogue & 4 Colossal Bosses ----------
+  const STAGES = [
+    {
+      id: 1, zone: 'SECTOR 01 · 地下收容廊道 A 區', theme: 're_corridor', accent: '#38bdf8',
+      storyBeats: [
+        { speaker: '【O5 緊急廣播 · 全設施收容失效】', line: '警告！SITE-19 全區封鎖失效，所有 Keter 級異常已衝破收容室！' },
+        { speaker: '【MTF 現場指揮官 · 突圍作戰】', line: '特遣隊全體進入 A 區廊道！純第一人稱接敵——注意打斷菁英怪的反擊蓄力環！' }
+      ],
+      boss: null,
+      segments: [
+        { dir: 0,  label: '⬆ 直行突入 A 區主廊', quota: 30, radio: '前方湧出大批感染體！集中火力清出推進路線！' },
+        { dir: -1, label: '↖ 左轉進入隔離側道', quota: 30, radio: '側道出現主動反擊菁英！看到蓄力紅環立刻點爆打斷！' },
+        { dir: 1,  label: '↗ 右轉衝向反應爐閘門', quota: 30, radio: '防爆門後方傳來震動，準備突破進入 B 區反應爐！' }
+      ],
+      pool: ['e_infected', 'e_scp0492', 'e_scp3008', 'e_scp1048', 'e_scp173', 'e_scp096']
+    },
+    {
+      id: 2, zone: 'SECTOR 02 · 高溫反應爐 B 區', theme: 'reactor', accent: '#f97316',
+      storyBeats: [
+        { speaker: '【工程部最後通話 · 爐心失控】', line: '冷卻管線被某隻巨獸撞斷了！牠在酸液池裡越長越大……是 SCP-682！' },
+        { speaker: '【MTF 現場指揮官 · 部位破壞指令】', line: '壓低重心，猛攻牠的「巨顎核心」靶心！打碎牠的骨甲就能大幅削弱防禦！' }
+      ],
+      boss: 'e_scp682',
+      segments: [
+        { dir: -1, label: '↖ 左轉穿越冷卻管線', quota: 30, radio: '高溫警報！善用現場高爆燃料桶炸飛湧來的怪潮！' },
+        { dir: 1,  label: '↗ 右轉進入核心爐膛', quota: 30, radio: '巨獸的吼聲越來越近，檢查副武器彈藥準備迎戰！' },
+        { dir: 0,  label: '⚠ 魔王 1 · SCP-682 交戰點', quota: 10, spawnBoss: true, radio: 'SCP-682 衝出爐膛！瞄準弱點靶心觸發部位破壞！' }
+      ],
+      pool: ['e_scp049', 'e_scp939', 'e_scp106', 'e_scp035', 'e_scp053', 'e_scp173']
+    },
+    {
+      id: 3, zone: 'SECTOR 03 · 廢棄隔離病房 C 區', theme: 'horror_hospital', accent: '#10b981',
+      storyBeats: [
+        { speaker: '【SCP-079 劫持通訊 · 雜訊干擾】', line: '「人類……你們逃不出這座牢籠。實驗室所有培養槽，現在全面開啟。」' },
+        { speaker: '【技術官支援 · 系統奪回】', line: '別被舊 AI 的幻影干擾！擊殺史詩與反擊菁英可現場搶奪副武彈藥與急救！' }
+      ],
+      boss: null,
+      segments: [
+        { dir: 1,  label: '↗ 右轉進入培養槽區', quota: 25, radio: '培養槽破裂！大量菁英異常朝我方投擲異常衝擊波！' },
+        { dir: -1, label: '↖ 左轉繞過毒氣洩漏區', quota: 25, radio: '注意攔截敵人射來的反擊彈，打爆可直接補充副武彈藥！' },
+        { dir: 0,  label: '⬆ 直衝隔離坑升降梯', quota: 25, radio: '下方 D 區偵測到巨量有機血肉反應……做好心理準備！' }
+      ],
+      pool: ['e_scp079', 'e_scp457', 'e_scp610', 'e_scp966', 'e_scp1471', 'e_scp096']
+    },
+    {
+      id: 4, zone: 'SECTOR 04 · 血肉地窖隔離坑 D 區', theme: 'catacomb_vault', accent: '#ef4444',
+      storyBeats: [
+        { speaker: '【生化偵測警報 · 紅級污染】', line: '整個隔離坑已經被血肉菌絲吞沒！偵測到超巨型複合個體正在甦醒！' },
+        { speaker: '【MTF 現場指揮官 · 全力焚毀】', line: '是「SCP-610 血肉巨像」！用火焰或高爆武器轟爆牠的血肉腫瘤核心！' }
+      ],
+      boss: 'e_scp610_boss',
+      segments: [
+        { dir: -1, label: '↖ 左轉踏入血肉坑道', quota: 25, radio: '牆壁都在蠕動……「SCP-939 深紅毒霧領主」正在附近獵殺！' },
+        { dir: 1,  label: '↗ 右轉迫近中央感染巢', quota: 25, radio: '前方血肉巨柱開始崩塌——超巨型目標站起來了！' },
+        { dir: 0,  label: '⚠ 魔王 2 · SCP-610 血肉巨像', quota: 10, spawnBoss: true, radio: 'SCP-610 血肉巨像降臨！攔截腐蝕血肉球並擊破腫瘤核！' }
+      ],
+      pool: ['e_scp610', 'e_scp939_alpha', 'e_scp939', 'e_scp058', 'e_scp049', 'e_scp3199']
+    },
+    {
+      id: 5, zone: 'SECTOR 05 · 深海觀測海底隧道 E 區', theme: 'underwater', accent: '#a855f7',
+      storyBeats: [
+        { speaker: '【深海閘道感測器 · 水壓異常】', line: '強化玻璃外部出現長達數百公尺的龐然巨影……意識記憶開始模糊……' },
+        { speaker: '【MTF 現場指揮官 · 抗模因啟動】', line: '啟動記憶強化劑！巨型海蛇 SCP-3000 撞破隧道了，集中射擊深淵咽喉！' }
+      ],
+      boss: 'e_scp3000',
+      segments: [
+        { dir: -1, label: '↖ 左轉深入海底弧道', quota: 25, radio: '隧道玻璃裂開！水壓伴隨大量深淵異常湧入！' },
+        { dir: 1,  label: '↗ 右轉衝向觀測大廳', quota: 25, radio: '精神干擾越來越強，打斷史詩怪的蓄力別讓牠們出手！' },
+        { dir: 0,  label: '⚠ 魔王 3 · SCP-3000 深海巨獸', quota: 10, spawnBoss: true, radio: 'SCP-3000 張開巨顎！擊破靶心重創牠的深淵咽喉！' }
+      ],
+      pool: ['e_scp076', 'e_scp3199', 'e_scp058', 'e_scp2521', 'e_scp106', 'e_scp939_alpha']
+    },
+    {
+      id: 6, zone: 'SECTOR 06 · 廢棄洋館軍火庫 F 區', theme: 're_mansion', accent: '#eab308',
+      storyBeats: [
+        { speaker: '【九尾狐後勤官 · 軍火庫攻防】', line: '我們打穿到 O5 機密軍火庫了！但「深紅毒霧領主」率領菁英群已經先一步埋伏！' },
+        { speaker: '【MTF 現場指揮官 · 火力全開】', line: '別省子彈！打爆軍火庫油桶並連續打斷菁英反擊，把這群獵手全數清場！' }
+      ],
+      boss: null,
+      segments: [
+        { dir: 1,  label: '↗ 右轉搶佔重武貨架區', quota: 28, radio: '深紅毒霧領主與亞伯聯手伏擊！優先攔截酸霧彈！' },
+        { dir: -1, label: '↖ 左轉突破裝甲運彈廊', quota: 28, radio: '多隻反擊菁英同時蓄力，善用掩護鍵 (Shift) 完美閃避！' },
+        { dir: 0,  label: '⬆ 直衝現實穩定錨核心塔', quota: 28, radio: '軍火庫防線已肅清，前方直通 G 區現實穩定錨！' }
+      ],
+      pool: ['e_scp939_alpha', 'e_scp076', 'e_scp457', 'e_scp096', 'e_scp173', 'e_scp079']
+    },
+    {
+      id: 7, zone: 'SECTOR 07 · 現實穩定錨核心塔 G 區', theme: 'sra_core', accent: '#22d3ee',
+      storyBeats: [
+        { speaker: '【SRA 核心監控 · 現實崩潰倒數】', line: '斯克蘭頓現實穩定錨遭到史詩級異常圍攻！一旦熄滅，整個地表將被吞噬！' },
+        { speaker: '【MTF 現場指揮官 · 死守最後防線】', line: '撐住這三波瘋狂總攻，只要穩定錨重啟，通往頂樓停機坪的電梯就會解鎖！' }
+      ],
+      boss: null,
+      segments: [
+        { dir: -1, label: '↖ 左轉環繞核心能量環', quota: 30, radio: '史詩異常傾巢而出！活用冰爆與烈焰屬性連鎖清場！' },
+        { dir: 1,  label: '↗ 右轉壓制高台反擊陣', quota: 30, radio: '穩定錨充能 70%！打斷所有蓄力紅環守住陣線！' },
+        { dir: 0,  label: '⬆ 搭乘直達停機坪電梯', quota: 30, radio: '現實穩定錨重啟完成！頂樓撤離直升機已就位，衝出去！' }
+      ],
+      pool: ['e_scp939_alpha', 'e_scp076', 'e_scp610', 'e_scp457', 'e_scp106', 'e_scp2521', 'e_scp096']
+    },
+    {
+      id: 8, zone: 'SECTOR 08 · 地表封鎖撤離街 H 區', theme: 'zombie_street', accent: '#f43f5e',
+      storyBeats: [
+        { speaker: '【撤離機駕駛 · 暴風雨緊急通報】', line: '天啊……雲層裂開了！那道燃燒的巨型天使聖影擋在停機坪正中央！' },
+        { speaker: '【MTF 現場指揮官 · 最後的決戰】', line: '那是「SCP-001 守門人」！全隊傾瀉所有火力，擊碎熾翼聖鎧，帶大家回家！' }
+      ],
+      boss: 'e_scp001',
+      segments: [
+        { dir: 1,  label: '↗ 右轉衝出頂樓閘門', quota: 30, radio: '暴風雨來襲！清光停機坪外圍的最後一批精銳異常！' },
+        { dir: -1, label: '↖ 左轉佔領撤離起降區', quota: 30, radio: '金色烈焰從天而降——終極巨獸現身了！' },
+        { dir: 0,  label: '⚠ 最終魔王 · SCP-001 守門人', quota: 10, spawnBoss: true, radio: '全體開火！連續擊破雙重「熾翼聖核」靶心即可突圍成功！' }
+      ],
+      pool: ['e_scp939_alpha', 'e_scp076', 'e_scp610', 'e_scp457', 'e_scp173', 'e_scp096', 'e_scp2521', 'e_scp049', 'e_scp079']
+    }
+  ];
+
+  const ALL_NORMAL_SCPS = [
+    'e_infected','e_scp0492','e_scp3008','e_scp1048','e_scp053','e_scp035',
+    'e_scp939','e_scp3199','e_scp058','e_scp173','e_scp096','e_scp049',
+    'e_scp106','e_scp1471','e_scp966','e_scp2521','e_scp079','e_scp457',
+    'e_scp610','e_scp076'
+  ];
+
+  // ---------- DOM Cache ----------
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const dom = {
+    plateP1: document.getElementById('plateP1'),
+    plateP2: document.getElementById('plateP2'),
+    plateStage: document.getElementById('plateStage'),
+    plateNav: document.getElementById('plateNav'),
+    plateCombo: document.getElementById('plateCombo'),
+    muteBtn: document.getElementById('muteBtn'),
+    pauseBtn: document.getElementById('pauseBtn'),
+    bossBarWrap: document.getElementById('bossBarWrap'),
+    bossName: document.getElementById('bossName'),
+    bossHpText: document.getElementById('bossHpText'),
+    bossFill: document.getElementById('bossFill'),
+    cutsceneBar: document.getElementById('cutsceneBar'),
+    cineZone: document.getElementById('cineZone'),
+    cineSpeaker: document.getElementById('cineSpeaker'),
+    cineLine: document.getElementById('cineLine'),
+    skipCineBtn: document.getElementById('skipCineBtn'),
+    emptyReloadPrompt: document.getElementById('emptyReloadPrompt'),
+    radioSub: document.getElementById('radioSub'),
+    podP2: document.getElementById('podP2'),
+    hpFill: document.getElementById('hpFill'),
+    hpText: document.getElementById('hpText'),
+    skillFill1: document.getElementById('skillFill1'),
+    magTxt1: document.getElementById('magTxt1'),
+    wSlot0Btn: document.getElementById('wSlot0Btn'),
+    wSlot1Btn: document.getElementById('wSlot1Btn'),
+    wSlot2Btn: document.getElementById('wSlot2Btn'),
+    wSlot0Sub: document.getElementById('wSlot0Sub'),
+    wSlot1Sub: document.getElementById('wSlot1Sub'),
+    wSlot2Sub: document.getElementById('wSlot2Sub'),
+    secSgBtn: document.getElementById('secSgBtn'),
+    secRailBtn: document.getElementById('secRailBtn'),
+    secFlameBtn: document.getElementById('secFlameBtn'),
+    secCryoBtn: document.getElementById('secCryoBtn'),
+    secRpgBtn: document.getElementById('secRpgBtn'),
+    secMagnumBtn: document.getElementById('secMagnumBtn'),
+    loadoutSummary: document.getElementById('loadoutSummary'),
+    p1SkillBtn: document.getElementById('p1SkillBtn'),
+    p1SkillTxt: document.getElementById('p1SkillTxt'),
+    p1ReloadBtn: document.getElementById('p1ReloadBtn'),
+    p1SwapBtn: document.getElementById('p1SwapBtn'),
+    p1SwapSub: document.getElementById('p1SwapSub'),
+    thumbDock: document.getElementById('thumbDock'),
+    thumbSwapBtn: document.getElementById('thumbSwapBtn'),
+    thumbSwapSub: document.getElementById('thumbSwapSub'),
+    thumbReloadBtn: document.getElementById('thumbReloadBtn'),
+    thumbReloadSub: document.getElementById('thumbReloadSub'),
+    thumbDodgeBtn: document.getElementById('thumbDodgeBtn'),
+    thumbDodgeSub: document.getElementById('thumbDodgeSub'),
+    routeTrack: document.getElementById('routeTrack'),
+    rt0: document.getElementById('rt0'), rt1: document.getElementById('rt1'), rt2: document.getElementById('rt2'),
+    medalBanner: document.getElementById('medalBanner'),
+    handRightBtn: document.getElementById('handRightBtn'),
+    handLeftBtn: document.getElementById('handLeftBtn'),
+    devHandBtn: document.getElementById('devHandBtn'),
+    p2ReloadBtn: document.getElementById('p2ReloadBtn'),
+    p2WpnCycle: document.getElementById('p2WpnCycle'),
+    p2WpnSub: document.getElementById('p2WpnSub'),
+    p2SkillBtn: document.getElementById('p2SkillBtn'),
+    p2SkillTxt: document.getElementById('p2SkillTxt'),
+    lobbyModal: document.getElementById('lobbyModal'),
+    pauseModal: document.getElementById('pauseModal'),
+    resultModal: document.getElementById('resultModal'),
+    opMtfBtn: document.getElementById('opMtfBtn'),
+    opHeavyBtn: document.getElementById('opHeavyBtn'),
+    opSniperBtn: document.getElementById('opSniperBtn'),
+    p2OpSelectWrap: document.getElementById('p2OpSelectWrap'),
+    p2OpMtf: document.getElementById('p2OpMtf'),
+    p2OpHeavy: document.getElementById('p2OpHeavy'),
+    p2OpSniper: document.getElementById('p2OpSniper'),
+    modeCampaignBtn: document.getElementById('modeCampaignBtn'),
+    modeEndlessBtn: document.getElementById('modeEndlessBtn'),
+    players1Btn: document.getElementById('players1Btn'),
+    players2Btn: document.getElementById('players2Btn'),
+    openOnlineBtn: document.getElementById('openOnlineBtn'),
+    netBadge: document.getElementById('netBadge'),
+    onlineModal: document.getElementById('onlineModal'),
+    closeOnlineBtn: document.getElementById('closeOnlineBtn'),
+    netTabDirectBtn: document.getElementById('netTabDirectBtn'),
+    netTabRoomBtn: document.getElementById('netTabRoomBtn'),
+    netDirectPanel: document.getElementById('netDirectPanel'),
+    netRoomPanel: document.getElementById('netRoomPanel'),
+    netMakeOfferBtn: document.getElementById('netMakeOfferBtn'),
+    netCopyOfferBtn: document.getElementById('netCopyOfferBtn'),
+    netOfferOut: document.getElementById('netOfferOut'),
+    netAnswerIn: document.getElementById('netAnswerIn'),
+    netAcceptAnswerBtn: document.getElementById('netAcceptAnswerBtn'),
+    netOfferIn: document.getElementById('netOfferIn'),
+    netMakeAnswerBtn: document.getElementById('netMakeAnswerBtn'),
+    netCopyAnswerBtn: document.getElementById('netCopyAnswerBtn'),
+    netAnswerOut: document.getElementById('netAnswerOut'),
+    netHostBtn: document.getElementById('netHostBtn'),
+    netRoomCodeBox: document.getElementById('netRoomCodeBox'),
+    netRoomCodeNum: document.getElementById('netRoomCodeNum'),
+    netCopyCodeBtn: document.getElementById('netCopyCodeBtn'),
+    netJoinInput: document.getElementById('netJoinInput'),
+    netJoinBtn: document.getElementById('netJoinBtn'),
+    netStatusBox: document.getElementById('netStatusBox'),
+    netDisconnectBtn: document.getElementById('netDisconnectBtn'),
+    bestScoreLine: document.getElementById('bestScoreLine'),
+    startBtn: document.getElementById('startBtn'),
+    resumeBtn: document.getElementById('resumeBtn'),
+    restartBtn: document.getElementById('restartBtn'),
+    backLobbyBtn: document.getElementById('backLobbyBtn'),
+    devSpeedBtn: document.getElementById('devSpeedBtn'),
+    devDiffBtn: document.getElementById('devDiffBtn'),
+    devGodBtn: document.getElementById('devGodBtn'),
+    devShakeBtn: document.getElementById('devShakeBtn'),
+    devSkipBtn: document.getElementById('devSkipBtn'),
+    devBossBtn: document.getElementById('devBossBtn'),
+    devSkillBtn: document.getElementById('devSkillBtn'),
+    devAmmoBtn: document.getElementById('devAmmoBtn'),
+    devBossDBtn: document.getElementById('devBossDBtn'),
+    lobbyQuickBossDBtn: document.getElementById('lobbyQuickBossDBtn'),
+    deployBossDBtn: document.getElementById('deployBossDBtn'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultRank: document.getElementById('resultRank'),
+    resultSub: document.getElementById('resultSub'),
+    resScore: document.getElementById('resScore'),
+    resKills: document.getElementById('resKills'),
+    resHeadshots: document.getElementById('resHeadshots'),
+    resAcc: document.getElementById('resAcc'),
+    resCoopRow: document.getElementById('resCoopRow'),
+    playAgainBtn: document.getElementById('playAgainBtn'),
+    resultLobbyBtn: document.getElementById('resultLobbyBtn'),
+    perkModal: document.getElementById('perkModal'),
+    perkTitle: document.getElementById('perkTitle'),
+    perkGrid: document.getElementById('perkGrid'),
+    perkSelectedHint: document.getElementById('perkSelectedHint'),
+    perkConfirmBtn: document.getElementById('perkConfirmBtn'),
+    armoryModal: document.getElementById('armoryModal'),
+    armoryGrid: document.getElementById('armoryGrid'),
+    armoryMeritHeader: document.getElementById('armoryMeritHeader'),
+    lobbyMeritTxt: document.getElementById('lobbyMeritTxt'),
+    openArmoryBtn: document.getElementById('openArmoryBtn'),
+    closeArmoryBtn: document.getElementById('closeArmoryBtn'),
+    resMeritLine: document.getElementById('resMeritLine'),
+    tabBtn0: document.getElementById('tabBtn0'),
+    tabBtn1: document.getElementById('tabBtn1'),
+    tabBtn2: document.getElementById('tabBtn2'),
+    tabPane0: document.getElementById('tabPane0'),
+    tabPane1: document.getElementById('tabPane1'),
+    tabPane2: document.getElementById('tabPane2'),
+    nextToWeaponsBtn: document.getElementById('nextToWeaponsBtn'),
+    backToCharsBtn: document.getElementById('backToCharsBtn'),
+    nextToDeployBtn: document.getElementById('nextToDeployBtn'),
+    backToWeaponsBtn: document.getElementById('backToWeaponsBtn'),
+    deployRecapBox: document.getElementById('deployRecapBox'),
+    heroCarousel: document.getElementById('heroCarousel'),
+    heroStage: document.getElementById('heroStage'),
+    heroPrevBtn: document.getElementById('heroPrevBtn'),
+    heroNextBtn: document.getElementById('heroNextBtn'),
+    heroCarouselImg: document.getElementById('heroCarouselImg'),
+    heroBadge: document.getElementById('heroBadge'),
+    heroTitle: document.getElementById('heroTitle'),
+    heroHpPill: document.getElementById('heroHpPill'),
+    heroPrimaryPill: document.getElementById('heroPrimaryPill'),
+    heroDesc: document.getElementById('heroDesc'),
+    heroDot0: document.getElementById('heroDot0'),
+    heroDot1: document.getElementById('heroDot1'),
+    heroDot2: document.getElementById('heroDot2')
+  };
+
+  // ---------- Game State ----------
+  let W = 1280, H = 720, DPR = 1;
+  let rafId = null;
+  let lastTime = 0;
+  let nextUid = 1;
+  let hudCache = {};
+  const activePointers = new Map();
+
+  const settings = {
+    op1: 'mtf',
+    op2: 'heavy',
+    secLoadout: ['sg', 'rpg'],
+    mode: 'campaign',
+    players: 1,
+    speedMult: 1,
+    difficulty: 'normal',
+    godMode: false,
+    shakeEnabled: true,
+    thumbSide: 'right',
+    viewMode: 'fp'
+  };
+
+  // Performance Optimization #6: Pre-rendered Offscreen Shadow Sprite (avoids 25x ellipse paths/frame)
+  const SHADOW_CANVAS = document.createElement('canvas');
+  SHADOW_CANVAS.width = 96; SHADOW_CANVAS.height = 28;
+  (function initShadowSprite() {
+    const sctx = SHADOW_CANVAS.getContext('2d');
+    const grad = sctx.createRadialGradient(48, 14, 4, 48, 14, 44);
+    grad.addColorStop(0, 'rgba(0,0,0,0.62)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 96, 28);
+  })();
+
+  let lastHudSyncAt = 0;
+
+  let metaData = { merit: 0, lv: { hp: 0, mag: 0, ammo: 0, reload: 0 } };
+
+  // ---------- v8.6 Dual-Track 2-Phone Online Co-op State (Hoisted above makePlayerState) ----------
+  const net = {
+    active: false,
+    isHost: false,
+    roomCode: '',
+    peer: null,
+    conn: null,
+    pc: null,
+    dc: null,
+    snapTimer: 0,
+    inputTimer: 0,
+    guestOp: 'heavy',
+    guestSec: ['sg', 'rpg'],
+    pendingSfx: [],
+    pendingFloats: [],
+    pendingBeams: [],
+    lastSnapTs: 0
+  };
+  const RTC_ICE_CFG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ]
+  };
+  function isOnlineCoop() { return !!(net.active && settings.players === 2); }
+  function isOnlineGuest() { return !!(net.active && !net.isHost); }
+  function isOnlineHost() { return !!(net.active && net.isHost); }
+  function getLocalPlayer() { return isOnlineGuest() ? state.p2 : state.p1; }
+  function netIsOpen() {
+    if (net.dc && net.dc.readyState === 'open') return true;
+    if (net.conn && net.conn.open) return true;
+    return false;
+  }
+  function netSend(obj) {
+    try {
+      if (net.dc && net.dc.readyState === 'open') { net.dc.send(JSON.stringify(obj)); return true; }
+      if (net.conn && net.conn.open) { net.conn.send(obj); return true; }
+    } catch (e) {}
+    return false;
+  }
+  function netPushSfx(name) {
+    if (isOnlineHost() && net.pendingSfx.length < 8) net.pendingSfx.push(name);
+  }
+
+
+  function makePlayerState(id, opId, customSec) {
+    const op = OPERATORS[opId] || OPERATORS.mtf;
+    const pId = op.primary;
+    const sec = (Array.isArray(customSec) && customSec.length >= 2 ? customSec : settings.secLoadout).slice(0, 2);
+    if (sec.length < 2) { sec.push('sg'); if (sec.length < 2) sec.push('rpg'); }
+    const magLv = metaData.lv.mag || 0;
+    const ammoLv = metaData.lv.ammo || 0;
+    const relLv = metaData.lv.reload || 0;
+    const maxMag = Math.round(WEAPONS[pId].mag * (1 + magLv * 0.15));
+    return {
+      id, op, primaryId: pId, loadout: [pId, sec[0], sec[1]],
+      color: id === 1 ? op.color : '#fbbf24',
+      weapon: pId, mgMag: maxMag, maxMag,
+      ammo: {
+        sg: WEAPONS.sg.startAmmo + ammoLv, rail: WEAPONS.rail.startAmmo + ammoLv,
+        flame: WEAPONS.flame.startAmmo + ammoLv * 2, cryo: WEAPONS.cryo.startAmmo + ammoLv, rpg: WEAPONS.rpg.startAmmo + ammoLv, magnum: WEAPONS.magnum.startAmmo + ammoLv * 2
+      },
+      reloading: 0, reloadMode: 'manual', lastSecondary: sec[0], fireCd: 0, skillCharge: Math.min(80, relLv * 8), dodgeTimer: 0, dodgeCd: 0, hitMarkerTimer: 0, hitMarkerCol: '#ffffff',
+      odTimer: 0, shieldTimer: 0, critTimer: 0,
+      score: 0, aimX: settings.players === 2 ? (id === 1 ? W * 0.36 : W * 0.64) : W * 0.50, aimY: H * 0.45,
+      firing: false, recoil: 0, hitPulse: 0
+    };
+  }
+
+  // Scarlet-Dawn Rail Camera State
+  const rail = {
+    walking: false,
+    walkTimer: 0,
+    turnDir: 0,       // -1 left turn, 0 straight, +1 right turn
+    vanishOffset: 0,  // smoothed horizontal vanishing point shift (-0.28 .. +0.28)
+    rollAngle: 0,     // subtle camera bank during turns
+    depthScroll: 0,   // continuous forward corridor depth distance
+    stepClock: 0,     // triggers subtle footstep bob + audio
+    navLabel: '⬆ 自動推進'
+  };
+
+  let state = {
+    phase: 'lobby', // 'lobby' | 'cutscene' | 'playing' | 'paused' | 'gameover' | 'victory'
+    hp: 100, maxHp: 100, score: 0, combo: 0, comboTimer: 0,
+    kills: 0, headshots: 0, bullseyeBreaks: 0, intercepts: 0, eliteBreaks: 0, rescues: 0,
+    shotsFired: 0, shotsHit: 0,
+    stageIdx: 0, segIdx: 0, waveNum: 1,
+    segKills: 0, segQuota: 6,
+    bossSpawned: false, bossEntity: null,
+    cutsceneTimer: 0, cutsceneBeatIdx: 0, skillBannerTimer: 0, skillBannerSprite: null,
+    slashFxTimer: 0, hurtFlash: 0, flashTimer: 0, shakeTimer: 0, shakeAmp: 0,
+    spawnTimer: 0.9, crateTimer: 7.5, rescueTimer: 11.5, radioTimer: 0, elapsed: 0,
+    p1: makePlayerState(1, 'mtf'),
+    p2: makePlayerState(2, 'heavy'),
+    enemies: [], projectiles: [], crates: [], barrels: [], allies: [], particles: [], floats: [], beams: [], deathGhosts: [], vfxSprites: [], shockwaves: [], shells: [], edgePulse: { timer: 0, maxTimer: 0.4, color: '#38bdf8' }, bossStrobeTimer: 0,
+    perks: { dmgMult: 1.0, hsBonus: 0, reloadMult: 1.0, ammoDropBonus: 0, vampHeal: 0, synergyBonus: 0, skillMult: 1.0, dodgeShock: false, scoreMult: 1.0 }, pickedPerks: [], synergyTriggers: 0,
+    branchChoice: null, barrelTimer: 6.5, hitstopTimer: 0, medalTimer: 0, hsStreak: 0, barrelKills: 0, perfectDodges: 0, routeLog: [], seenTips: {}
+  };
+
+
+  // ---------- v7.0 Permanent Meta-Progression (localStorage) ----------
+  const META_KEY = 'site19_lg_meta_v7';
+  const META_DEFS = [
+    { id: 'hp',     name: '強化防彈裝甲', desc: '全職業出擊最大 HP +12 / 級', maxLv: 5, costs: [120, 240, 420, 680, 1000] },
+    { id: 'mag',    name: '擴容特種彈匣', desc: '主武器彈匣容量 +15% / 級',   maxLv: 5, costs: [120, 240, 420, 680, 1000] },
+    { id: 'ammo',   name: '軍火庫存擴充', desc: '攜帶副武器初始彈藥 +1 / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] },
+    { id: 'reload', name: '戰術快裝與充能', desc: '換彈加速 +7% & 開局大招 +8% / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] }
+  ];
+  // metaData hoisted above makePlayerState to prevent TDZ!
+  function loadMeta() {
+    try {
+      const raw = localStorage.getItem(META_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.merit === 'number') {
+          metaData.merit = Math.max(0, Math.floor(parsed.merit));
+          metaData.lv = Object.assign({ hp: 0, mag: 0, ammo: 0, reload: 0 }, parsed.lv || {});
+        }
+      }
+    } catch (e) {}
+  }
+  function saveMeta() {
+    try { localStorage.setItem(META_KEY, JSON.stringify(metaData)); } catch (e) {}
+  }
+  function renderArmoryUi() {
+    dom.lobbyMeritTxt.textContent = '🏆 基金會軍功：' + metaData.merit.toLocaleString();
+    dom.armoryMeritHeader.textContent = '目前持有軍功：' + metaData.merit.toLocaleString() + ' 點';
+    dom.armoryGrid.innerHTML = '';
+    META_DEFS.forEach((def) => {
+      const curLv = metaData.lv[def.id] || 0;
+      const isMax = curLv >= def.maxLv;
+      const cost = isMax ? 0 : def.costs[curLv];
+      const box = document.createElement('div');
+      box.className = 'armory-item';
+      box.innerHTML = '<div class="armory-item-title"><span>' + def.name + '</span><span style="color:#38bdf8;">Lv.' + curLv + '/' + def.maxLv + '</span></div>' +
+        '<div class="armory-item-desc">' + def.desc + '</div>';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'armory-buy';
+      btn.textContent = isMax ? '✔ 已達最高等級' : ('強化（消耗 ' + cost + ' 軍功）');
+      btn.disabled = isMax || metaData.merit < cost;
+      btn.addEventListener('click', () => {
+        if (isMax || metaData.merit < cost) return;
+        metaData.merit -= cost;
+        metaData.lv[def.id] = curLv + 1;
+        saveMeta();
+        AudioEngine.init(); AudioEngine.sfxRescue();
+        renderArmoryUi();
+      });
+      box.appendChild(btn);
+      dom.armoryGrid.appendChild(box);
+    });
+  }
+
+  // ---------- v7.0 Roguelite 3-Choice Tactical Perks ----------
+  const RUN_PERKS = [
+    { id: 'mag_up',      icon: '📦', name: '擴容彈鼓改造', desc: '主武器彈匣上限 +35%，並立即補滿子彈', apply: () => {
+      [state.p1, state.p2].forEach((pl) => { pl.maxMag = Math.round(pl.maxMag * 1.35); pl.mgMag = pl.maxMag; });
+    }},
+    { id: 'hs_master',   icon: '🎯', name: '弱點狙殺專精', desc: '爆頭與魔王弱點靶心傷害 +35%', apply: () => { state.perks.hsBonus += 0.35; }},
+    { id: 'reload_fast', icon: '⚡', name: '極速戰術換彈', desc: '主武器換彈時間縮短 25%', apply: () => { state.perks.reloadMult *= 0.75; }},
+    { id: 'sec_ammo',    icon: '🚀', name: '重火力後勤補給', desc: '攜帶的 2 把副武器立即大補彈，且菁英掉彈量 +1', apply: () => {
+      state.perks.ammoDropBonus += 1;
+      [state.p1, state.p2].forEach((pl) => {
+        for (let s = 1; s < pl.loadout.length; s++) { const sw = pl.loadout[s]; pl.ammo[sw] += WEAPONS[sw].ammoDrop * 2; }
+      });
+    }},
+    { id: 'vamp',        icon: '💚', name: '戰場急救包', desc: '立即回復 30 HP，且擊殺菁英／史詩額外回血 +6', apply: () => {
+      state.perks.vampHeal += 6; state.hp = Math.min(state.maxHp, state.hp + 30);
+    }},
+    { id: 'synergy',     icon: '❄️', name: '冰火連鎖專家', desc: '冰晶碎裂與烈焰引爆連鎖傷害再 +50%', apply: () => { state.perks.synergyBonus += 0.5; }},
+    { id: 'skill_haste', icon: '🔋', name: '高能過載充能', desc: '大招充能速度 +40%，並立即充能 +40%', apply: () => {
+      state.perks.skillMult += 0.4;
+      state.p1.skillCharge = Math.min(100, state.p1.skillCharge + 40);
+      state.p2.skillCharge = Math.min(100, state.p2.skillCharge + 40);
+    }},
+    { id: 'dmg_up',      icon: '💥', name: '穿甲高爆彈頭', desc: '所有武器基礎傷害 +22%', apply: () => { state.perks.dmgMult += 0.22; }},
+    { id: 'dodge_shock', icon: '🛡', name: '震盪掩護力場', desc: '啟動掩護時震退近身怪獸，且冷卻縮短 2 秒', apply: () => { state.perks.dodgeShock = true; }},
+    { id: 'merit_fever', icon: '🏆', name: '基金會特級賞金', desc: '本局得分與結算軍功獲取 +30%', apply: () => { state.perks.scoreMult += 0.30; }}
+  ];
+
+  let pendingNextStageIdx = 0;
+  function applyChosenPerk(perkId) {
+    const pk = RUN_PERKS.find((x) => x.id === perkId) || RUN_PERKS[0];
+    if (!pk) return;
+    pk.apply();
+    state.pickedPerks.push(pk.name);
+    dom.perkModal.classList.add('hidden');
+    AudioEngine.sfxSkill();
+    showRadio('⚡ 全隊已裝備戰術強化【' + pk.name + '】！', 2.4);
+    if (isOnlineHost()) netSend({ t: 'perk_done', id: pk.id, name: pk.name });
+    if (!isOnlineGuest()) enterStageWithCutscene(pendingNextStageIdx);
+  }
+  let selectedPerkChoice = null;
+  function confirmSelectedPerk() {
+    if (!selectedPerkChoice || state.phase !== 'perk') return;
+    const pk = selectedPerkChoice;
+    selectedPerkChoice = null;
+    if (dom.perkConfirmBtn) dom.perkConfirmBtn.disabled = true;
+    if (isOnlineGuest()) {
+      netSend({ t: 'act', act: 'perk', val: pk.id });
+      dom.perkModal.classList.add('hidden');
+      showRadio('⚡ 已向房主送出強化卡【' + pk.name + '】...', 2.0);
+      return;
+    }
+    applyChosenPerk(pk.id);
+  }
+  if (dom.perkConfirmBtn) {
+    dom.perkConfirmBtn.addEventListener('click', confirmSelectedPerk);
+  }
+
+  function openPerkChoice(nextIdx, forcedIds) {
+    pendingNextStageIdx = nextIdx;
+    selectedPerkChoice = null;
+    state.phase = 'perk';
+    activePointers.clear(); state.p1.firing = false; state.p2.firing = false;
+    const pool = Array.isArray(forcedIds)
+      ? forcedIds.map((id) => RUN_PERKS.find((x) => x.id === id)).filter(Boolean)
+      : RUN_PERKS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    if (isOnlineHost()) netSend({ t: 'perk_open', nextIdx, ids: pool.map((p) => p.id) });
+    dom.perkTitle.textContent = '⚡ 區域 ' + (state.stageIdx + 1) + ' 突破！挑選 1 張戰術強化卡' + (isOnlineCoop() ? '（雙人共享）' : '');
+    dom.perkGrid.innerHTML = '';
+    if (dom.perkSelectedHint) {
+      dom.perkSelectedHint.textContent = '👆 請先點選上方 1 張戰術強化卡，確認後再繼續';
+      dom.perkSelectedHint.classList.remove('ready');
+    }
+    if (dom.perkConfirmBtn) {
+      dom.perkConfirmBtn.disabled = true;
+      dom.perkConfirmBtn.textContent = '✔ 請先選擇 1 張強化卡';
+    }
+    pool.forEach((pk) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'perk-card';
+      btn.dataset.perkId = pk.id;
+      btn.innerHTML = '<div class="perk-icon">' + pk.icon + '</div><div class="perk-name">' + pk.name + '</div><div class="perk-desc">' + pk.desc + '</div><div class="perk-badge">✔ 已選取</div>';
+      btn.addEventListener('click', () => {
+        selectedPerkChoice = pk;
+        dom.perkGrid.querySelectorAll('.perk-card').forEach((el) => el.classList.toggle('selected', el === btn));
+        if (dom.perkSelectedHint) {
+          dom.perkSelectedHint.textContent = '已選取【' + pk.name + '】— ' + pk.desc;
+          dom.perkSelectedHint.classList.add('ready');
+        }
+        if (dom.perkConfirmBtn) {
+          dom.perkConfirmBtn.disabled = false;
+          dom.perkConfirmBtn.textContent = '✔ 確認裝備【' + pk.name + '】並繼續';
+        }
+      });
+      dom.perkGrid.appendChild(btn);
+    });
+    dom.perkModal.classList.remove('hidden');
+  }
+
+  function loadBestScore() {
+    try { return parseInt(localStorage.getItem('site19_lg_best') || '0', 10) || 0; } catch (e) { return 0; }
+  }
+  function saveBestScore(sc) {
+    try { if (sc > loadBestScore()) localStorage.setItem('site19_lg_best', String(sc)); } catch (e) {}
+  }
+
+
+  // =========================================================================
+  // SITE-19 v9.0 FULL 3D WEBGL ENGINE (Three.js r128 + Spline Turns + Raycaster)
+  // =========================================================================
+  const ThreeEngine = (() => {
+    const T = {
+      ready: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      raycaster: null,
+      ndc: null,
+      worldGroup: null,
+      corridorGroup: null,
+      dynamicGroup: null,
+      fxGroup: null,
+      currentTheme: null,
+      textures: {},
+      procTex: {},
+      enemyMeshes: new Map(),
+      barrelMeshes: new Map(),
+      crateMeshes: new Map(),
+      allyMeshes: new Map(),
+      projMeshes: [],
+      branchGroup: null,
+      branchLeftMesh: null,
+      branchRightMesh: null,
+      doorLeft: null,
+      doorRight: null,
+      doorOpenAmt: 0,
+      alertLights: [],
+      muzzleLight: null,
+      muzzleFlashTimer: 0,
+      ambientLight: null,
+      hemiLight: null,
+      dirLight: null,
+      propsAnimated: [],
+      rainPoints: null,
+      lightningTimer: 0,
+      particles: [],
+      tracers: [],
+      shockwaves: [],
+      scrollZ: 0,
+      camPos: null,
+      camTarget: null,
+      tmpVec: null,
+      rayTargets: [],
+      contBeams: [],
+      emberPoints: null,
+      lavaMat: null,
+      glbModels: {},
+      glbMixers: [],
+      beamStyle: 0
+    };
+
+    const SECTOR_THEMES = {
+      re_corridor:     { fog: 0x07111e, fogDen: 0.028, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
+      corridor:        { fog: 0x07111e, fogDen: 0.028, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
+      reactor:         { fog: 0x1c0b05, fogDen: 0.026, wall: 0x3b241c, floor: 0x241713, ceil: 0x1a0e0a, accent: 0xf97316, alert: 0xfbbf24, style: 'reactor' },
+      horror_hospital: { fog: 0x051a14, fogDen: 0.030, wall: 0x1f3a32, floor: 0x162924, ceil: 0x0d1c18, accent: 0x10b981, alert: 0x34d399, style: 'biolab' },
+      biolab:          { fog: 0x051a14, fogDen: 0.030, wall: 0x1f3a32, floor: 0x162924, ceil: 0x0d1c18, accent: 0x10b981, alert: 0x34d399, style: 'biolab' },
+      catacomb_vault:  { fog: 0x1e0509, fogDen: 0.031, wall: 0x42161e, floor: 0x290e13, ceil: 0x1a070b, accent: 0xef4444, alert: 0xf43f5e, style: 'flesh' },
+      flesh:           { fog: 0x1e0509, fogDen: 0.031, wall: 0x42161e, floor: 0x290e13, ceil: 0x1a070b, accent: 0xef4444, alert: 0xf43f5e, style: 'flesh' },
+      underwater:      { fog: 0x05122b, fogDen: 0.025, wall: 0x162c4f, floor: 0x10203a, ceil: 0x081a38, accent: 0x38bdf8, alert: 0xa855f7, style: 'underwater' },
+      re_mansion:      { fog: 0x17120a, fogDen: 0.027, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
+      armory:          { fog: 0x17120a, fogDen: 0.027, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
+      sra_core:        { fog: 0x041824, fogDen: 0.024, wall: 0x133247, floor: 0x0d2233, ceil: 0x06131f, accent: 0x22d3ee, alert: 0x67e8f9, style: 'sra' },
+      zombie_street:   { fog: 0x120b18, fogDen: 0.020, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
+      helipad:         { fog: 0x120b18, fogDen: 0.020, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' }
+    };
+
+    function makeCanvasTex(w, h, drawFn, repeatX, repeatY) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      drawFn(g, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      if (repeatX || repeatY) tex.repeat.set(repeatX || 1, repeatY || 1);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function buildProceduralTextures() {
+      // Industrial metal tread-plate floor
+      T.procTex.floor = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#334155'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#1e293b'; g.lineWidth = 4;
+        g.strokeRect(2, 2, w - 4, h - 4);
+        g.strokeStyle = '#475569'; g.lineWidth = 2;
+        for (let y = 16; y < h; y += 32) {
+          for (let x = 16; x < w; x += 32) {
+            g.beginPath(); g.moveTo(x - 6, y - 3); g.lineTo(x + 6, y + 3); g.stroke();
+            g.beginPath(); g.moveTo(x + 6, y - 3); g.lineTo(x - 6, y + 3); g.stroke();
+          }
+        }
+        // Center guide line
+        g.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        g.fillRect(w * 0.47, 0, w * 0.06, h);
+      }, 4, 14);
+
+      // Riveted containment wall with hazard stripe
+      T.procTex.wall = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#475569'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#334155'; g.fillRect(8, 8, w - 16, h - 56);
+        g.strokeStyle = '#64748b'; g.lineWidth = 3;
+        g.strokeRect(10, 10, w - 20, h - 60);
+        // Rivets
+        g.fillStyle = '#94a3b8';
+        for (let x = 22; x < w - 10; x += 42) {
+          g.beginPath(); g.arc(x, 22, 3, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(x, h - 62, 3, 0, Math.PI * 2); g.fill();
+        }
+        // Hazard stripe bottom band
+        g.fillStyle = '#eab308'; g.fillRect(0, h - 38, w, 24);
+        g.fillStyle = '#0f172a';
+        for (let x = -32; x < w + 32; x += 32) {
+          g.beginPath();
+          g.moveTo(x, h - 38); g.lineTo(x + 16, h - 38);
+          g.lineTo(x + 4, h - 14); g.lineTo(x - 12, h - 14);
+          g.closePath(); g.fill();
+        }
+      }, 10, 1);
+
+      // Explosive barrel wrap texture
+      T.procTex.barrel = makeCanvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = '#dc2626'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#991b1b'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14);
+        g.fillStyle = '#facc15'; g.fillRect(0, h * 0.36, w, h * 0.28);
+        g.fillStyle = '#111827';
+        for (let x = -16; x < w + 16; x += 24) {
+          g.beginPath();
+          g.moveTo(x, h * 0.36); g.lineTo(x + 11, h * 0.36);
+          g.lineTo(x + 2, h * 0.64); g.lineTo(x - 9, h * 0.64);
+          g.closePath(); g.fill();
+        }
+      }, 1, 1);
+
+      // Blast door texture
+      T.procTex.door = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#1e293b'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#64748b'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
+        g.fillStyle = '#f59e0b';
+        for (let y = 24; y < h - 24; y += 36) {
+          g.fillRect(14, y, 18, 18);
+          g.fillRect(w - 32, y, 18, 18);
+        }
+        g.fillStyle = '#ef4444'; g.fillRect(w * 0.25, h * 0.44, w * 0.5, h * 0.12);
+      }, 1, 1);
+
+      // Soft radial shadow disc
+      T.procTex.shadow = makeCanvasTex(64, 64, (g, w, h) => {
+        const rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+        rg.addColorStop(0, 'rgba(0,0,0,0.72)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg; g.fillRect(0, 0, w, h);
+      }, 1, 1);
+
+      // Flowing Molten Lava River + Steel Catwalk Grating (Arcade Volcanic Arena!)
+      T.procTex.lava = makeCanvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = '#2a0804'; g.fillRect(0, 0, w, h);
+        // Glowing magma veins
+        for (let i = 0; i < 9; i++) {
+          const y = (i / 9) * h;
+          const grad = g.createLinearGradient(0, y, w, y + 28);
+          grad.addColorStop(0, '#dc2626');
+          grad.addColorStop(0.5, '#f97316');
+          grad.addColorStop(1, '#fde047');
+          g.strokeStyle = grad;
+          g.lineWidth = 6 + (i % 3) * 4;
+          g.beginPath();
+          g.moveTo(0, y);
+          g.bezierCurveTo(w * 0.33, y + 18, w * 0.66, y - 18, w, y);
+          g.stroke();
+        }
+        // Dark volcanic rock islands & center steel bridge ribs
+        g.fillStyle = 'rgba(20, 12, 14, 0.72)';
+        g.fillRect(w * 0.32, 0, w * 0.36, h);
+        g.strokeStyle = '#fb923c'; g.lineWidth = 3;
+        g.strokeRect(w * 0.32, 0, w * 0.36, h);
+        g.fillStyle = 'rgba(253, 224, 71, 0.35)';
+        for (let y = 0; y < h; y += 32) {
+          g.fillRect(w * 0.34, y, w * 0.32, 4);
+        }
+      }, 2, 10);
+    }
+
+    function getSpriteTexture(key) {
+      if (T.textures[key]) return T.textures[key];
+      const img = (typeof IMG !== 'undefined') ? IMG[key] : null;
+      if (img && img.complete && img.naturalWidth > 0) {
+        const tex = new THREE.Texture(img);
+        tex.needsUpdate = true;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        T.textures[key] = tex;
+        return tex;
+      }
+      return null;
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const ch = grp.children[0];
+        grp.remove(ch);
+      }
+    }
+
+    function buildSectorEnvironment(themeKey) {
+      const cfg = SECTOR_THEMES[themeKey] || SECTOR_THEMES.re_corridor;
+      T.currentTheme = themeKey;
+      clearGroup(T.corridorGroup);
+      T.alertLights = [];
+      T.propsAnimated = [];
+      T.rainPoints = null;
+
+      T.scene.background = new THREE.Color(cfg.fog);
+      T.scene.fog = new THREE.FogExp2(cfg.fog, cfg.fogDen);
+
+      const corridorW = 12.6;
+      const corridorH = 8.6;
+      const corridorL = 56;
+      const isOpenAir = cfg.style === 'helipad';
+
+      T.emberPoints = null;
+      T.lavaMat = null;
+      const isVolcanic = (cfg.style === 'reactor' || cfg.style === 'flesh');
+
+      // Main 3D Floor (Glowing Molten Lava River + Catwalk for Volcanic Boss Arenas!)
+      const floorMat = isVolcanic ? new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: T.procTex.lava, emissive: 0xea580c, emissiveMap: T.procTex.lava,
+        emissiveIntensity: 0.78, roughness: 0.35, metalness: 0.25
+      }) : new THREE.MeshStandardMaterial({
+        color: cfg.floor, map: T.procTex.floor, roughness: isOpenAir ? 0.45 : 0.62, metalness: 0.45
+      });
+      if (isVolcanic) T.lavaMat = floorMat;
+      const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(corridorW + 18, corridorL + 20), floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.set(0, 0, -22);
+      T.corridorGroup.add(floorMesh);
+
+      // Rising 3D Volcanic Embers / Atmospheric Sparks (Arcade Cabinet Energy!)
+      const emberCount = isVolcanic ? 220 : 90;
+      const eGeo = new THREE.BufferGeometry();
+      const ePos = new Float32Array(emberCount * 3);
+      for (let i = 0; i < emberCount; i++) {
+        ePos[i * 3] = (Math.random() - 0.5) * 14;
+        ePos[i * 3 + 1] = Math.random() * corridorH;
+        ePos[i * 3 + 2] = -Math.random() * 40;
+      }
+      eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+      const eMat = new THREE.PointsMaterial({
+        color: isVolcanic ? 0xfb923c : cfg.accent, size: isVolcanic ? 0.19 : 0.11, transparent: true, opacity: 0.85
+      });
+      T.emberPoints = new THREE.Points(eGeo, eMat);
+      T.corridorGroup.add(T.emberPoints);
+
+      // Left & Right 3D Walls (with 90-degree side corridor openings near the far end!)
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: cfg.wall, map: T.procTex.wall, roughness: 0.68, metalness: 0.35
+      });
+      const wallH = isOpenAir ? 2.4 : corridorH;
+      const wallGeoFront = new THREE.BoxGeometry(0.6, wallH, 34);
+      const leftWall = new THREE.Mesh(wallGeoFront, wallMat);
+      leftWall.position.set(-corridorW * 0.5, wallH * 0.5, -13);
+      T.corridorGroup.add(leftWall);
+
+      const rightWall = new THREE.Mesh(wallGeoFront, wallMat);
+      rightWall.position.set(corridorW * 0.5, wallH * 0.5, -13);
+      T.corridorGroup.add(rightWall);
+
+      // 90-Degree Turn Side-Corridor Wing Walls (visible when camera banks/turns!)
+      const wingGeo = new THREE.BoxGeometry(14, wallH, 0.6);
+      const leftWingBack = new THREE.Mesh(wingGeo, wallMat);
+      leftWingBack.position.set(-corridorW * 0.5 - 7, wallH * 0.5, -42);
+      T.corridorGroup.add(leftWingBack);
+      const rightWingBack = new THREE.Mesh(wingGeo, wallMat);
+      rightWingBack.position.set(corridorW * 0.5 + 7, wallH * 0.5, -42);
+      T.corridorGroup.add(rightWingBack);
+
+      // Ceiling (unless open-air helipad/street)
+      if (!isOpenAir) {
+        const ceilMat = new THREE.MeshStandardMaterial({ color: cfg.ceil, roughness: 0.8, metalness: 0.3 });
+        const ceilMesh = new THREE.Mesh(new THREE.PlaneGeometry(corridorW + 16, corridorL + 16), ceilMat);
+        ceilMesh.rotation.x = Math.PI / 2;
+        ceilMesh.position.set(0, corridorH, -22);
+        T.corridorGroup.add(ceilMesh);
+      } else {
+        // Stormy sky glow dome + 3D Rain Particles for Sector 08
+        const rainGeo = new THREE.BufferGeometry();
+        const rainCount = 320;
+        const posArr = new Float32Array(rainCount * 3);
+        for (let i = 0; i < rainCount; i++) {
+          posArr[i * 3] = (Math.random() - 0.5) * 18;
+          posArr[i * 3 + 1] = Math.random() * 10;
+          posArr[i * 3 + 2] = -Math.random() * 38;
+        }
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        const rainMat = new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.14, transparent: true, opacity: 0.65 });
+        T.rainPoints = new THREE.Points(rainGeo, rainMat);
+        T.corridorGroup.add(T.rainPoints);
+      }
+
+      // Far-End 3D Sliding Blast Doors (animated on segment turns!)
+      const doorMat = new THREE.MeshStandardMaterial({
+        color: cfg.wall, map: T.procTex.door, roughness: 0.5, metalness: 0.65
+      });
+      const doorGeo = new THREE.BoxGeometry(corridorW * 0.52, corridorH, 0.7);
+      T.doorLeft = new THREE.Mesh(doorGeo, doorMat);
+      T.doorLeft.position.set(-corridorW * 0.26, corridorH * 0.5, -42.5);
+      T.corridorGroup.add(T.doorLeft);
+
+      T.doorRight = new THREE.Mesh(doorGeo, doorMat);
+      T.doorRight.position.set(corridorW * 0.26, corridorH * 0.5, -42.5);
+      T.corridorGroup.add(T.doorRight);
+
+      // Repeating 3D Architectural Ribs, Overhead Light Strips & Sector Props
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.7 });
+      const lightStripMat = new THREE.MeshBasicMaterial({ color: cfg.accent });
+      const alertStripMat = new THREE.MeshBasicMaterial({ color: cfg.alert });
+
+      for (let z = -2; z >= -38; z -= 6.5) {
+        // Side columns / bulkhead ribs
+        const colL = new THREE.Mesh(new THREE.BoxGeometry(0.75, wallH, 0.75), ribMat);
+        colL.position.set(-corridorW * 0.5 + 0.35, wallH * 0.5, z);
+        T.corridorGroup.add(colL);
+
+        const colR = new THREE.Mesh(new THREE.BoxGeometry(0.75, wallH, 0.75), ribMat);
+        colR.position.set(corridorW * 0.5 - 0.35, wallH * 0.5, z);
+        T.corridorGroup.add(colR);
+
+        if (!isOpenAir) {
+          // Overhead bulkhead beam
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(corridorW, 0.55, 0.75), ribMat);
+          beam.position.set(0, corridorH - 0.25, z);
+          T.corridorGroup.add(beam);
+
+          // Glowing ceiling fluorescent strip
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(corridorW * 0.42, 0.12, 0.22), lightStripMat);
+          strip.position.set(0, corridorH - 0.55, z);
+          T.corridorGroup.add(strip);
+        } else {
+          // Street emergency beacon posts
+          const postL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.2, 0.35), ribMat);
+          postL.position.set(-corridorW * 0.5 + 0.4, 1.6, z);
+          T.corridorGroup.add(postL);
+          const lampL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), alertStripMat);
+          lampL.position.set(-corridorW * 0.5 + 0.4, 3.3, z);
+          T.corridorGroup.add(lampL);
+        }
+
+        // Sector-specific 3D set pieces!
+        if (cfg.style === 'biolab') {
+          const tankMat = new THREE.MeshStandardMaterial({
+            color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.55, transparent: true, opacity: 0.65, roughness: 0.15
+          });
+          const tankL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 12), tankMat);
+          tankL.position.set(-corridorW * 0.5 + 1.15, 1.8, z - 3.2);
+          T.corridorGroup.add(tankL);
+          const tankR = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 12), tankMat);
+          tankR.position.set(corridorW * 0.5 - 1.15, 1.8, z - 3.2);
+          T.corridorGroup.add(tankR);
+        } else if (cfg.style === 'reactor') {
+          const pipeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.7 });
+          const pipeL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 5.5, 10), pipeMat);
+          pipeL.rotation.z = Math.PI * 0.5;
+          pipeL.position.set(-corridorW * 0.5 + 0.7, 3.6, z - 3.2);
+          T.corridorGroup.add(pipeL);
+          const pipeR = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 5.5, 10), pipeMat);
+          pipeR.rotation.z = Math.PI * 0.5;
+          pipeR.position.set(corridorW * 0.5 - 0.7, 3.6, z - 3.2);
+          T.corridorGroup.add(pipeR);
+        } else if (cfg.style === 'sra') {
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.48 });
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.12, 8, 28), ringMat);
+          ring.position.set(0, 3.5, z - 3.2);
+          T.corridorGroup.add(ring);
+          T.propsAnimated.push({ mesh: ring, speed: (z % 2 === 0 ? 0.6 : -0.6) });
+        } else if (cfg.style === 'underwater') {
+          const archMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.4, transparent: true, opacity: 0.32 });
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(corridorW * 0.49, 0.22, 8, 24, Math.PI), archMat);
+          arch.position.set(0, 2.2, z - 3.2);
+          T.corridorGroup.add(arch);
+        } else if (cfg.style === 'flesh') {
+          const sporeMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xef4444, emissiveIntensity: 0.45, roughness: 0.4 });
+          const podL = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), sporeMat);
+          podL.position.set(-corridorW * 0.5 + 0.9, 1.1, z - 3.2);
+          T.corridorGroup.add(podL);
+          const podR = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), sporeMat);
+          podR.position.set(corridorW * 0.5 - 0.9, 1.1, z - 3.2);
+          T.corridorGroup.add(podR);
+        }
+      }
+
+      // Dynamic Pulsing Emergency Lights along the corridor
+      for (let i = 0; i < 3; i++) {
+        const pl = new THREE.PointLight(i === 1 ? cfg.alert : cfg.accent, 2.4, 24, 1.6);
+        pl.position.set(i === 1 ? 0 : (i === 0 ? -3.5 : 3.5), 5.4, -7 - i * 13);
+        T.corridorGroup.add(pl);
+        T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.3 });
+      }
+    }
+
+    function init() {
+      if (T.ready) return true;
+      if (typeof THREE === 'undefined') return false;
+      const webglCanvas = document.getElementById('webglCanvas');
+      if (!webglCanvas) return false;
+      try {
+        T.renderer = new THREE.WebGLRenderer({
+          canvas: webglCanvas, antialias: true, alpha: false, powerPreference: 'high-performance'
+        });
+      } catch (err) {
+        return false;
+      }
+      T.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      T.renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+      T.scene = new THREE.Scene();
+      T.camera = new THREE.PerspectiveCamera(58, window.innerWidth / Math.max(1, window.innerHeight), 0.2, 110);
+      T.camera.position.set(0, 2.35, 3.2);
+
+      T.raycaster = new THREE.Raycaster();
+      T.ndc = new THREE.Vector2();
+      T.camPos = new THREE.Vector3(0, 2.35, 3.2);
+      T.camTarget = new THREE.Vector3(0, 2.15, -24);
+      T.tmpVec = new THREE.Vector3();
+
+      // Lighting Rig
+      T.ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+      T.scene.add(T.ambientLight);
+      T.hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 0.75);
+      T.scene.add(T.hemiLight);
+      T.dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      T.dirLight.position.set(3, 10, 6);
+      T.scene.add(T.dirLight);
+
+      // Muzzle Flash Dynamic PointLight
+      T.muzzleLight = new THREE.PointLight(0xfde047, 0, 16, 1.8);
+      T.muzzleLight.position.set(0.4, 1.7, 1.8);
+      T.scene.add(T.muzzleLight);
+
+      T.worldGroup = new THREE.Group();
+      T.corridorGroup = new THREE.Group();
+      T.dynamicGroup = new THREE.Group();
+      T.fxGroup = new THREE.Group();
+      T.worldGroup.add(T.corridorGroup);
+      T.worldGroup.add(T.dynamicGroup);
+      T.worldGroup.add(T.fxGroup);
+      T.scene.add(T.worldGroup);
+
+      buildProceduralTextures();
+      buildSectorEnvironment('re_corridor');
+      initFxPools();
+      initBranchGates();
+
+      T.ready = true;
+      return true;
+    }
+
+    function initFxPools() {
+      const pGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+      for (let i = 0; i < 90; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 1 });
+        const m = new THREE.Mesh(pGeo, mat);
+        m.visible = false;
+        T.fxGroup.add(m);
+        T.particles.push({ mesh: m, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.5 });
+      }
+      const trGeo = new THREE.CylinderGeometry(0.035, 0.035, 1.0, 5);
+      trGeo.rotateX(Math.PI * 0.5);
+      for (let i = 0; i < 18; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 });
+        const m = new THREE.Mesh(trGeo, mat);
+        m.visible = false;
+        T.fxGroup.add(m);
+        T.tracers.push({ mesh: m, life: 0, maxLife: 0.12 });
+      }
+      const swGeo = new THREE.RingGeometry(0.3, 0.55, 24);
+      for (let i = 0; i < 12; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfb923c, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+        const m = new THREE.Mesh(swGeo, mat);
+        m.visible = false;
+        T.fxGroup.add(m);
+        T.shockwaves.push({ mesh: m, life: 0, maxLife: 0.35, maxScale: 6 });
+      }
+
+      // Continuous Arcade Dual-Player 3D Lightning Chains + Thick Laser Beams!
+      for (let i = 0; i < 2; i++) {
+        const coreGeo = new THREE.CylinderGeometry(0.065, 0.11, 1.0, 8);
+        coreGeo.rotateX(Math.PI * 0.5);
+        const coreMat = new THREE.MeshBasicMaterial({ color: i === 0 ? 0x38bdf8 : 0x22c55e, transparent: true, opacity: 0.92 });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        coreMesh.visible = false;
+        T.fxGroup.add(coreMesh);
+
+        const haloGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.0, 8);
+        haloGeo.rotateX(Math.PI * 0.5);
+        const haloMat = new THREE.MeshBasicMaterial({ color: i === 0 ? 0xa855f7 : 0xfde047, transparent: true, opacity: 0.38 });
+        const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+        haloMesh.visible = false;
+        T.fxGroup.add(haloMesh);
+
+        // 14-segment crackling 3D lightning chain!
+        const pts = [];
+        for (let k = 0; k < 14; k++) pts.push(new THREE.Vector3(0, 0, 0));
+        const boltGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const boltMat = new THREE.LineBasicMaterial({ color: i === 0 ? 0xc084fc : 0x86efac, transparent: true, opacity: 0.95 });
+        const boltLine = new THREE.Line(boltGeo, boltMat);
+        boltLine.visible = false;
+        T.fxGroup.add(boltLine);
+
+        // Glowing 3D impact flare sphere at beam destination
+        const flareMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.38, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+        );
+        flareMesh.visible = false;
+        T.fxGroup.add(flareMesh);
+
+        const pts2 = [];
+        for (let k = 0; k < 14; k++) pts2.push(new THREE.Vector3(0, 0, 0));
+        const boltGeo2 = new THREE.BufferGeometry().setFromPoints(pts2);
+        const boltMat2 = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 });
+        const boltLine2 = new THREE.Line(boltGeo2, boltMat2);
+        boltLine2.visible = false;
+        T.fxGroup.add(boltLine2);
+        T.contBeams.push({ coreMesh, coreMat, haloMesh, haloMat, boltLine, boltGeo, boltMat, boltLine2, boltGeo2, boltMat2, flareMesh, sparkCd: 0 });
+      }
+    }
+
+    function initBranchGates() {
+      T.branchGroup = new THREE.Group();
+      T.branchGroup.visible = false;
+      const makeGate = (colorHex, side) => {
+        const grp = new THREE.Group();
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.45, 0.12, 10, 28),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        const core = new THREE.Mesh(
+          new THREE.CircleGeometry(1.32, 24),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+        );
+        core.userData = { type: 'branch', side };
+        grp.add(ring);
+        grp.add(core);
+        return { grp, ring, core };
+      };
+      const lg = makeGate(0x34d399, 'left');
+      lg.grp.position.set(-2.9, 2.55, -13.5);
+      const rg = makeGate(0xfde047, 'right');
+      rg.grp.position.set(2.9, 2.55, -13.5);
+      T.branchGroup.add(lg.grp);
+      T.branchGroup.add(rg.grp);
+      T.branchLeftMesh = lg;
+      T.branchRightMesh = rg;
+      T.dynamicGroup.add(T.branchGroup);
+    }
+
+    function resize(w, h) {
+      if (!T.ready) return;
+      T.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      T.renderer.setSize(w, h, false);
+      T.camera.aspect = w / Math.max(1, h);
+      T.camera.fov = (h > w) ? 68 : 56;
+      T.camera.updateProjectionMatrix();
+    }
+
+    // Coordinate conversion: logical (nx in [-1,1], z in [0,1.2]) -> 3D world meters
+    function toWorldPos(nx, z, yMeters) {
+      const wx = nx * 4.55;
+      const wz = -34.0 + Math.max(0, Math.min(1.22, z)) * 28.8;
+      return { x: wx, y: yMeters || 0, z: wz };
+    }
+
+    function projectToScreen(nx, z, yOffsetPx) {
+      if (!T.ready || !T.camera) return null;
+      const wp = toWorldPos(nx, z, (yOffsetPx || 0) * -0.012);
+      T.tmpVec.set(wp.x, wp.y, wp.z);
+      T.tmpVec.project(T.camera);
+      const sx = (T.tmpVec.x * 0.5 + 0.5) * W;
+      const sy = (-T.tmpVec.y * 0.5 + 0.5) * H;
+      const dist = Math.max(2.8, T.camera.position.distanceTo(new THREE.Vector3(wp.x, wp.y, wp.z)));
+      const scale = Math.max(0.24, Math.min(1.85, 14.2 / dist));
+      return { x: sx, y: sy, scale };
+    }
+
+    function triggerMuzzleFlash(colorHex, screenX, screenY) {
+      if (!T.ready) return;
+      T.muzzleLight.color.set(colorHex || '#fde047');
+      T.muzzleLight.intensity = 4.2;
+      T.muzzleFlashTimer = 0.08;
+      // Spawn 3D tracer bolt from gun into 3D ray destination
+      const slot = T.tracers.find(tr => tr.life <= 0);
+      if (slot && T.camera) {
+        T.ndc.set((screenX / Math.max(1, W)) * 2 - 1, -(screenY / Math.max(1, H)) * 2 + 1);
+        T.raycaster.setFromCamera(T.ndc, T.camera);
+        const start = T.camera.position.clone().add(new THREE.Vector3(0.45, -0.45, -0.8));
+        const end = T.raycaster.ray.origin.clone().add(T.raycaster.ray.direction.clone().multiplyScalar(22));
+        const mid = start.clone().add(end).multiplyScalar(0.5);
+        const len = start.distanceTo(end);
+        slot.mesh.position.copy(mid);
+        slot.mesh.lookAt(end);
+        slot.mesh.scale.set(1, 1, len);
+        slot.mesh.material.color.set(colorHex || '#fde047');
+        slot.mesh.material.opacity = 0.85;
+        slot.mesh.visible = true;
+        slot.life = 0.11;
+        slot.maxLife = 0.11;
+      }
+    }
+
+    function spawnBurst3D(nx, z, yMeters, colorHex, count, shockScale) {
+      if (!T.ready) return;
+      const wp = toWorldPos(nx, z, yMeters || 1.4);
+      let spawned = 0;
+      for (let i = 0; i < T.particles.length && spawned < (count || 12); i++) {
+        const p = T.particles[i];
+        if (p.life > 0) continue;
+        p.mesh.position.set(wp.x, wp.y, wp.z);
+        p.mesh.material.color.set(colorHex || '#fb923c');
+        p.mesh.material.opacity = 1;
+        p.mesh.scale.setScalar(0.8 + Math.random() * 0.9);
+        p.mesh.visible = true;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.5 + Math.random() * 6.5;
+        p.vx = Math.cos(ang) * spd;
+        p.vy = 1.5 + Math.random() * 5.2;
+        p.vz = Math.sin(ang) * spd;
+        p.life = 0.35 + Math.random() * 0.3;
+        p.maxLife = p.life;
+        spawned++;
+      }
+      if (shockScale) {
+        const sw = T.shockwaves.find(s => s.life <= 0);
+        if (sw) {
+          sw.mesh.position.set(wp.x, Math.max(0.2, wp.y), wp.z);
+          sw.mesh.lookAt(T.camera.position);
+          sw.mesh.material.color.set(colorHex || '#fb923c');
+          sw.mesh.material.opacity = 0.9;
+          sw.mesh.scale.setScalar(0.4);
+          sw.mesh.visible = true;
+          sw.life = 0.36;
+          sw.maxLife = 0.36;
+          sw.maxScale = shockScale;
+        }
+      }
+    }
+
+    function updateCamera(dt) {
+      if (!T.ready) return;
+      const isLobby = (typeof state !== 'undefined' && state.phase === 'lobby');
+      const t = (typeof state !== 'undefined') ? state.elapsed : 0;
+
+      if (isLobby) {
+        // Cinematic slow 3D orbital patrol inside Sector 01
+        const px = Math.sin(t * 0.35) * 1.45;
+        const py = 2.45 + Math.sin(t * 0.7) * 0.16;
+        const pz = 3.2 - (t * 0.55) % 8.0;
+        T.camera.position.set(px, py, pz);
+        T.camera.lookAt(Math.sin(t * 0.25) * 2.2, 2.2, pz - 18);
+        T.camera.rotation.z = Math.sin(t * 0.35) * -0.025;
+        return;
+      }
+
+      // True Spline 90-degree Turn & Corridor Glide Camera!
+      const walking = (typeof rail !== 'undefined') && rail.walking;
+      const turnDir = (typeof rail !== 'undefined') ? rail.turnDir : 0;
+      const vanish = (typeof rail !== 'undefined') ? rail.vanishOffset : 0;
+      const stepClock = (typeof rail !== 'undefined') ? rail.stepClock : 0;
+
+      const bobY = walking ? Math.abs(Math.sin(stepClock * 8.5)) * 0.18 : Math.sin(t * 2.1) * 0.04;
+      const walkProgress = walking ? Math.max(0, Math.min(1, 1 - (rail.walkTimer / 2.2))) : 0;
+      // Smooth S-curve spline glide forward & into 90-degree turn!
+      const glideZ = walking ? (-Math.sin(walkProgress * Math.PI) * 5.2) : 0;
+      const turnCurve = walking ? Math.sin(walkProgress * Math.PI) * turnDir : 0;
+      const bossActive = (typeof state !== 'undefined' && state.bossEntity && state.bossEntity.hp > 0 && !walking);
+      let camX = turnCurve * 2.35 + vanish * 3.8;
+      let camY = 2.35 + bobY;
+      let camZ = 3.2 + glideZ;
+      let lookX = turnCurve * 9.5 + vanish * 11.5;
+      let lookY = 2.18 + bobY * 0.4;
+      let lookZ = camZ - 26;
+      let bankRoll = (typeof rail !== 'undefined' ? rail.rollAngle : 0) * 1.45;
+
+      if (bossActive) {
+        // Arcade Cabinet Cinematic Dynamic Boss Orbit & Swoop!
+        const b = state.bossEntity;
+        const bwp = toWorldPos(b.nx, Math.min(0.68, b.z), 2.5);
+        const orbitX = Math.sin(t * 0.62) * 2.15;
+        const swoopZ = Math.sin(t * 0.45) * 1.35 + (b.bossAnim === 'stagger' ? -1.4 : 0);
+        camX = orbitX;
+        camY = 2.45 + Math.sin(t * 0.9) * 0.25;
+        camZ = 3.4 + swoopZ;
+        lookX = bwp.x * 0.72;
+        lookY = 2.65;
+        lookZ = bwp.z;
+        bankRoll = -orbitX * 0.018;
+      }
+
+      T.camera.position.set(camX, camY, camZ);
+      T.camera.lookAt(lookX, lookY, lookZ);
+      T.camera.rotation.z = bankRoll;
+
+      // Animate 3D Blast Doors sliding open during corridor transition
+      const targetDoor = walking ? 4.2 : 0;
+      T.doorOpenAmt += (targetDoor - T.doorOpenAmt) * Math.min(1, dt * 4.0);
+      if (T.doorLeft && T.doorRight) {
+        T.doorLeft.position.x = -3.28 - T.doorOpenAmt;
+        T.doorRight.position.x = 3.28 + T.doorOpenAmt;
+      }
+
+      // Scroll floor texture to create endless forward depth sensation
+      if (T.procTex.floor) {
+        T.scrollZ += dt * (walking ? 3.8 : 0.32);
+        T.procTex.floor.offset.y = -(T.scrollZ % 1);
+      }
+    }
+
+    function syncEntities(dt) {
+      if (!T.ready || typeof state === 'undefined') return;
+      T.rayTargets.length = 0;
+
+      // Check theme switch
+      const st = (typeof getStageData === 'function') ? getStageData() : null;
+      if (st && st.theme && st.theme !== T.currentTheme) {
+        buildSectorEnvironment(st.theme);
+      }
+
+      // 1. Sync Enemies (including Boss 3D Energy Halo & 3D Weakpoint Orbs)
+      const activeEnemyUids = new Set();
+      for (let i = 0; i < state.enemies.length; i++) {
+        const e = state.enemies[i];
+        if (e.hp <= 0) continue;
+        activeEnemyUids.add(e.uid);
+        let entry = T.enemyMeshes.get(e.uid);
+        const sprKey = e.spriteKey || e.key;
+        if (!entry) {
+          const grp = new THREE.Group();
+          const tex = getSpriteTexture(sprKey);
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide
+          });
+          const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+          plane.userData = { type: 'enemy', uid: e.uid };
+          grp.add(plane);
+
+          const shadow = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.4, 0.55),
+            new THREE.MeshBasicMaterial({ map: T.procTex.shadow, transparent: true, depthWrite: false })
+          );
+          shadow.rotation.x = -Math.PI / 2;
+          shadow.position.y = 0.03;
+          grp.add(shadow);
+
+          let bossHalo = null;
+          let bullOrbs = [];
+          if (e.isBoss) {
+            bossHalo = new THREE.Mesh(
+              new THREE.TorusGeometry(2.65, 0.11, 10, 32),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e, wireframe: true, transparent: true, opacity: 0.65 })
+            );
+            bossHalo.position.set(0, 2.7, -0.35);
+            grp.add(bossHalo);
+          }
+          T.dynamicGroup.add(grp);
+          entry = { grp, plane, mat, shadow, bossHalo, bullOrbs, sprKey };
+          T.enemyMeshes.set(e.uid, entry);
+        }
+
+        // Update texture if boss transitioned to damaged form or SCP-096 enraged!
+        if (entry.sprKey !== sprKey || !entry.mat.map) {
+          const newTex = getSpriteTexture(sprKey);
+          if (newTex) { entry.mat.map = newTex; entry.mat.needsUpdate = true; entry.sprKey = sprKey; }
+        }
+
+        const zEff = e.isBoss ? Math.min(0.68, e.z + (e.lungeOffset || 0) * 0.35) : e.z;
+        const knockZ = e.hitFlash > 0 ? -0.42 * (e.hitFlash / 0.14) : 0;
+        const wp = toWorldPos(e.nx, zEff, 0);
+        const hMeters = e.isBoss ? Math.min(5.9, 2.25 * (e.size || 2.3)) : Math.min(3.5, 2.25 * (e.size || 1.0));
+        const wMeters = hMeters * 0.80;
+
+        entry.grp.position.set(wp.x, 0, wp.z + knockZ);
+        entry.plane.scale.set(wMeters, hMeters, 1);
+        entry.plane.position.y = hMeters * 0.5;
+        entry.shadow.scale.set(wMeters * 0.95, wMeters * 0.45, 1);
+
+        // Status tints: hit flash / freeze / burn
+        if (e.hitFlash > 0) {
+          entry.mat.color.setHex(0xffffff);
+          entry.plane.rotation.z = (e.uid % 2 === 0 ? 1 : -1) * 0.08;
+        } else if (e.freezeTimer > 0) {
+          entry.mat.color.setHex(0x7dd3fc);
+          entry.plane.rotation.z = 0;
+        } else if (e.burnTimer > 0) {
+          entry.mat.color.setHex(0xfdba74);
+          entry.plane.rotation.z = Math.sin(state.elapsed * 16 + e.uid) * 0.03;
+        } else {
+          entry.mat.color.setHex(0xffffff);
+          entry.plane.rotation.z = Math.sin(state.elapsed * 5.2 + e.uid) * 0.025;
+        }
+        entry.mat.opacity = (e.key === 'e_scp966') ? (0.35 + 0.55 * Math.abs(Math.sin(state.elapsed * 3.2))) : 1.0;
+
+        T.rayTargets.push(entry.plane);
+
+        // Mount real .glb 3D Skeletal Boss if loaded into T.glbModels[e.key]!
+        if (e.isBoss && T.glbModels[e.key] && !entry.glbAttached) {
+          const gltf = T.glbModels[e.key];
+          const model = gltf.scene.clone(true);
+          model.scale.setScalar(2.4);
+          model.position.set(0, 0, 0);
+          entry.grp.add(model);
+          entry.plane.visible = false;
+          entry.glbAttached = true;
+          if (gltf.animations && gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(model);
+            mixer.clipAction(gltf.animations[0]).play();
+            T.glbMixers.push(mixer);
+          }
+        }
+        // Sync Boss 3D Energy Halo & 3D Weakpoint Orbs!
+        if (e.isBoss) {
+          if (entry.bossHalo) {
+            entry.bossHalo.rotation.z += dt * 1.4;
+            entry.bossHalo.rotation.x = Math.sin(state.elapsed * 2.2) * 0.35;
+          }
+          const bs = e.bullseyes || [];
+          while (entry.bullOrbs.length < bs.length) {
+            const orbGrp = new THREE.Group();
+            const core = new THREE.Mesh(
+              new THREE.SphereGeometry(0.42, 12, 12),
+              new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 })
+            );
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(0.64, 0.06, 8, 20),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+            );
+            orbGrp.add(core);
+            orbGrp.add(ring);
+            entry.grp.add(orbGrp);
+            entry.bullOrbs.push({ orbGrp, core, ring });
+          }
+          for (let b = 0; b < entry.bullOrbs.length; b++) {
+            const item = entry.bullOrbs[b];
+            if (b < bs.length) {
+              const be = bs[b];
+              item.orbGrp.visible = true;
+              item.orbGrp.position.set(be.offX * wMeters, hMeters * (0.56 - be.offY), 0.45);
+              item.ring.rotation.z += dt * 4.5;
+              item.ring.rotation.x += dt * 2.2;
+              const psc = 0.92 + 0.16 * Math.sin(state.elapsed * 9 + b);
+              item.orbGrp.scale.setScalar(psc);
+              item.core.userData = { type: 'bullseye', uid: e.uid, bullIdx: b };
+              T.rayTargets.push(item.core);
+            } else {
+              item.orbGrp.visible = false;
+            }
+          }
+        }
+      }
+      for (const [uid, entry] of T.enemyMeshes.entries()) {
+        if (!activeEnemyUids.has(uid)) {
+          T.dynamicGroup.remove(entry.grp);
+          T.enemyMeshes.delete(uid);
+        }
+      }
+
+      // 2. Sync 3D Explosive Barrels
+      const activeBarrels = new Set();
+      for (let i = 0; i < state.barrels.length; i++) {
+        const br = state.barrels[i];
+        activeBarrels.add(br.uid);
+        let bm = T.barrelMeshes.get(br.uid);
+        if (!bm) {
+          const grp = new THREE.Group();
+          const cyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.56, 0.58, 1.55, 16),
+            new THREE.MeshStandardMaterial({
+              map: T.procTex.barrel, roughness: 0.45, metalness: 0.55,
+              emissive: 0x7c2d12, emissiveIntensity: 0.25
+            })
+          );
+          cyl.position.y = 0.78;
+          cyl.userData = { type: 'barrel', uid: br.uid };
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.68, 0.86, 20),
+            new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = 0.04;
+          grp.add(cyl);
+          grp.add(ring);
+          T.dynamicGroup.add(grp);
+          bm = { grp, cyl, ring };
+          T.barrelMeshes.set(br.uid, bm);
+        }
+        const wp = toWorldPos(br.nx, br.z, 0);
+        bm.grp.position.set(wp.x, 0, wp.z);
+        bm.cyl.material.emissiveIntensity = br.hitFlash > 0 ? 1.4 : (0.25 + 0.2 * Math.sin(state.elapsed * 7 + br.uid));
+        bm.ring.rotation.z += dt * 1.6;
+        T.rayTargets.push(bm.cyl);
+      }
+      for (const [uid, bm] of T.barrelMeshes.entries()) {
+        if (!activeBarrels.has(uid)) {
+          T.dynamicGroup.remove(bm.grp);
+          T.barrelMeshes.delete(uid);
+        }
+      }
+
+      // 3. Sync 3D Supply Crates
+      const activeCrates = new Set();
+      for (let i = 0; i < state.crates.length; i++) {
+        const c = state.crates[i];
+        activeCrates.add(c.uid);
+        let cm = T.crateMeshes.get(c.uid);
+        if (!cm) {
+          const grp = new THREE.Group();
+          const box = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.95, 0.95),
+            new THREE.MeshStandardMaterial({
+              color: c.color || '#fbbf24', emissive: c.color || '#fbbf24', emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.5
+            })
+          );
+          box.userData = { type: 'crate', uid: c.uid };
+          const wire = new THREE.Mesh(
+            new THREE.BoxGeometry(1.06, 1.06, 1.06),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.5 })
+          );
+          grp.add(box);
+          grp.add(wire);
+          T.dynamicGroup.add(grp);
+          cm = { grp, box };
+          T.crateMeshes.set(c.uid, cm);
+        }
+        const wp = toWorldPos(c.nx, c.z, 1.15 + Math.sin(state.elapsed * 5 + c.uid) * 0.22);
+        cm.grp.position.set(wp.x, wp.y, wp.z);
+        cm.grp.rotation.y += dt * 1.8;
+        T.rayTargets.push(cm.box);
+      }
+      for (const [uid, cm] of T.crateMeshes.entries()) {
+        if (!activeCrates.has(uid)) {
+          T.dynamicGroup.remove(cm.grp);
+          T.crateMeshes.delete(uid);
+        }
+      }
+
+      // 4. Sync 3D Allies
+      const activeAllies = new Set();
+      for (let i = 0; i < state.allies.length; i++) {
+        const a = state.allies[i];
+        const aKey = a.uid || ('ally_' + i);
+        activeAllies.add(aKey);
+        let am = T.allyMeshes.get(aKey);
+        if (!am) {
+          const grp = new THREE.Group();
+          const plane = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.6, 2.1),
+            new THREE.MeshBasicMaterial({ map: getSpriteTexture(a.key), transparent: true, alphaTest: 0.12, side: THREE.DoubleSide })
+          );
+          plane.position.y = 1.05;
+          plane.userData = { type: 'ally', idx: i };
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.65, 0.82, 20),
+            new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+          );
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
+          grp.add(plane); grp.add(ring);
+          T.dynamicGroup.add(grp);
+          am = { grp, plane };
+          T.allyMeshes.set(aKey, am);
+        }
+        const wp = toWorldPos(a.nx, a.z, 0);
+        am.grp.position.set(wp.x, 0, wp.z);
+        am.plane.userData.idx = i;
+        T.rayTargets.push(am.plane);
+      }
+      for (const [k, am] of T.allyMeshes.entries()) {
+        if (!activeAllies.has(k)) {
+          T.dynamicGroup.remove(am.grp);
+          T.allyMeshes.delete(k);
+        }
+      }
+
+      // 5. Sync 3D Enemy Projectiles
+      while (T.projMeshes.length < state.projectiles.length) {
+        const grp = new THREE.Group();
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.45, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        );
+        const aura = new THREE.Mesh(
+          new THREE.SphereGeometry(0.68, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, wireframe: true, transparent: true, opacity: 0.6 })
+        );
+        grp.add(orb); grp.add(aura);
+        T.dynamicGroup.add(grp);
+        T.projMeshes.push({ grp, orb, aura });
+      }
+      for (let i = 0; i < T.projMeshes.length; i++) {
+        const pm = T.projMeshes[i];
+        if (i < state.projectiles.length) {
+          const pr = state.projectiles[i];
+          pm.grp.visible = true;
+          const wp = toWorldPos(pr.nx, pr.z, 1.85);
+          pm.grp.position.set(wp.x, wp.y, wp.z);
+          pm.orb.material.color.set(pr.color || '#f43f5e');
+          pm.aura.rotation.y += dt * 5;
+          pm.aura.rotation.x += dt * 3;
+          pm.orb.userData = { type: 'projectile', idx: i };
+          T.rayTargets.push(pm.orb);
+        } else {
+          pm.grp.visible = false;
+        }
+      }
+
+      // 6. Sync 3D Branch Gates
+      if (T.branchGroup) {
+        T.branchGroup.visible = !!state.branchChoice;
+        if (state.branchChoice) {
+          T.branchLeftMesh.ring.rotation.z += dt * 2.2;
+          T.branchRightMesh.ring.rotation.z -= dt * 2.2;
+          T.rayTargets.push(T.branchLeftMesh.core, T.branchRightMesh.core);
+        }
+      }
+    }
+
+    function updateFx(dt) {
+      if (!T.ready) return;
+      const t = (typeof state !== 'undefined') ? state.elapsed : 0;
+
+      // Emergency pulsing lights
+      for (let i = 0; i < T.alertLights.length; i++) {
+        const al = T.alertLights[i];
+        al.light.intensity = al.baseInt * (0.65 + 0.45 * Math.sin(t * 4.5 + al.phase));
+      }
+      if (T.muzzleFlashTimer > 0) {
+        T.muzzleFlashTimer -= dt;
+        T.muzzleLight.intensity = Math.max(0, (T.muzzleFlashTimer / 0.08) * 4.2);
+      }
+
+      // Scroll Glowing Lava River Texture
+      if (T.procTex.lava) {
+        T.procTex.lava.offset.y = -((t * 0.55) % 1);
+      }
+      // Rising 3D Volcanic Embers / Sparks
+      if (T.emberPoints) {
+        const ep = T.emberPoints.geometry.attributes.position;
+        for (let i = 0; i < ep.count; i++) {
+          let y = ep.getY(i) + dt * (2.2 + (i % 4) * 0.65);
+          let x = ep.getX(i) + Math.sin(t * 2.5 + i) * dt * 0.5;
+          if (y > 8.6) y = 0.1;
+          ep.setY(i, y); ep.setX(i, x);
+        }
+        ep.needsUpdate = true;
+      }
+
+      // Continuous Arcade 3D Lightning Chain & Thick Laser Beams (Hold-to-Sweep!)
+      const playersArr = (typeof state !== 'undefined' && state.phase === 'playing')
+        ? (settings.players === 2 ? [state.p1, state.p2] : [state.p1])
+        : [];
+      for (let bIdx = 0; bIdx < T.contBeams.length; bIdx++) {
+        const cb = T.contBeams[bIdx];
+        const pl = playersArr[bIdx];
+        const active = pl && pl.firing && pl.reloading <= 0 && !pl.inCover;
+        if (!active) {
+          cb.coreMesh.visible = false;
+          cb.haloMesh.visible = false;
+          cb.boltLine.visible = false;
+          cb.boltLine2.visible = false;
+          cb.flareMesh.visible = false;
+          continue;
+        }
+        const wDef = (typeof WEAPONS !== 'undefined' && WEAPONS[pl.weapon]) ? WEAPONS[pl.weapon] : { color: '#38bdf8' };
+        const isOd = pl.odTimer > 0;
+        const bMode = T.beamStyle || 0; // 0: Lightning, 1: Plasma, 2: Laser
+        const primaryCol = isOd ? '#f472b6' : (bMode === 1 ? '#fb923c' : (bMode === 2 ? (bIdx === 1 ? '#38bdf8' : '#22c55e') : (bIdx === 1 ? '#22c55e' : '#38bdf8')));
+        const arcCol = isOd ? '#fde047' : (bMode === 1 ? '#fde047' : (bMode === 2 ? '#a7f3d0' : (bIdx === 0 ? '#c084fc' : '#86efac')));
+
+        // Origin from lower-left (P1) or lower-right (P2) of camera just like arcade cabinet!
+        const sideX = (playersArr.length === 2) ? (bIdx === 0 ? -1.45 : 1.45) : 0.72;
+        const startWorld = new THREE.Vector3(sideX, -0.82, -1.2).applyMatrix4(T.camera.matrixWorld);
+
+        // Raycast to exact 3D hit point on monster/boss/wall
+        T.ndc.set((pl.aimX / Math.max(1, W)) * 2 - 1, -(pl.aimY / Math.max(1, H)) * 2 + 1);
+        T.raycaster.setFromCamera(T.ndc, T.camera);
+        let hitDist = 24;
+        if (T.rayTargets.length > 0) {
+          const hits = T.raycaster.intersectObjects(T.rayTargets, false);
+          if (hits && hits.length > 0) hitDist = Math.max(2.5, hits[0].distance);
+        }
+        const endWorld = T.raycaster.ray.origin.clone().add(T.raycaster.ray.direction.clone().multiplyScalar(hitDist));
+        const mid = startWorld.clone().add(endWorld).multiplyScalar(0.5);
+        const len = startWorld.distanceTo(endWorld);
+
+        const pulse = 0.85 + 0.35 * Math.sin(t * 42 + bIdx);
+        const coreThick = bMode === 1 ? 2.25 : (bMode === 2 ? 0.72 : 1.05);
+        const haloThick = bMode === 1 ? 2.85 : (bMode === 2 ? 1.15 : 1.35);
+
+        cb.coreMat.color.set(primaryCol);
+        cb.coreMesh.position.copy(mid);
+        cb.coreMesh.lookAt(endWorld);
+        cb.coreMesh.scale.set((isOd ? 1.8 : pulse) * coreThick, (isOd ? 1.8 : pulse) * coreThick, len);
+        cb.coreMesh.visible = true;
+
+        cb.haloMat.color.set(arcCol);
+        cb.haloMesh.position.copy(mid);
+        cb.haloMesh.lookAt(endWorld);
+        cb.haloMesh.scale.set((isOd ? 2.2 : pulse) * haloThick, (isOd ? 2.2 : pulse) * haloThick, len);
+        cb.haloMesh.visible = true;
+
+        // Style-specific 3D arc / helix / laser beam rendering!
+        if (bMode === 2) {
+          // Pure Precision Twin Laser: hide jagged lightning arcs
+          cb.boltLine.visible = false;
+          cb.boltLine2.visible = false;
+        } else {
+          const bPos = cb.boltGeo.attributes.position;
+          const bPos2 = cb.boltGeo2.attributes.position;
+          const amp = bMode === 1 ? 0.28 : 0.44;
+          for (let k = 0; k < 14; k++) {
+            const f = k / 13;
+            const env = Math.sin(f * Math.PI);
+            const bx = startWorld.x + (endWorld.x - startWorld.x) * f;
+            const by = startWorld.y + (endWorld.y - startWorld.y) * f;
+            const bz = startWorld.z + (endWorld.z - startWorld.z) * f;
+            if (bMode === 1) {
+              // Plasma Cannon: Spiraling Twin Energy Helix!
+              const ang = f * Math.PI * 6 - t * 28;
+              bPos.setXYZ(k, bx + Math.cos(ang) * amp * env, by + Math.sin(ang) * amp * env, bz);
+              bPos2.setXYZ(k, bx - Math.cos(ang) * amp * env, by - Math.sin(ang) * amp * env, bz);
+            } else {
+              // Lightning Chain: Dual High-Voltage Jagged Arcs!
+              const jit = (k === 0 || k === 13) ? 0 : (amp * env);
+              bPos.setXYZ(k, bx + (Math.random() - 0.5) * jit * 2.2, by + (Math.random() - 0.5) * jit * 2.2, bz + (Math.random() - 0.5) * jit);
+              bPos2.setXYZ(k, bx + (Math.random() - 0.5) * jit * 1.6, by + (Math.random() - 0.5) * jit * 1.6, bz + (Math.random() - 0.5) * jit);
+            }
+          }
+          bPos.needsUpdate = true;
+          bPos2.needsUpdate = true;
+          cb.boltMat.color.set(arcCol);
+          cb.boltMat2.color.set(bMode === 1 ? '#fb7185' : '#e0f2fe');
+          cb.boltLine.visible = true;
+          cb.boltLine2.visible = true;
+        }
+
+        cb.flareMesh.position.copy(endWorld);
+        cb.flareMesh.scale.setScalar(0.85 + Math.random() * 0.75);
+        cb.flareMesh.visible = true;
+
+        // Continuous high-energy impact spark shower!
+        cb.sparkCd -= dt;
+        if (cb.sparkCd <= 0) {
+          cb.sparkCd = 0.045;
+          for (let sp = 0; sp < 3; sp++) {
+            const p = T.particles.find(pt => pt.life <= 0);
+            if (!p) break;
+            p.mesh.position.copy(endWorld);
+            p.mesh.material.color.set(sp === 0 ? '#fde047' : primaryCol);
+            p.mesh.material.opacity = 1;
+            p.mesh.scale.setScalar(0.65 + Math.random() * 0.7);
+            p.mesh.visible = true;
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 3.2 + Math.random() * 6.5;
+            p.vx = Math.cos(ang) * spd; p.vy = 1.5 + Math.random() * 5.0; p.vz = Math.sin(ang) * spd;
+            p.life = 0.25 + Math.random() * 0.2; p.maxLife = p.life;
+          }
+        }
+      }
+
+      // Advance any loaded .glb 3D Boss AnimationMixers
+      for (let i = 0; i < T.glbMixers.length; i++) {
+        T.glbMixers[i].update(dt);
+      }
+
+      // Animated sector props (SRA rings etc.)
+      for (let i = 0; i < T.propsAnimated.length; i++) {
+        T.propsAnimated[i].mesh.rotation.z += dt * T.propsAnimated[i].speed;
+      }
+
+      // Storm rain & lightning for Sector 08
+      if (T.rainPoints) {
+        const pos = T.rainPoints.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let y = pos.getY(i) - dt * 16;
+          if (y < 0) y = 10;
+          pos.setY(i, y);
+        }
+        pos.needsUpdate = true;
+        T.lightningTimer -= dt;
+        if (T.lightningTimer <= 0) {
+          T.lightningTimer = 3.5 + Math.random() * 5.0;
+          T.ambientLight.intensity = 2.4;
+        } else {
+          T.ambientLight.intensity += (0.85 - T.ambientLight.intensity) * Math.min(1, dt * 6);
+        }
+      }
+
+      // 3D Particles
+      for (let i = 0; i < T.particles.length; i++) {
+        const p = T.particles[i];
+        if (p.life <= 0) continue;
+        p.life -= dt;
+        if (p.life <= 0) { p.mesh.visible = false; continue; }
+        p.vy -= 12.5 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y = Math.max(0.08, p.mesh.position.y + p.vy * dt);
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += dt * 8;
+        p.mesh.rotation.y += dt * 6;
+        p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+      }
+
+      // 3D Tracers
+      for (let i = 0; i < T.tracers.length; i++) {
+        const tr = T.tracers[i];
+        if (tr.life <= 0) continue;
+        tr.life -= dt;
+        if (tr.life <= 0) { tr.mesh.visible = false; continue; }
+        tr.mesh.material.opacity = (tr.life / tr.maxLife) * 0.85;
+      }
+
+      // 3D Shockwaves
+      for (let i = 0; i < T.shockwaves.length; i++) {
+        const sw = T.shockwaves[i];
+        if (sw.life <= 0) continue;
+        sw.life -= dt;
+        if (sw.life <= 0) { sw.mesh.visible = false; continue; }
+        const prog = 1 - (sw.life / sw.maxLife);
+        sw.mesh.scale.setScalar(0.4 + prog * sw.maxScale);
+        sw.mesh.material.opacity = (1 - prog) * 0.85;
+      }
+    }
+
+    function raycastAt(screenX, screenY) {
+      if (!T.ready || !T.camera || T.rayTargets.length === 0) return null;
+      T.ndc.set((screenX / Math.max(1, W)) * 2 - 1, -(screenY / Math.max(1, H)) * 2 + 1);
+      T.raycaster.setFromCamera(T.ndc, T.camera);
+      const hits = T.raycaster.intersectObjects(T.rayTargets, false);
+      if (!hits || hits.length === 0) return null;
+      // Prioritize bullseyes & projectiles if overlapping
+      const prio = hits.find(h => h.object.userData && (h.object.userData.type === 'bullseye' || h.object.userData.type === 'projectile'));
+      const hit = prio || hits[0];
+      return {
+        data: hit.object.userData,
+        uv: hit.uv || null,
+        point: hit.point
+      };
+    }
+
+    function render(dt) {
+      if (!T.ready) return;
+      updateCamera(dt);
+      syncEntities(dt);
+      updateFx(dt);
+      T.renderer.render(T.scene, T.camera);
+    }
+
+    return {
+      get ready() { return T.ready; },
+      init,
+      resize,
+      render,
+      projectToScreen,
+      raycastAt,
+      triggerMuzzleFlash,
+      spawnBurst3D,
+      buildSectorEnvironment,
+      // Plug-in slot: drop a Tripo3D/Meshy .glb model URL for any Boss key (e_scp682, e_scp610_boss, e_scp3000, e_scp001)
+      cycleBeamStyle() {
+        T.beamStyle = ((T.beamStyle || 0) + 1) % 3;
+        return T.beamStyle;
+      },
+      getBeamStyleLabel() {
+        return T.beamStyle === 1 ? '☄️ 等離子' : (T.beamStyle === 2 ? '🔫 雷射' : '⚡ 閃電鏈');
+      },
+      registerBossGlb(bossKey, url) {
+        if (!T.ready || typeof THREE === 'undefined' || !THREE.GLTFLoader) return false;
+        try {
+          const loader = new THREE.GLTFLoader();
+          loader.load(url, (gltf) => {
+            T.glbModels[bossKey] = gltf;
+          });
+          return true;
+        } catch (err) { return false; }
+      }
+    };
+  })();
+
+  function resizeCanvas() {
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ThreeEngine.resize(W, H);
+    if (typeof state !== 'undefined' && state && state.p1) {
+      state.p1.aimX = Math.max(24, Math.min(W - 24, state.p1.aimX || W * 0.5));
+      state.p1.aimY = Math.max(24, Math.min(H - 24, state.p1.aimY || H * 0.45));
+      if (state.p2) {
+        state.p2.aimX = Math.max(24, Math.min(W - 24, state.p2.aimX || W * 0.64));
+        state.p2.aimY = Math.max(24, Math.min(H - 24, state.p2.aimY || H * 0.45));
+      }
+    }
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function showRadio(text, dur) {
+    dom.radioSub.textContent = text;
+    dom.radioSub.classList.add('show');
+    state.radioTimer = dur || 2.5;
+  }
+
+  function addFloat(x, y, text, color, scale) {
+    const fl = state.floats.length >= 30 ? state.floats.shift() : {};
+    fl.x = x; fl.y = y; fl.text = text; fl.color = color; fl.scale = scale || 1; fl.life = 0.85; fl.maxLife = 0.85;
+    state.floats.push(fl);
+    if (isOnlineHost() && net.pendingFloats.length < 10) {
+      net.pendingFloats.push([+(x / Math.max(1, W)).toFixed(3), +(y / Math.max(1, H)).toFixed(3), text, color || '#fff', +(scale || 1).toFixed(2)]);
+    }
+  }
+  function addShockwave(x, y, maxR, color, life, lineWidth) {
+    if (state.shockwaves.length >= 24) state.shockwaves.shift();
+    state.shockwaves.push({
+      x, y, maxR: maxR || 90, color: color || '#38bdf8',
+      life: life || 0.30, maxLife: life || 0.30, lineWidth: lineWidth || 5
+    });
+  }
+  function spawnShellCasing(x, y, color) {
+    if (state.shells.length >= 28) state.shells.shift();
+    state.shells.push({
+      x, y,
+      vx: 150 + Math.random() * 190,
+      vy: -(160 + Math.random() * 150),
+      rot: Math.random() * 6.28,
+      vrot: (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 12),
+      color: color || '#facc15',
+      life: 0.55, maxLife: 0.55
+    });
+  }
+  function triggerEdgePulse(color, dur) {
+    state.edgePulse.color = color || '#38bdf8';
+    state.edgePulse.maxTimer = dur || 0.38;
+    state.edgePulse.timer = state.edgePulse.maxTimer;
+  }
+  function spawnVfxSprite(key, x, y, size, dur, rotSpeed) {
+    if (!IMG[key]) return;
+    if (state.vfxSprites.length >= 18) state.vfxSprites.shift();
+    state.vfxSprites.push({
+      key, x, y, size: size || 120, life: dur || 0.34, maxLife: dur || 0.34,
+      rot: (Math.random() - 0.5) * 0.9, rotSpeed: rotSpeed || 0
+    });
+  }
+
+  function addParticles(x, y, color, count) {
+    const c = Math.min(count, 16);
+    for (let i = 0; i < c; i++) {
+      const pt = state.particles.length >= 75 ? state.particles.shift() : {};
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 75 + Math.random() * 220;
+      pt.x = x; pt.y = y; pt.vx = Math.cos(ang) * spd; pt.vy = Math.sin(ang) * spd - 60;
+      pt.r = 2.5 + Math.random() * 4; pt.color = color; pt.life = 0.22 + Math.random() * 0.28; pt.maxLife = 0.5;
+      state.particles.push(pt);
+    }
+  }
+
+  function triggerShake(amp, dur) {
+    if (!settings.shakeEnabled) return;
+    state.shakeAmp = Math.max(state.shakeAmp, amp);
+    state.shakeTimer = Math.max(state.shakeTimer, dur);
+  }
+
+  function getStageData() { return STAGES[state.stageIdx % STAGES.length]; }
+  function getSegData() {
+    const st = getStageData();
+    return st.segments[state.segIdx % st.segments.length];
+  }
+
+  // ---------- 3D Perspective Projection with Vanishing-Point Left/Right Turns ----------
+  function project(nx, z, yOffset) {
+    if (ThreeEngine && ThreeEngine.ready) {
+      const p3 = ThreeEngine.projectToScreen(nx, z, yOffset);
+      if (p3) return p3;
+    }
+    const st = getStageData();
+    const bobY = rail.walking ? Math.abs(Math.sin(rail.stepClock * 8.5)) * 12 : Math.sin(state.elapsed * 2.0) * 3;
+    // Ground-anchored to the ACTUAL floor seam of each 16:9 HD background!
+    const doorFloorRatio = st.theme === 'helipad' ? 0.61 : (st.theme === 'reactor' ? 0.58 : (st.theme === 'underwater' ? 0.59 : (st.theme === 'biolab' ? 0.60 : 0.62)));
+    const horizonY = H * doorFloorRatio + bobY * 0.55;
+    const floorY = H * (H > W ? 0.83 : 0.87) + bobY * 0.3;
+    const p = Math.pow(Math.max(0, Math.min(1.22, z)), 1.35);
+    const vanishX = W * (0.5 + rail.vanishOffset);
+    const spreadX = W * (0.13 + p * 0.42);
+    const centerX = vanishX * (1 - p) + (W * 0.5) * p;
+    const sx = centerX + nx * spreadX;
+    const sy = horizonY + p * (floorY - horizonY) + (yOffset || 0) * (0.25 + p * 0.75);
+    const scale = 0.30 + p * 1.18;
+    return { x: sx, y: sy, scale };
+  }
+
+  // ---------- Rail-Shooter Segment & Stage Progression ----------
+  function startRailWalk(dir, label, duration) {
+    rail.walking = true;
+    rail.walkTimer = duration || 2.1;
+    rail.turnDir = dir;
+    rail.navLabel = label;
+    showRadio('小隊自動推進：' + label + '！', 2.0);
+    updateHudDom(true);
+  }
+
+  function enterStageWithCutscene(idx) {
+    state.stageIdx = idx;
+    state.segIdx = 0;
+    state.segKills = 0;
+    state.bossSpawned = false;
+    state.bossEntity = null;
+    state.firstCounterSpawned = false;
+    state.enemies = []; state.projectiles = []; state.crates = []; state.allies = [];
+    activePointers.clear();
+    state.p1.firing = false; state.p2.firing = false;
+
+    const st = getStageData();
+    const seg = st.segments[0];
+    const baseQuota = settings.mode === 'campaign' ? seg.quota : (6 + idx * 2);
+    state.segQuota = isOnlineCoop() ? baseQuota * 3 : baseQuota;
+    if (settings.mode === 'endless') state.waveNum = idx + 1;
+
+    const beats = st.storyBeats || [{ speaker: '【MTF 現場指揮官】', line: '全隊進入區域，準備接敵！' }];
+    state.cutsceneBeatIdx = 0;
+    dom.cineZone.textContent = settings.mode === 'campaign' ? st.zone : ('無盡 WAVE ' + state.waveNum + ' · ' + st.zone.split('·')[1]);
+    dom.cineSpeaker.textContent = beats[0].speaker + '  (1/' + beats.length + ')';
+    dom.cineLine.textContent = beats[0].line;
+
+    rail.walking = true;
+    rail.turnDir = seg.dir;
+    rail.navLabel = seg.label;
+    state.phase = 'cutscene';
+    state.cutsceneTimer = 3.0;
+    dom.cutsceneBar.classList.add('show');
+    dom.emptyReloadPrompt.style.display = 'none';
+    AudioEngine.startBgm('combat');
+    updateHudDom(true);
+  }
+
+  function advanceCutsceneBeat() {
+    if (state.phase !== 'cutscene') return;
+    const st = getStageData();
+    const beats = st.storyBeats || [];
+    if (state.cutsceneBeatIdx + 1 < beats.length) {
+      state.cutsceneBeatIdx++;
+      const b = beats[state.cutsceneBeatIdx];
+      dom.cineSpeaker.textContent = b.speaker + '  (' + (state.cutsceneBeatIdx + 1) + '/' + beats.length + ')';
+      dom.cineLine.textContent = b.line;
+      state.cutsceneTimer = 3.2;
+      AudioEngine.sfxStep();
+      return;
+    }
+    finishCutscene();
+  }
+
+  function finishCutscene() {
+    if (state.phase !== 'cutscene') return;
+    state.phase = 'playing';
+    dom.cutsceneBar.classList.remove('show');
+    const seg = getSegData();
+    startRailWalk(seg.dir, seg.label, 1.4);
+    if (seg.radio) showRadio(seg.radio, 3.0);
+    updateHudDom(true);
+  }
+
+  function advanceSegmentOrStage() {
+    const st = getStageData();
+    if (state.segIdx + 1 < st.segments.length) {
+      state.segIdx++;
+      state.segKills = 0;
+      const seg = st.segments[state.segIdx];
+      const baseQuota = settings.mode === 'campaign' ? seg.quota : (6 + state.stageIdx * 2);
+      state.segQuota = isOnlineCoop() ? baseQuota * 3 : baseQuota;
+      startRailWalk(seg.dir, seg.label, 2.0);
+      if (seg.radio) showRadio(seg.radio, 3.0);
+      // Small breath recovery between rooms
+      state.hp = Math.min(state.maxHp, state.hp + 8);
+      if (seg.spawnBoss || (settings.mode === 'endless' && state.waveNum % 3 === 0 && state.segIdx === 2)) {
+        setTimeout(() => {
+          if (state.phase === 'playing' && !state.bossSpawned) spawnBossForCurrentStage();
+        }, 2100);
+      }
+    } else {
+      // Completed entire stage -> Advance to next distinct environment!
+      state.hp = Math.min(state.maxHp, state.hp + 20);
+      const refill = (pl) => {
+        pl.mgMag = pl.maxMag;
+        pl.ammo.sg += 4; pl.ammo.rail += 2; pl.ammo.flame += 6; pl.ammo.cryo += 2; pl.ammo.rpg += 1;
+      };
+      refill(state.p1);
+      if (settings.players === 2) refill(state.p2);
+
+      if (settings.mode === 'campaign') {
+        if (state.stageIdx + 1 >= STAGES.length) endGame(true);
+        else openPerkChoice(state.stageIdx + 1);
+      } else {
+        openPerkChoice(state.stageIdx + 1);
+      }
+    }
+  }
+
+  function startGame() {
+    AudioEngine.init();
+    activePointers.clear();
+    if (isOnlineCoop()) {
+      settings.players = 2;
+      if (isOnlineHost()) {
+        settings.op2 = net.guestOp || settings.op2;
+      }
+    }
+    state.p1 = makePlayerState(1, settings.op1, isOnlineGuest() ? settings.secLoadout : settings.secLoadout);
+    state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : settings.secLoadout);
+    const hpBonus = (metaData.lv.hp || 0) * 12;
+    state.maxHp = (settings.players === 2 ? Math.max(state.p1.op.maxHp, state.p2.op.maxHp) + 20 : state.p1.op.maxHp) + hpBonus;
+    state.perks = { dmgMult: 1.0, hsBonus: 0, reloadMult: 1.0, ammoDropBonus: 0, vampHeal: 0, synergyBonus: 0, skillMult: 1.0, dodgeShock: false, scoreMult: 1.0 };
+    state.pickedPerks = []; state.synergyTriggers = 0;
+    state.hp = state.maxHp;
+    state.score = 0; state.combo = 0; state.comboTimer = 0;
+    state.kills = 0; state.headshots = 0; state.bullseyeBreaks = 0; state.intercepts = 0; state.rescues = 0;
+    state.shotsFired = 0; state.shotsHit = 0;
+    state.hurtFlash = 0; state.flashTimer = 0; state.slashFxTimer = 0; state.shakeTimer = 0;
+    state.spawnTimer = 0.8; state.crateTimer = 7.0; state.rescueTimer = 11.5; state.elapsed = 0;
+    state.particles = []; state.floats = []; state.beams = []; state.barrels = []; state.deathGhosts = []; state.vfxSprites = []; state.shockwaves = []; state.shells = []; state.edgePulse = { timer: 0, maxTimer: 0.4, color: '#38bdf8' }; state.bossStrobeTimer = 0;
+    state.branchChoice = null; state.barrelTimer = 6.2; state.hitstopTimer = 0; state.medalTimer = 0;
+    state.hsStreak = 0; state.barrelKills = 0; state.perfectDodges = 0; state.routeLog = []; state.seenTips = {};
+    rail.vanishOffset = 0; rail.rollAngle = 0; rail.depthScroll = 0; rail.stepClock = 0;
+
+    dom.lobbyModal.classList.add('hidden');
+    dom.pauseModal.classList.add('hidden');
+    dom.resultModal.classList.add('hidden');
+    dom.perkModal.classList.add('hidden');
+    dom.armoryModal.classList.add('hidden');
+    dom.plateP2.style.display = settings.players === 2 ? 'block' : 'none';
+    dom.podP2.style.display = (settings.players === 2 && !net.active) ? 'flex' : 'none';
+    updateNetBadgeUi();
+
+    hudCache = {};
+    if (isOnlineHost()) {
+      netSend({
+        t: 'start',
+        mode: settings.mode,
+        difficulty: settings.difficulty,
+        op1: settings.op1,
+        op2: settings.op2,
+        p1Sec: state.p1.loadout.slice(1),
+        p2Sec: state.p2.loadout.slice(1),
+        maxHp: state.maxHp
+      });
+    }
+    enterStageWithCutscene(0);
+  }
+
+  // ---------- Spawners ----------
+  function spawnEnemy(key, customNx, customZ) {
+    const def = SCP_DEFS[key];
+    if (!def) return null;
+    const diffHp = settings.difficulty === 'hard' ? 1.38 : 1.0;
+    const diffSpd = settings.difficulty === 'hard' ? 1.18 : 1.0;
+    const scaleMult = settings.mode === 'endless' ? (1 + (state.waveNum - 1) * 0.16) : (1 + state.stageIdx * 0.12);
+    const onlineHpMult = isOnlineCoop() ? 1.5 : 1.0;
+    const maxHp = Math.round(def.hp * diffHp * scaleMult * onlineHpMult);
+    const isBoss = def.ability === 'boss';
+    const nx = customNx !== undefined ? customNx : (isBoss ? 0 : (Math.random() * 1.48 - 0.74));
+    const z = customZ !== undefined ? customZ : (isBoss ? 0.10 : 0.03);
+
+    const tier = def.tier || (isBoss ? 'boss' : 'common');
+    const isCounterUnit = !isBoss && (tier === 'elite' || tier === 'epic');
+    const e = {
+      uid: nextUid++, key, spriteKey: def.spriteKey || key, dmgSprite: def.dmgSprite || null, breakText: def.breakText || '裝甲部位破壞！',
+      partBroken: false, name: def.name, tier,
+      hp: maxHp, maxHp, displayHp: maxHp, phase2Triggered: false, spd: def.spd * diffSpd, dmg: def.dmg, score: def.score,
+      size: def.size, sway: def.sway, ability: def.ability, isBoss,
+      nx, baseNx: nx, z, phaseT: Math.random() * 6.28,
+      hitFlash: 0, stunTimer: 0, burnTimer: 0, freezeTimer: 0,
+      raged: false, abilityCd: isBoss ? 2.8 : (2.2 + Math.random() * 1.8),
+      throwCd: isBoss ? 5.2 : (isCounterUnit ? (1.3 + Math.random() * 1.0) : 99),
+      chargeCd: isCounterUnit ? (1.1 + Math.random() * 0.9) : 99,
+      chargeRing: null, // Active Elite/Epic interruptible counter-attack ring {hp, maxHp, timer, maxTime}
+      counterType: (!isBoss && (tier === 'elite' || tier === 'epic')) ? (
+        (key === 'e_scp173' || key === 'e_scp106' || key === 'e_scp2521' || key === 'e_scp1471') ? 'teleport' :
+        (key === 'e_scp079' || key === 'e_scp049' || key === 'e_scp939_alpha' || key === 'e_scp035') ? 'ranged' : 'charge'
+      ) : null,
+      counterLabel: def.counterLabel || (key === 'e_scp079' ? '電磁能量球' : key === 'e_scp049' ? '瘟疫毒彈' : key === 'e_scp035' ? '腐蝕黑球' : (tier === 'epic' ? '異常衝擊波' : '反擊彈')),
+      counterColor: def.counterColor || (key === 'e_scp079' ? '#38bdf8' : key === 'e_scp049' ? '#4ade80' : (tier === 'epic' ? '#e879f9' : '#fbbf24')),
+      throwLabel: def.throwLabel || '防爆鐵門', throwColor: def.throwColor || '#fbbf24',
+      bullseyeLabel: def.bullseyeLabel || '弱點靶心',
+      bossAnim: 'advance',
+      animTimer: 0,
+      lungeOffset: 0,
+      bullseyes: [],
+      ringHp: def.ringHp || 120,
+      ringTime: def.ringTime || 3.4
+    };
+    state.enemies.push(e);
+    if (tier === 'epic') {
+      showRadio('🟣 史詩異常【' + e.name + '】現身！擊殺掉落大量副武彈藥與能量！', 2.8);
+      AudioEngine.sfxBossRoar();
+    }
+    if (isBoss) {
+      state.bossEntity = e;
+      state.bossSpawned = true;
+      rail.walking = false;
+      rail.turnDir = 0;
+      rail.navLabel = '⚠ 巨型魔王對決';
+      AudioEngine.startBgm('boss');
+      AudioEngine.sfxBossRoar();
+      state.bossStrobeTimer = 2.8;
+      addShockwave(W * 0.5, H * 0.42, Math.min(W, H) * 0.52, '#f43f5e', 0.65, 10);
+      addShockwave(W * 0.5, H * 0.42, Math.min(W, H) * 0.34, '#fde047', 0.50, 6);
+      showRadio('巨型魔王登場！瞄準紅金「' + e.bullseyeLabel + '」靶心打斷牠的攻擊！', 3.6);
+      triggerShake(12, 0.45);
+      updateHudDom(true);
+    }
+    return e;
+  }
+
+  function spawnBossForCurrentStage() {
+    if (state.bossEntity && state.bossEntity.hp > 0) return;
+    let bossKey = 'e_scp682';
+    if (settings.mode === 'campaign') {
+      bossKey = STAGES[state.stageIdx].boss || (state.stageIdx <= 1 ? 'e_scp682' : state.stageIdx <= 3 ? 'e_scp610_boss' : state.stageIdx <= 5 ? 'e_scp3000' : 'e_scp001');
+    } else {
+      const cycle = ['e_scp682', 'e_scp610_boss', 'e_scp3000', 'e_scp001'];
+      bossKey = cycle[Math.floor((state.waveNum - 1) / 3) % 4];
+    }
+    spawnEnemy(bossKey, 0, 0.10);
+  }
+
+  function spawnBossBullseyes(boss) {
+    const count = boss.key === 'e_scp001' ? 2 : 1;
+    boss.bullseyes = [];
+    for (let i = 0; i < count; i++) {
+      const offX = count === 2 ? (i === 0 ? -0.19 : 0.19) : ((Math.random() - 0.5) * 0.26);
+      const offY = -0.14 + (Math.random() - 0.5) * 0.18;
+      boss.bullseyes.push({
+        offX, offY,
+        hp: boss.ringHp,
+        maxHp: boss.ringHp,
+        timer: boss.ringTime,
+        maxTime: boss.ringTime
+      });
+    }
+    boss.bossAnim = 'windup';
+    boss.animTimer = boss.ringTime;
+    AudioEngine.sfxBossRoar();
+    showRadio('⚠ ' + boss.name + ' 正在蓄力！快點爆「' + boss.bullseyeLabel + '」靶心！', 2.6);
+  }
+
+  function spawnBossProjectile(boss) {
+    const b = boss || state.bossEntity;
+    const label = b ? b.throwLabel : '防爆鐵門';
+    const color = b ? b.throwColor : '#f59e0b';
+    state.projectiles.push({
+      uid: nextUid++, label, color,
+      nx: b ? b.nx : (Math.random() - 0.5) * 0.7,
+      targetNx: (Math.random() - 0.5) * 0.85,
+      z: b ? Math.max(0.28, b.z) : 0.42,
+      spd: 0.145, hp: 54, maxHp: 54, dmg: 16, rot: 0, hitFlash: 0
+    });
+    AudioEngine.sfxBossRoar();
+    showRadio('快攔截魔王擲出的「' + label + '」！', 2.2);
+  }
+
+  function spawnEliteProjectile(e) {
+    state.projectiles.push({
+      uid: nextUid++, label: e.counterLabel || '反擊彈', color: e.counterColor || '#fbbf24',
+      nx: e.nx, targetNx: (Math.random() - 0.5) * 0.72,
+      z: Math.max(0.26, e.z), spd: 0.165, hp: 32, maxHp: 32,
+      dmg: e.tier === 'epic' ? 14 : 10, rot: 0, hitFlash: 0, rewardAmmo: true
+    });
+    AudioEngine.sfxBlink();
+  }
+
+  function triggerBossPartBreak(boss) {
+    if (!boss || !boss.isBoss || boss.partBroken) return;
+    boss.partBroken = true;
+    if (boss.dmgSprite && IMG[boss.dmgSprite]) {
+      boss.spriteKey = boss.dmgSprite;
+    }
+    const box = getEnemyBox(boss);
+    AudioEngine.sfxBreak();
+    AudioEngine.sfxShieldBreak();
+    addShockwave(W * 0.5, H * 0.42, 240, '#fde047', 0.50, 9);
+    triggerEdgePulse('#fde047', 0.45);
+    triggerShake(16, 0.42);
+    state.flashTimer = 0.30;
+    addParticles(box.cx, box.y + box.h * 0.42, '#fb923c', 28);
+    addParticles(box.cx, box.y + box.h * 0.42, '#f43f5e', 20);
+    showMedal('💥 部位破壞！' + boss.breakText);
+    showRadio('漂亮！已擊碎 ' + boss.name + ' 裝甲部位，後續傷害大幅提升並掉落副武彈藥！', 3.4);
+    const drop = (pl) => {
+      for (let s = 1; s < pl.loadout.length; s++) {
+        const sw = pl.loadout[s];
+        pl.ammo[sw] += WEAPONS[sw].ammoDrop;
+      }
+    };
+    drop(state.p1);
+    if (settings.players === 2) drop(state.p2);
+  }
+
+  function showMedal(text) {
+    dom.medalBanner.textContent = text;
+    dom.medalBanner.style.display = 'block';
+    state.medalTimer = 2.4;
+  }
+
+  function showTipOnce(id, text) {
+    if (state.seenTips[id]) return;
+    state.seenTips[id] = true;
+    showRadio('💡 戰術提示：' + text, 3.0);
+  }
+
+  // Fix #1: Shootable Environmental Explosive Barrel (Scarlet Dawn style!)
+  function spawnBarrel() {
+    state.barrels.push({
+      uid: nextUid++,
+      nx: (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.42),
+      z: 0.44 + Math.random() * 0.24,
+      hp: 30, life: 13.0, hitFlash: 0
+    });
+    showTipOnce('barrel', '發現「☢ 高爆燃料桶」！點爆可大範圍炸飛周圍怪獸！');
+  }
+
+  // Fix #3: Time-Crisis Style Tactical Dodge / Guard (1.35s guard, 7s cooldown)
+  function triggerDodge(p) {
+    if (state.phase !== 'playing' || p.dodgeCd > 0 || p.dodgeTimer > 0) return;
+    p.dodgeTimer = 1.35;
+    p.dodgeCd = state.perks.dodgeShock ? 5.0 : 7.0;
+    if (state.perks.dodgeShock) {
+      for (let i = 0; i < state.enemies.length; i++) {
+        const en = state.enemies[i];
+        if (!en.isBoss && en.z > 0.55) { en.z = Math.max(0.2, en.z - 0.28); en.stunTimer = Math.max(en.stunTimer, 0.8); }
+      }
+    }
+    AudioEngine.sfxReload();
+    addFloat(p.id === 1 ? W * 0.26 : W * 0.74, H * 0.64, '🛡 緊急掩護啟動！', '#34d399', 1.15);
+    updateHudDom(true);
+  }
+
+  // Fix #2: Classic House of the Dead Branching Path Choice!
+  function triggerBranchChoice() {
+    state.branchChoice = {
+      timer: 4.8,
+      leftHp: 45, rightHp: 45,
+      leftLabel: '← 左路：軍火補給線', leftSub: '回血 +20 & 全副武補彈',
+      rightLabel: '右路 →：菁英賞金線', rightSub: '+1500 分 & 大招 +45%'
+    };
+    showTipOnce('branch', '分歧路線出現！射擊左／右門牌決定前進路線！');
+  }
+
+  function resolveBranchChoice(side) {
+    state.branchChoice = null;
+    if (side === 'left') {
+      state.hp = Math.min(state.maxHp, state.hp + 20);
+      state.p1.ammo.sg += 3; state.p1.ammo.rail += 1; state.p1.ammo.rpg += 1;
+      if (settings.players === 2) { state.p2.ammo.sg += 3; state.p2.ammo.rail += 1; }
+      state.routeLog.push('左路補給線');
+      addFloat(W * 0.35, H * 0.42, '← 進入軍火補給線！+20 HP & 副武補給', '#34d399', 1.3);
+      startRailWalk(-1, '左轉進入軍火補給廊道', 2.1);
+    } else {
+      state.score += 1500; state.p1.score += 1500;
+      state.p1.skillCharge = Math.min(100, state.p1.skillCharge + 45);
+      if (settings.players === 2) state.p2.skillCharge = Math.min(100, state.p2.skillCharge + 45);
+      state.routeLog.push('右路賞金線');
+      addFloat(W * 0.65, H * 0.42, '→ 進入菁英賞金線！+1500 分 & 大招充能', '#fde047', 1.3);
+      startRailWalk(1, '右轉進入高風險賞金通道', 2.1);
+    }
+    AudioEngine.sfxRescue();
+    updateHudDom(true);
+  }
+
+  function spawnSupplyCrate() {
+    const types = [
+      { kind: 'ammo',    label: '3D 軍火箱',  color: '#fbbf24', icon: '彈', spriteKey: 'item_ammo_crate' },
+      { kind: 'hp',      label: '3D 醫療箱',  color: '#34d399', icon: '+',  spriteKey: 'item_medkit' },
+      { kind: 'skill',   label: '能量電池',   color: '#f472b6', icon: '⚡', spriteKey: 'item_energy_cell' },
+      { kind: 'grenade', label: '高爆破片雷', color: '#fb923c', icon: '💣', spriteKey: 'item_grenade_he' },
+      { kind: 'flash',   label: '戰術閃光彈', color: '#38bdf8', icon: '✦',  spriteKey: 'item_flashbang' }
+    ];
+    let pick;
+    const r = Math.random();
+    if (state.hp < state.maxHp * 0.6 && r < 0.38) pick = types[1];
+    else if (r < 0.36) pick = types[0];
+    else if (r < 0.58) pick = types[2];
+    else if (r < 0.80) pick = types[3];
+    else pick = types[4];
+    const side = Math.random() < 0.5 ? -1 : 1;
+    state.crates.push({
+      uid: nextUid++, kind: pick.kind, label: pick.label, color: pick.color,
+      icon: pick.icon, spriteKey: pick.spriteKey,
+      nx: side * (0.45 + Math.random() * 0.34), z: 0.44 + Math.random() * 0.32, life: 7.2
+    });
+  }
+
+  function spawnRescueEvent() {
+    const is999 = Math.random() < 0.42;
+    const fromLeft = Math.random() < 0.5;
+    state.allies.push({ uid: nextUid++, key: is999 ? 'u_scp999' : 'u_researcher', name: is999 ? 'SCP-999' : '研究員', heal: is999 ? 25 : 15, nx: fromLeft ? -1.06 : 1.06, dir: fromLeft ? 1 : -1, z: 0.52 + Math.random() * 0.2, spd: 0.3 });
+    showRadio(is999 ? 'SCP-999 跑過去了！千萬別誤射！' : '研究員正在撤離！掩護他，勿誤射！', 2.3);
+  }
+
+  // ---------- 3-Slot Loadout Weapons (1 Class Primary + 2 Chosen Secondaries) & Dual Reload ----------
+  function selectWeapon(p, wId, silent) {
+    if (!WEAPONS[wId]) return;
+    if (!WEAPONS[wId].isPrimary && p.ammo[wId] <= 0) {
+      if (!silent) addFloat(W * 0.5, H * 0.72, WEAPONS[wId].name + '彈盡！擊殺菁英／史詩補充', '#fbbf24', 0.95);
+      return;
+    }
+    if (!WEAPONS[wId].isPrimary) p.lastSecondary = wId;
+    const changed = p.weapon !== wId;
+    p.weapon = wId;
+    if (changed && !silent) {
+      const w = WEAPONS[wId];
+      const rem = w.isPrimary ? (p.mgMag + '/' + p.maxMag) : (p.ammo[wId] + '發');
+      addFloat(p.aimX || W * 0.5, Math.max(90, (p.aimY || H * 0.5) - 34), '⇄ ' + w.name + ' (' + rem + ')', w.color, 0.95);
+    }
+    updateHudDom(true);
+  }
+
+  function selectSlot(p, slotIdx) {
+    const wId = p.loadout[slotIdx];
+    if (wId) selectWeapon(p, wId, false);
+  }
+
+  function cycleWeapon(p, dir) {
+    const list = p.loadout;
+    const step = dir < 0 ? -1 : 1;
+    const cur = Math.max(0, list.indexOf(p.weapon));
+    for (let i = 1; i <= list.length; i++) {
+      const next = list[(cur + step * i + list.length) % list.length];
+      if (WEAPONS[next].isPrimary || p.ammo[next] > 0) { selectWeapon(p, next, false); return; }
+    }
+  }
+  function cycleWeapon2P(p) { cycleWeapon(p, 1); }
+
+  function quickToggleWeapon(p) {
+    if (p.weapon !== p.primaryId) {
+      selectWeapon(p, p.primaryId, false);
+      return;
+    }
+    if (p.lastSecondary && p.loadout.includes(p.lastSecondary) && p.ammo[p.lastSecondary] > 0) {
+      selectWeapon(p, p.lastSecondary, false);
+      return;
+    }
+    for (let i = 1; i < p.loadout.length; i++) {
+      const cand = p.loadout[i];
+      if (p.ammo[cand] > 0) { selectWeapon(p, cand, false); return; }
+    }
+    addFloat(p.aimX || W * 0.5, Math.max(90, (p.aimY || H * 0.5) - 34), '副武器皆無彈藥！擊殺菁英補充', '#fbbf24', 0.95);
+  }
+
+  function startReload(p, isAuto) {
+    if (state.phase !== 'playing' || p.reloading > 0) return;
+    if (!isAuto && p.weapon !== p.primaryId && p.mgMag < p.maxMag) p.weapon = p.primaryId;
+    if (p.mgMag >= p.maxMag) return;
+    const speedBonus = isAuto ? 1.0 : 0.78;
+    p.reloadMode = isAuto ? 'auto' : 'manual';
+    const metaRel = Math.max(0.6, 1 - (metaData.lv.reload || 0) * 0.07);
+    p.reloading = WEAPONS[p.primaryId].reload * p.op.reloadMult * speedBonus * metaRel * state.perks.reloadMult;
+    AudioEngine.sfxReload();
+    addFloat(
+      p.id === 1 ? W * 0.26 : W * 0.74,
+      H * 0.72,
+      isAuto ? ('⚡ 自動裝填 ' + p.maxMag + ' 發...') : ('🔄 手動快裝 ' + p.maxMag + ' 發！'),
+      isAuto ? '#fde047' : '#7dd3fc',
+      0.95
+    );
+    updateHudDom(true);
+  }
+
+  function manualReload(p) { startReload(p, false); }
+
+  function activateOperatorSkill(p) {
+    if (state.phase !== 'playing' || p.skillCharge < 100) return;
+    p.skillCharge = 0;
+    AudioEngine.sfxSkill();
+    triggerShake(9, 0.3);
+    state.skillBannerSprite = p.op.skillSprite;
+    state.skillBannerTimer = 1.3;
+
+    if (p.op.id === 'mtf') {
+      p.odTimer = 8.0; p.mgMag = p.maxMag; p.reloading = 0;
+      addFloat(W * 0.5, H * 0.32, '🔥 九尾狐【超載光束】8秒無限 2 倍連射！', '#38bdf8', 1.35);
+      showRadio('九尾狐隊長：高能超載啟動！', 2.4);
+    } else if (p.op.id === 'heavy') {
+      p.shieldTimer = 5.0; state.flashTimer = 0.36; state.projectiles = [];
+      for (let i = 0; i < state.enemies.length; i++) {
+        const e = state.enemies[i];
+        e.hp -= e.isBoss ? 340 : 190;
+        e.hitFlash = 0.25; e.stunTimer = Math.max(e.stunTimer, 1.5);
+      }
+      cleanupDeadEnemies(p);
+      addFloat(W * 0.5, H * 0.32, '🛡 重裝火神【O5 機甲掃蕩】無敵護盾＋全場轟炸！', '#fb923c', 1.35);
+      showRadio('重裝火神：O5 機甲火力支援到位！', 2.4);
+    } else {
+      p.critTimer = 6.0; state.flashTimer = 0.34;
+      for (let i = 0; i < state.enemies.length; i++) {
+        const e = state.enemies[i];
+        e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 2.8 : 4.5);
+        e.freezeTimer = Math.max(e.freezeTimer, 4.5);
+        e.hitFlash = 0.25;
+      }
+      addFloat(W * 0.5, H * 0.32, '⚡ 幽靈狙擊【SRA 時停錨】全場定身＋必爆擊！', '#c084fc', 1.35);
+      showRadio('幽靈狙擊手：全場定身，鎖定弱點靶心！', 2.4);
+    }
+    updateHudDom(true);
+  }
+
+  function damagePlayer(amount, sourceName, isSlash) {
+    if (settings.godMode || state.phase !== 'playing') return;
+    if (state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0) {
+      addFloat(W * 0.5, H * 0.52, '🛡 護盾格擋 ' + (sourceName || '') + '！', '#38bdf8', 1.15);
+      return;
+    }
+    if (state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0) {
+      state.perfectDodges++;
+      state.score += 250; state.p1.score += 250;
+      state.p1.skillCharge = Math.min(100, state.p1.skillCharge + 15);
+      AudioEngine.sfxRescue();
+      addFloat(W * 0.5, H * 0.48, '🛡 完美掩護閃避！+250', '#34d399', 1.25);
+      showMedal('🛡 完美掩護閃避 +250！');
+      return;
+    }
+    state.hp = Math.max(0, state.hp - amount);
+    state.combo = 0; state.comboTimer = 0;
+    state.hurtFlash = 0.42;
+    if (isSlash) state.slashFxTimer = 0.45;
+    AudioEngine.sfxHurt();
+    triggerShake(isSlash ? 16 : 11, isSlash ? 0.38 : 0.28);
+    addFloat(W * 0.5, H * 0.5, (sourceName ? sourceName + ' 重擊! ' : '') + '-' + amount + ' HP', '#fb7185', 1.25);
+    if (state.hp <= 0) endGame(false);
+    updateHudDom(true);
+  }
+
+  function getEnemyBox(e) {
+    const zEff = e.isBoss ? Math.min(1.05, e.z + e.lungeOffset) : e.z;
+    const pos = project(e.nx, zEff, 0);
+    const windupBoost = (e.isBoss && e.bossAnim === 'windup') ? (1 + 0.08 * Math.sin(state.elapsed * 16)) : 1.0;
+    const baseH = Math.min(W, H) * 0.30 * e.size * pos.scale * windupBoost;
+    const baseW = baseH * 0.78;
+    return { cx: pos.x, bottomY: pos.y, x: pos.x - baseW * 0.5, y: pos.y - baseH, w: baseW, h: baseH, scale: pos.scale };
+  }
+
+  // Foreground Operator Position (Fix #5: Lower stance + automatic turn lean)
+  function getOperatorPos(p) {
+    const aimShift = ((p.aimX / W) - 0.5) * 34;
+    const turnShift = rail.vanishOffset * W * 0.22;
+    const isPortrait = H > W;
+    const baseX = settings.players === 2 ? (p.id === 1 ? W * 0.22 : W * 0.78) : (isPortrait ? W * 0.30 : W * 0.21);
+    const deckClearance = isPortrait ? Math.max(118, H * 0.145) : Math.max(92, H * 0.13);
+    const runBob = rail.walking ? Math.abs(Math.sin(rail.stepClock * 8.5)) * 11 : Math.sin(state.elapsed * 2.2) * 3;
+    return { x: baseX + aimShift * 0.45 + turnShift, y: H - deckClearance - runBob + p.recoil * 8 };
+  }
+
+  // ---------- Firing Logic ----------
+  function fireShot(x, y, player) {
+    if (state.phase !== 'playing') return;
+    AudioEngine.init();
+    player.aimX = x; player.aimY = y;
+    if (player.reloading > 0) return;
+
+    const isOd = player.odTimer > 0;
+    const wId = player.weapon;
+    const w = WEAPONS[wId];
+
+    if (w.isPrimary) {
+      if (!isOd && player.mgMag <= 0) {
+        startReload(player, true);
+        return;
+      }
+      if (!isOd) {
+        player.mgMag--;
+        if (player.mgMag <= 0) startReload(player, true);
+      }
+    } else {
+      if (player.ammo[wId] <= 0) {
+        player.weapon = player.primaryId;
+        updateHudDom(true);
+        return;
+      }
+      if (!isOd) {
+        player.ammo[wId]--;
+        if (player.ammo[wId] <= 0) {
+          player.weapon = player.primaryId;
+          addFloat(x, Math.max(84, y - 30), w.name + '彈盡 → 自動切回主武器', '#38bdf8', 1.0);
+        }
+      }
+    }
+
+    state.shotsFired++;
+    player.fireCd = isOd ? 0.08 : w.fireRate;
+    player.recoil = 1.0;
+    player.gunVib = (wId === 'rpg' || wId === 'sg' || wId === 'magnum') ? 1.38 : ((wId === 'rail' || wId === 'p_autosg' || isOd) ? 1.12 : 0.88);
+    player.gunVibSeed = Math.random() * 100;
+    AudioEngine.sfxShoot(wId, isOd);
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) {
+      ThreeEngine.triggerMuzzleFlash(isOd ? '#f472b6' : w.color, x, y);
+    }
+    const rayHit = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ? ThreeEngine.raycastAt(x, y) : null;
+
+    let muzzleX, muzzleY;
+    if (settings.viewMode === 'fp') {
+      const aimOffsetX = ((player.aimX / W) - 0.5) * 56;
+      muzzleX = (settings.players === 2 ? (player.id === 1 ? W * 0.38 : W * 0.72) : W * 0.56) + aimOffsetX;
+      muzzleY = H - (H > W ? 185 : 152);
+    } else {
+      const opPos = getOperatorPos(player);
+      muzzleX = opPos.x + (player.id === 1 ? 24 : -24);
+      muzzleY = opPos.y - 62;
+    }
+    const bColor = isOd ? '#f472b6' : w.color;
+
+    if (state.beams.length >= 20) state.beams.shift();
+    state.beams.push({
+      x1: muzzleX, y1: muzzleY, x2: x, y2: y, color: bColor,
+      width: isOd ? 18 : (w.fpStyle === 'rpg' ? 20 : w.fpStyle === 'flame' ? 26 : w.fpStyle === 'rail' ? 16 : w.fpStyle === 'sg' ? 13 : 8),
+      ringR: w.radius, life: wId === 'rpg' ? 0.26 : 0.13, maxLife: wId === 'rpg' ? 0.26 : 0.13, wpn: wId
+    });
+    if (w.fpStyle === 'mg' || w.fpStyle === 'sg' || w.fpStyle === 'rifle' || w.fpStyle === 'magnum') {
+      spawnShellCasing(muzzleX + 18, muzzleY + 20, w.fpStyle === 'sg' ? '#ef4444' : '#facc15');
+    }
+    if (wId === 'rpg' || wId === 'cryo' || wId === 'rail' || isOd) {
+      addShockwave(x, y, w.radius * (wId === 'rpg' ? 1.35 : 1.05), bColor, wId === 'rpg' ? 0.42 : 0.26, wId === 'rpg' ? 9 : 5);
+      if (wId === 'rpg') {
+        addShockwave(x, y, w.radius * 0.78, '#fde047', 0.30, 6);
+        spawnVfxSprite('vfx_fire_explosion', x, y, 210, 0.38, 0.9);
+      }
+    }
+    if (isOnlineHost() && net.pendingBeams.length < 12) { const _lb = state.beams[state.beams.length - 1]; net.pendingBeams.push([+(_lb.x1 / Math.max(1, W)).toFixed(3), +(_lb.y1 / Math.max(1, H)).toFixed(3), +(_lb.x2 / Math.max(1, W)).toFixed(3), +(_lb.y2 / Math.max(1, H)).toFixed(3), _lb.color, _lb.width, _lb.ringR, _lb.wpn]); }
+    // v8.6 Gun-only vibration on firing (ZERO full-screen camera shake when shooting!)
+
+    const dmgMult = (isOd ? 2.0 : 1.0) * state.perks.dmgMult;
+    const isAoE = !!w.aoe;
+    let hitAny = false;
+
+    // 1. Boss Projectiles
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const pr = state.projectiles[i];
+      const pos = project(pr.nx, pr.z, -48);
+      if (Math.hypot(x - pos.x, y - pos.y) <= 44 * pos.scale + w.radius * 0.5) {
+        pr.hp -= Math.round(w.dmg * dmgMult * 1.35);
+        pr.hitFlash = 0.12; player.hitPulse = 1.0; hitAny = true;
+        addParticles(x, y, pr.color, 7);
+        if (pr.hp <= 0) {
+          state.intercepts++; state.score += 500; player.score += 500;
+          player.skillCharge = Math.min(100, player.skillCharge + 18);
+          AudioEngine.sfxBreak();
+          addParticles(pos.x, pos.y, '#fde047', 14);
+          if (pr.rewardAmmo) {
+            const sw = player.loadout[1] || 'sg';
+            player.ammo[sw] += 1;
+            addFloat(pos.x, pos.y - 16, '★ 攔截反擊 +500 & 副武+1!', '#fde047', 1.25);
+          } else {
+            addFloat(pos.x, pos.y - 16, '★ 攔截破壞 +500!', '#fde047', 1.25);
+          }
+          state.projectiles.splice(i, 1);
+        }
+        if (!isAoE) { state.shotsHit++; updateHudDom(false); return; }
+      }
+    }
+
+    // 2. Supply Crates
+    for (let i = state.crates.length - 1; i >= 0; i--) {
+      const c = state.crates[i];
+      const pos = project(c.nx, c.z, -24);
+      if (Math.hypot(x - pos.x, y - pos.y) <= 38 * pos.scale + w.radius * 0.35) {
+        if (c.kind === 'ammo') {
+          const give = (pl) => { pl.ammo.sg += 5; pl.ammo.rail += 2; pl.ammo.flame += 8; pl.ammo.cryo += 3; pl.ammo.rpg += 2; pl.ammo.magnum += 6; };
+          give(state.p1); if (settings.players === 2) give(state.p2);
+          addFloat(pos.x, pos.y - 12, '3D 軍火箱！6種副武全部補充！', '#fbbf24', 1.2);
+        } else if (c.kind === 'hp') {
+          state.hp = Math.min(state.maxHp, state.hp + 28);
+          addFloat(pos.x, pos.y - 12, '醫療箱 +28 HP!', '#34d399', 1.15);
+        } else if (c.kind === 'grenade') {
+          state.flashTimer = 0.22; triggerShake(12, 0.28); AudioEngine.sfxBreak();
+          spawnVfxSprite('vfx_fire_explosion', pos.x, pos.y, 260, 0.44, 0.8);
+          addFloat(pos.x, pos.y - 16, '💣 高爆手雷全場轟炸！', '#fb923c', 1.35);
+          for (let j = 0; j < state.enemies.length; j++) {
+            const en = state.enemies[j];
+            en.hp -= en.isBoss ? 190 : 145;
+            en.burnTimer = Math.max(en.burnTimer, 3.5);
+            en.hitFlash = 0.2;
+            if (!en.isBoss) en.z = Math.max(0.06, en.z - 0.14);
+          }
+          cleanupDeadEnemies(player);
+        } else if (c.kind === 'flash') {
+          state.flashTimer = 0.34; AudioEngine.sfxSkill();
+          spawnVfxSprite('vfx_rail_beam', pos.x, pos.y, 240, 0.36, 2.2);
+          addFloat(pos.x, pos.y - 16, '✦ 戰術閃光！全場致盲＋斷招！', '#38bdf8', 1.32);
+          for (let j = 0; j < state.enemies.length; j++) {
+            const en = state.enemies[j];
+            if (!en.isBoss) { en.stunTimer = Math.max(en.stunTimer, 3.0); en.chargeRing = null; }
+            else { en.stunTimer = Math.max(en.stunTimer, 1.0); }
+          }
+        } else {
+          player.skillCharge = Math.min(100, player.skillCharge + 48);
+          addFloat(pos.x, pos.y - 12, '能量電池 +48%！', '#f472b6', 1.15);
+        }
+        AudioEngine.sfxRescue(); addParticles(pos.x, pos.y, c.color, 12);
+        state.crates.splice(i, 1); state.shotsHit++; updateHudDom(true); return;
+      }
+    }
+
+    // 2b. Branching Path Gate Choice Targets (Fix #2)
+    if (state.branchChoice) {
+      const bc = state.branchChoice;
+      const lx = W * 0.28, rx = W * 0.72, gy = H * 0.44;
+      if ((rayHit && rayHit.data && rayHit.data.type === 'branch' && rayHit.data.side === 'left') || Math.hypot(x - lx, y - gy) <= 84) {
+        bc.leftHp -= Math.round(w.dmg * dmgMult);
+        addParticles(x, y, '#34d399', 8); player.hitPulse = 1.0; player.hitMarkerTimer = 0.14; player.hitMarkerCol = '#34d399';
+        if (bc.leftHp <= 0) resolveBranchChoice('left');
+        state.shotsHit++; return;
+      }
+      if ((rayHit && rayHit.data && rayHit.data.type === 'branch' && rayHit.data.side === 'right') || Math.hypot(x - rx, y - gy) <= 84) {
+        bc.rightHp -= Math.round(w.dmg * dmgMult);
+        addParticles(x, y, '#fde047', 8); player.hitPulse = 1.0; player.hitMarkerTimer = 0.14; player.hitMarkerCol = '#fde047';
+        if (bc.rightHp <= 0) resolveBranchChoice('right');
+        state.shotsHit++; return;
+      }
+    }
+
+    // 2c. Environmental Explosive Barrels (Fix #1)
+    for (let i = state.barrels.length - 1; i >= 0; i--) {
+      const br = state.barrels[i];
+      const pos = project(br.nx, br.z, 0);
+      const bh = Math.min(W, H) * 0.17 * pos.scale, bw = bh * 0.78;
+      const rayBarrel = rayHit && rayHit.data && rayHit.data.type === 'barrel' && rayHit.data.uid === br.uid;
+      if (rayBarrel || (x >= pos.x - bw * 0.65 && x <= pos.x + bw * 0.65 && y >= pos.y - bh * 1.1 && y <= pos.y + 10)) {
+        br.hp -= Math.round(w.dmg * dmgMult);
+        br.hitFlash = 0.12; player.hitPulse = 1.0; player.hitMarkerTimer = 0.16; player.hitMarkerCol = '#f97316';
+        addParticles(pos.x, pos.y - bh * 0.5, '#f97316', 10);
+        if (br.hp <= 0) {
+          state.barrels.splice(i, 1);
+          state.flashTimer = 0.28; state.hitstopTimer = 0.04;
+          triggerShake(14, 0.34); AudioEngine.sfxBreak();
+          addParticles(pos.x, pos.y - bh * 0.5, '#fb923c', 26);
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ThreeEngine.spawnBurst3D(br.nx, br.z, 1.1, '#fb923c', 28, 7.5);
+          spawnVfxSprite('vfx_fire_explosion', pos.x, pos.y - bh * 0.45, 250 * pos.scale, 0.45, 0.6);
+          const flameBoost = (w.burn || w.blast) ? (1.55 + state.perks.synergyBonus * 0.5) : 1.0;
+          if (flameBoost > 1.0) state.synergyTriggers++;
+          addFloat(pos.x, pos.y - bh, flameBoost > 1.0 ? '🔥💥 烈焰連鎖爆燃！' : '💥 高爆燃料桶引爆！', '#fb923c', 1.45);
+          let blastKills = 0;
+          for (let j = 0; j < state.enemies.length; j++) {
+            const en = state.enemies[j];
+            const wasAlive = en.hp > 0;
+            en.hp -= Math.round((en.isBoss ? 220 : 155) * flameBoost);
+            en.burnTimer = Math.max(en.burnTimer, flameBoost > 1.0 ? 5.0 : 3.0);
+            en.hitFlash = 0.22;
+            if (!en.isBoss) en.z = Math.max(0.06, en.z - 0.16);
+            if (wasAlive && en.hp <= 0) blastKills++;
+          }
+          if (blastKills >= 2) {
+            state.barrelKills += blastKills;
+            state.score += 400; player.score += 400;
+            showMedal('💥 連鎖爆破 ' + blastKills + ' 隻 +400！');
+          }
+          cleanupDeadEnemies(player);
+        }
+        state.shotsHit++; updateHudDom(true); return;
+      }
+    }
+
+    // 3. Friendly Fire
+    for (let i = state.allies.length - 1; i >= 0; i--) {
+      const a = state.allies[i];
+      const pos = project(a.nx, a.z, 0);
+      const ah = Math.min(W, H) * 0.24 * pos.scale, aw = ah * 0.72;
+      if (x >= pos.x - aw * 0.42 && x <= pos.x + aw * 0.42 && y >= pos.y - ah * 0.9 && y <= pos.y) {
+        AudioEngine.sfxFriendlyFire(); addParticles(x, y, '#f43f5e', 10);
+        state.score = Math.max(0, state.score - 300); player.score = Math.max(0, player.score - 300);
+        damagePlayer(10, '誤射' + a.name, false);
+        state.allies.splice(i, 1); updateHudDom(true); return;
+      }
+    }
+
+    // 4. Enemies & Giant Boss Weakpoint Bullseyes!
+    const sorted = state.enemies.slice().sort((a, b) => b.z - a.z);
+    for (let i = 0; i < sorted.length; i++) {
+      const e = sorted[i];
+      if (e.hp <= 0) continue;
+      const box = getEnemyBox(e);
+
+      // 4a. Giant Boss Multi-Bullseye Weakpoint Check!
+      if (e.isBoss && e.bullseyes.length > 0) {
+        let hitBullseye = false;
+        for (let bIdx = e.bullseyes.length - 1; bIdx >= 0; bIdx--) {
+          const be = e.bullseyes[bIdx];
+          const rx = box.cx + be.offX * box.w;
+          const ry = box.y + box.h * (0.44 + be.offY);
+          const rr = Math.max(36, box.w * 0.16) + w.radius * 0.45;
+          const rayBull = rayHit && rayHit.data && rayHit.data.type === 'bullseye' && rayHit.data.uid === e.uid && rayHit.data.bullIdx === bIdx;
+          if (rayBull || Math.hypot(x - rx, y - ry) <= rr) {
+            const sniperBoost = player.op.id === 'sniper' ? 1.3 : 1.0;
+            const magBoost = w.magnumCrit || 1.0;
+            const critDmg = Math.round(w.dmg * dmgMult * (2.5 + state.perks.hsBonus) * sniperBoost * magBoost);
+            spawnVfxSprite('vfx_crit_slash', x, y, 125, 0.26, 2.0);
+            be.hp -= critDmg;
+            e.hp -= critDmg;
+            e.hitFlash = 0.14;
+            player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fde047';
+            state.hitstopTimer = Math.max(state.hitstopTimer, 0.025);
+            player.skillCharge = Math.min(100, player.skillCharge + 6);
+            AudioEngine.sfxBullseye();
+            addParticles(x, y, '#fde047', 10);
+            addFloat(x, y - 16, '◎ 靶心暴擊 -' + critDmg + '!', '#fde047', 1.25);
+            hitBullseye = true;
+            hitAny = true;
+
+            if (be.hp <= 0) {
+              e.bullseyes.splice(bIdx, 1);
+              state.bullseyeBreaks++;
+              AudioEngine.sfxBreak();
+              addParticles(rx, ry, '#f43f5e', 16);
+              if (e.bullseyes.length === 0) {
+                // All bullseyes shattered -> Dramatic Boss BREAK Stagger!
+                e.bossAnim = 'stagger';
+                e.animTimer = 3.2;
+                e.stunTimer = 3.2;
+                e.lungeOffset = -0.06;
+                e.hp -= 280;
+                state.score += 1000; player.score += 1000;
+                player.skillCharge = Math.min(100, player.skillCharge + 25);
+                triggerShake(12, 0.32);
+                addFloat(box.cx, box.y + box.h * 0.25, '★ BREAK! 靶心破防 -280!', '#fde047', 1.5);
+                if (!e.partBroken) triggerBossPartBreak(e);
+                else showRadio('漂亮！打爆魔王弱點靶心，牠陷入硬直了，全軍猛攻！', 2.6);
+              }
+            }
+            if (!isAoE && !w.pierce && !isOd) break;
+          }
+        }
+        if (hitBullseye && !isAoE && !w.pierce && !isOd) break;
+      }
+
+      // 4a-2. Active Counter-Attacking Elite / Epic Interrupt Weakpoint Ring!
+      if (!e.isBoss && e.chargeRing) {
+        const cr = e.chargeRing;
+        const rx = box.cx;
+        const ry = box.y + box.h * 0.36;
+        const rr = Math.max(30, box.w * 0.28) + w.radius * 0.42;
+        if (Math.hypot(x - rx, y - ry) <= rr) {
+          const critDmg = Math.round(w.dmg * dmgMult * 2.2);
+          cr.hp -= critDmg;
+          e.hp -= critDmg;
+          e.hitFlash = 0.14;
+          player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fde047';
+          AudioEngine.sfxBullseye();
+          addParticles(rx, ry, '#fde047', 8);
+          addFloat(rx, ry - 14, '⚡ 打斷弱點 -' + critDmg, '#fde047', 1.15);
+          hitAny = true;
+          if (cr.hp <= 0) {
+            const wasTp = cr.kind === 'teleport';
+            e.chargeRing = null;
+            e.stunTimer = wasTp ? 2.2 : 2.5;
+            e.z = Math.max(0.12, e.z - (wasTp ? 0.14 : 0.20));
+            e.hp -= wasTp ? 130 : 185;
+            state.eliteBreaks++;
+            state.score += 450; player.score += 450;
+            player.skillCharge = Math.min(100, player.skillCharge + 14);
+            state.hp = Math.min(state.maxHp, state.hp + 8);
+            for (let s = 1; s < player.loadout.length; s++) {
+              player.ammo[player.loadout[s]] += Math.max(1, Math.ceil(WEAPONS[player.loadout[s]].ammoDrop * 0.5));
+            }
+            AudioEngine.sfxBreak();
+            addParticles(rx, ry, wasTp ? '#c084fc' : '#34d399', 16);
+            addFloat(box.cx, box.y - 18, wasTp ? '⚡ 瞬移打斷硬直！+8HP & 補彈' : '💥 衝鋒倒地暴擊！+8HP & 補彈', wasTp ? '#e879f9' : '#34d399', 1.32);
+          }
+          if (!isAoE && !w.pierce && !isOd) break;
+        }
+      }
+
+      // 4b. Body / Headshot Hitbox
+      const pad = w.radius * 0.56;
+      if (x >= box.x - pad && x <= box.x + box.w + pad && y >= box.y - pad && y <= box.y + box.h + pad * 0.5) {
+        const isHead = (y <= box.y + box.h * 0.34) || player.critTimer > 0;
+        let dmg = Math.round(w.dmg * dmgMult * (e.isBoss && e.bossAnim === 'stagger' ? 1.35 : 1.0) * (e.isBoss && e.partBroken ? 1.2 : 1.0));
+        if (isHead) {
+          dmg = Math.round(dmg * (player.op.hsMult + state.perks.hsBonus) * (w.magnumCrit || 1.0));
+          spawnVfxSprite('vfx_crit_slash', x, y, w.magnumCrit ? 132 : 96, 0.24, 1.6);
+          state.headshots++;
+          state.hsStreak++;
+          player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fb7185';
+          state.hitstopTimer = Math.max(state.hitstopTimer, 0.022);
+          if (!e.isBoss) { e.z = Math.max(0.05, e.z - 0.055); e.stunTimer = Math.max(e.stunTimer, 0.22); }
+          AudioEngine.sfxHeadshot();
+          addShockwave(x, y, 58, '#fb7185', 0.20, 4);
+          addFloat(x, y - 16, '爆頭 -' + dmg + '!', '#fb7185', 1.15);
+          addParticles(x, y, '#f43f5e', 8);
+          if (state.hsStreak > 0 && state.hsStreak % 3 === 0) {
+            state.score += 300; player.score += 300;
+            showMedal('🎯 神槍手 ' + state.hsStreak + ' 連爆頭 +300！');
+          }
+        } else {
+          state.hsStreak = 0;
+          player.hitMarkerTimer = 0.12; player.hitMarkerCol = '#ffffff';
+          addFloat(x, y - 10, '-' + dmg, bColor, 0.92);
+          addParticles(x, y, bColor, 6);
+        }
+
+        // Elemental Weapon Synergy: Cryo Shatter & Thermal Ignition!
+        const isHeavyHit = (w.blast || w.pierce || w.heavy || w.fpStyle === 'sg');
+        if (e.freezeTimer > 0 && isHeavyHit && !w.freeze) {
+          const shMult = 1.8 + state.perks.synergyBonus;
+          dmg = Math.round(dmg * shMult);
+          e.freezeTimer = 0;
+          state.synergyTriggers++;
+          AudioEngine.sfxBreak();
+          addParticles(box.cx, box.y + box.h * 0.45, '#67e8f9', 14);
+          spawnVfxSprite('vfx_ice_shatter', box.cx, box.y + box.h * 0.42, 185, 0.38, 1.2);
+          addShockwave(box.cx, box.y + box.h * 0.42, 145, '#67e8f9', 0.38, 7);
+          addShockwave(box.cx, box.y + box.h * 0.42, 92, '#ffffff', 0.26, 4);
+          triggerEdgePulse('#67e8f9', 0.34);
+          addFloat(box.cx, box.y - 20, '❄️💥 冰晶碎裂 -' + dmg + '!', '#67e8f9', 1.32);
+        } else if (e.burnTimer > 0 && (w.blast || w.pierce || w.heavy) && !w.burn) {
+          const ignMult = 1.6 + state.perks.synergyBonus;
+          dmg = Math.round(dmg * ignMult);
+          e.burnTimer = 0;
+          state.synergyTriggers++;
+          AudioEngine.sfxBreak();
+          addParticles(box.cx, box.y + box.h * 0.45, '#fb923c', 14);
+          spawnVfxSprite('vfx_fire_explosion', box.cx, box.y + box.h * 0.42, 205, 0.40, 0.8);
+          addShockwave(box.cx, box.y + box.h * 0.42, 160, '#fb923c', 0.40, 8);
+          addShockwave(box.cx, box.y + box.h * 0.42, 98, '#fde047', 0.28, 5);
+          triggerEdgePulse('#fb923c', 0.36);
+          addFloat(box.cx, box.y - 20, '🔥💥 烈焰引爆 -' + dmg + '!', '#fb923c', 1.32);
+        }
+        e.hp -= dmg; e.hitFlash = 0.12; player.hitPulse = 1.0;
+        if (w.burn) e.burnTimer = 4.5;
+        if (w.freeze) e.freezeTimer = Math.max(e.freezeTimer, e.isBoss ? 2.2 : 4.5);
+        if (w.blast && !e.isBoss) e.z = Math.max(0.05, e.z - 0.15);
+        else if (wId === 'sg' && !e.isBoss) e.z = Math.max(0.05, e.z - 0.08);
+        else if (!e.isBoss) e.z = Math.max(0.05, e.z - 0.02);
+
+        if (!isOd) player.skillCharge = Math.min(100, player.skillCharge + (isHead ? 5 : 2.5) * state.perks.skillMult);
+
+        if (e.ability === 'rage' && !e.raged && e.hp > 0) {
+          e.raged = true; e.spriteKey = 'e_scp096_rage'; e.spd *= 1.75;
+          AudioEngine.sfxBossRoar();
+          addFloat(box.cx, box.y - 16, 'SCP-096 狂暴衝鋒！', '#f43f5e', 1.2);
+        }
+
+        state.combo++; state.comboTimer = 3.0; hitAny = true;
+        if (!isAoE && !w.pierce && !isOd) break;
+      }
+    }
+
+    if (hitAny) state.shotsHit++;
+    else addParticles(x, y, w.blast ? '#f97316' : '#94a3b8', w.blast ? 14 : 3);
+
+    cleanupDeadEnemies(player);
+    if (!w.isPrimary && player.ammo[wId] <= 0) player.weapon = player.primaryId;
+    updateHudDom(false);
+  }
+
+  function cleanupDeadEnemies(killerPlayer) {
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.hp <= 0) {
+        const box = getEnemyBox(e);
+        const mult = 1 + Math.min(2.5, Math.floor(state.combo / 5) * 0.25);
+        const pts = Math.round(e.score * mult * state.perks.scoreMult);
+        state.score += pts; if (killerPlayer) killerPlayer.score += pts;
+        state.kills++;
+        if (e.ability !== 'decoyUnit') state.segKills++;
+        if (e.tier === 'elite' || e.tier === 'epic') {
+          const dropAmmo = (pl) => {
+            for (let s = 1; s < pl.loadout.length; s++) {
+              const sw = pl.loadout[s];
+              pl.ammo[sw] += (e.tier === 'epic' ? WEAPONS[sw].ammoDrop * 2 : WEAPONS[sw].ammoDrop) + state.perks.ammoDropBonus;
+            }
+          };
+          dropAmmo(state.p1);
+          if (settings.players === 2) dropAmmo(state.p2);
+          if (state.perks.vampHeal > 0) state.hp = Math.min(state.maxHp, state.hp + state.perks.vampHeal);
+          if (e.tier === 'epic') {
+            state.hp = Math.min(state.maxHp, state.hp + 10);
+            if (killerPlayer) killerPlayer.skillCharge = Math.min(100, killerPlayer.skillCharge + 18);
+            addFloat(box.cx, box.y + box.h * 0.14, '🟣 史詩爆裝！副武大補 +10HP', '#e879f9', 1.25);
+          } else {
+            addFloat(box.cx, box.y + box.h * 0.18, '⭐ 菁英掉落副武彈藥！', '#fbbf24', 1.08);
+          }
+        }
+        addParticles(box.cx, box.y + box.h * 0.5, e.isBoss ? '#fbbf24' : (e.tier === 'epic' ? '#e879f9' : (e.tier === 'elite' ? '#fbbf24' : '#38bdf8')), e.isBoss ? 22 : (e.tier === 'epic' ? 18 : (e.tier === 'elite' ? 12 : 8)));
+        if (e.isBoss) {
+          addShockwave(box.cx, box.y + box.h * 0.45, Math.min(W, H) * 0.55, '#fde047', 0.65, 11);
+          addShockwave(box.cx, box.y + box.h * 0.45, Math.min(W, H) * 0.35, '#f43f5e', 0.48, 7);
+          spawnVfxSprite('vfx_fire_explosion', box.cx, box.y + box.h * 0.45, 280, 0.55, 0.7);
+          triggerEdgePulse('#fde047', 0.55);
+        } else if (e.tier === 'epic') {
+          addShockwave(box.cx, box.y + box.h * 0.48, 135, '#e879f9', 0.38, 7);
+          triggerEdgePulse('#e879f9', 0.34);
+        } else if (e.tier === 'elite') {
+          addShockwave(box.cx, box.y + box.h * 0.48, 92, '#fbbf24', 0.30, 5);
+        }
+        if (state.kills > 0 && state.kills % 10 === 0) {
+          AudioEngine.sfxMultikill();
+          triggerEdgePulse('#38bdf8', 0.36);
+          addFloat(W * 0.5, H * 0.24, '🔥 ' + state.kills + ' 連殺橫掃！', '#fde047', 1.32);
+        }
+        addFloat(box.cx, box.y + box.h * 0.3, '+' + pts, '#6ee7b7', e.isBoss ? 1.45 : (e.tier === 'epic' ? 1.25 : 0.95));
+        if (state.deathGhosts.length >= 16) state.deathGhosts.shift();
+        state.deathGhosts.push({
+          spriteKey: e.spriteKey || e.key, x: box.x, y: box.y, w: box.w, h: box.h,
+          cx: box.cx, cy: box.y + box.h * 0.5, life: e.isBoss ? 0.55 : 0.32, maxLife: e.isBoss ? 0.55 : 0.32,
+          color: e.isBoss ? '#fde047' : '#38bdf8'
+        });
+
+        const wasBoss = e.isBoss;
+        state.enemies.splice(i, 1);
+        if (wasBoss) {
+          state.bossEntity = null;
+          state.projectiles = [];
+          AudioEngine.sfxBreak();
+          triggerShake(14, 0.4);
+          advanceSegmentOrStage();
+        }
+      }
+    }
+  }
+
+  function endGame(victory) {
+    state.phase = victory ? 'victory' : 'gameover';
+    if (isOnlineHost()) {
+      netSend({ t: 'end', victory: !!victory, sc: state.score, kl: state.kills, hs: state.headshots, bb: state.bullseyeBreaks, sf: state.shotsFired, sh: state.shotsHit, eb: state.eliteBreaks, ic: state.intercepts, bk: state.barrelKills, pd: state.perfectDodges, sy: state.synergyTriggers, p1sc: state.p1.score, p2sc: state.p2.score, hp: state.hp, st: state.stageIdx });
+    }
+    activePointers.clear();
+    dom.emptyReloadPrompt.style.display = 'none';
+    dom.cutsceneBar.classList.remove('show');
+    AudioEngine.stopBgm();
+    saveBestScore(state.score);
+    const meritGain = Math.max(25, Math.round((state.score / 85 + state.kills * 2 + (victory ? 180 : 0)) * state.perks.scoreMult));
+    metaData.merit += meritGain;
+    saveMeta();
+    renderArmoryUi();
+    dom.resMeritLine.textContent = '🏆 本局獲得軍功：+' + meritGain + '（累計：' + metaData.merit.toLocaleString() + '）｜屬性連鎖 ' + state.synergyTriggers + ' 次';
+
+    const acc = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 0;
+    let rank = 'C';
+    if (victory && acc >= 65 && state.hp >= 60) rank = 'S';
+    else if (victory || state.score >= 12000) rank = 'A';
+    else if (state.score >= 5000) rank = 'B';
+
+    dom.resultTitle.textContent = victory ? 'SITE-19 突圍成功！' : '收容防線失守';
+    dom.resultRank.textContent = 'RANK ' + rank;
+    dom.resultRank.style.color = rank === 'S' ? '#fde047' : (rank === 'A' ? '#38bdf8' : '#f472b6');
+    dom.resultSub.textContent = (victory ? '全 8 大區域劇情突圍成功，擊敗 4 大魔王安全撤離！' : ('止步於 ' + getStageData().zone)) + '｜反擊破防 ' + state.eliteBreaks + '・攔截 ' + state.intercepts + '・爆桶擊殺 ' + state.barrelKills + '・完美掩護 ' + state.perfectDodges;
+    dom.resScore.textContent = state.score.toLocaleString();
+    dom.resKills.textContent = String(state.kills);
+    dom.resHeadshots.textContent = state.headshots + ' / ' + state.bullseyeBreaks;
+    dom.resAcc.textContent = acc + '%';
+    if (settings.players === 2) {
+      dom.resCoopRow.style.display = 'block';
+      dom.resCoopRow.textContent = '聯合出擊 — P1 ' + state.p1.op.name + '：' + state.p1.score.toLocaleString() + ' 分 ｜ P2 ' + state.p2.op.name + '：' + state.p2.score.toLocaleString() + ' 分';
+    } else {
+      dom.resCoopRow.style.display = 'none';
+    }
+    dom.resultModal.classList.remove('hidden');
+  }
+
+  // ---------- Main Update Loop ----------
+  function updatePlayer(p, dt) {
+    if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - dt);
+    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 8);
+    if (p.hitPulse > 0) p.hitPulse = Math.max(0, p.hitPulse - dt * 5);
+    if (p.odTimer > 0) p.odTimer = Math.max(0, p.odTimer - dt);
+    if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
+    if (p.critTimer > 0) p.critTimer = Math.max(0, p.critTimer - dt);
+    if (p.dodgeTimer > 0) p.dodgeTimer = Math.max(0, p.dodgeTimer - dt);
+    if (p.dodgeCd > 0) p.dodgeCd = Math.max(0, p.dodgeCd - dt);
+    if (p.hitMarkerTimer > 0) p.hitMarkerTimer = Math.max(0, p.hitMarkerTimer - dt);
+
+    if (p.reloading > 0) {
+      p.reloading -= dt;
+      if (p.reloading <= 0) { p.reloading = 0; p.mgMag = p.maxMag; updateHudDom(true); }
+    }
+    if (p.firing && p.fireCd <= 0 && p.reloading <= 0) fireShot(p.aimX, p.aimY, p);
+  }
+
+  function updateRailCamera(dt) {
+    const targetVanish = rail.walking ? (rail.turnDir * 0.25) : 0;
+    rail.vanishOffset += (targetVanish - rail.vanishOffset) * Math.min(1, dt * 3.2);
+    const targetRoll = rail.walking ? (rail.turnDir * -0.032) : 0;
+    rail.rollAngle += (targetRoll - rail.rollAngle) * Math.min(1, dt * 3.5);
+
+    if (rail.walking) {
+      rail.depthScroll += dt * 0.95;
+      const prevStep = Math.floor(rail.stepClock * 2.8);
+      rail.stepClock += dt;
+      if (Math.floor(rail.stepClock * 2.8) > prevStep && state.phase === 'playing') {
+        AudioEngine.sfxStep();
+      }
+      if (state.phase === 'playing') {
+        rail.walkTimer -= dt;
+        if (rail.walkTimer <= 0) {
+          rail.walking = false;
+          rail.turnDir = 0;
+        }
+      }
+    } else {
+      // Subtle ambient forward drift even in combat
+      rail.depthScroll += dt * 0.10;
+    }
+  }
+
+  function update(dt) {
+    if (isOnlineGuest()) {
+      updateOnlineGuestVisuals(dt);
+      return;
+    }
+    if (state.phase === 'cutscene') {
+      state.elapsed += dt;
+      updateRailCamera(dt);
+      state.cutsceneTimer -= dt;
+      if (state.cutsceneTimer <= 0) advanceCutsceneBeat();
+      if (isOnlineHost()) {
+        net.snapTimer += dt;
+        if (net.snapTimer >= 0.08) { net.snapTimer = 0; netSendSnapshot(); }
+      }
+      return;
+    }
+    if (state.phase !== 'playing') return;
+
+    if (state.hitstopTimer > 0) { state.hitstopTimer = Math.max(0, state.hitstopTimer - dt); return; }
+    if (state.medalTimer > 0) { state.medalTimer -= dt; if (state.medalTimer <= 0) dom.medalBanner.style.display = 'none'; }
+    const sdt = dt * settings.speedMult;
+    state.elapsed += sdt;
+    updateRailCamera(sdt);
+
+    if (state.radioTimer > 0) { state.radioTimer -= dt; if (state.radioTimer <= 0) dom.radioSub.classList.remove('show'); }
+    if (state.skillBannerTimer > 0) state.skillBannerTimer = Math.max(0, state.skillBannerTimer - dt);
+    if (state.slashFxTimer > 0) state.slashFxTimer = Math.max(0, state.slashFxTimer - dt);
+    if (state.flashTimer > 0) state.flashTimer = Math.max(0, state.flashTimer - dt);
+    if (state.hurtFlash > 0) state.hurtFlash = Math.max(0, state.hurtFlash - dt);
+    if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+    if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+
+    updatePlayer(state.p1, dt);
+    if (settings.players === 2) updatePlayer(state.p2, dt);
+
+    // Segment / Ambush Progression
+    const seg = getSegData();
+    const isBossSeg = !!seg.spawnBoss || (settings.mode === 'endless' && state.waveNum % 3 === 0 && state.segIdx === 2);
+
+    if (!rail.walking && state.segKills >= state.segQuota && !isBossSeg && state.enemies.length === 0) {
+      advanceSegmentOrStage();
+    }
+
+    // v8.7 Intensified AI Director Horde Spawner (denser waves + higher Elite/Epic ratios; 3x horde in 2P online co-op)
+    const onlineCoop = isOnlineCoop();
+    const maxOnScreen = onlineCoop ? 60 : (settings.players === 2 ? 40 : 32);
+    state.spawnTimer -= sdt;
+    if (!rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
+      const bossMinionCap = onlineCoop ? 26 : 16;
+      const stillNeed = state.segKills < state.segQuota || (state.bossEntity && state.enemies.length < bossMinionCap);
+      if (stillNeed) {
+        const baseBatch = state.bossEntity ? 3 : (5 + Math.floor(Math.random() * 4) + (state.stageIdx >= 1 ? 1 : 0) + (state.stageIdx >= 4 ? 1 : 0));
+        const batchSize = onlineCoop ? baseBatch * 3 : baseBatch;
+        for (let b = 0; b < batchSize && state.enemies.length < maxOnScreen; b++) {
+          const r = Math.random();
+          let pickKey;
+          const forceFirstACounter = (!state.bossEntity && state.stageIdx === 0 && state.segIdx === 0 && !state.firstCounterSpawned && b === 0);
+          if (forceFirstACounter) {
+            pickKey = Math.random() < 0.5 ? 'e_scp096' : 'e_scp173';
+            state.firstCounterSpawned = true;
+          } else if (!state.bossEntity && (b === 0 || b === 3 || (onlineCoop && b % 4 === 0)) && r < 0.18 + state.stageIdx * 0.032) {
+            pickKey = EPIC_POOL[Math.floor(Math.random() * EPIC_POOL.length)];
+          } else if (r < 0.48 + state.stageIdx * 0.035) {
+            pickKey = ELITE_POOL[Math.floor(Math.random() * ELITE_POOL.length)];
+          } else {
+            pickKey = COMMON_POOL[Math.floor(Math.random() * COMMON_POOL.length)];
+          }
+          const spreadStep = onlineCoop ? (1.60 / Math.max(1, batchSize - 1)) : (1.42 / Math.max(1, batchSize - 1));
+          const nxSpread = Math.max(-0.86, Math.min(0.86, ((b - (batchSize - 1) * 0.5) * spreadStep) + (Math.random() - 0.5) * 0.22));
+          const zJitter = onlineCoop ? (0.01 + Math.random() * 0.16) : (0.01 + Math.random() * 0.11);
+          const spawned = spawnEnemy(pickKey, nxSpread, forceFirstACounter ? 0.20 : zJitter);
+          if (forceFirstACounter && spawned) { spawned.chargeCd = 0.65; }
+        }
+      }
+      const baseInt = state.bossEntity ? 2.1 : Math.max(0.72, 1.35 - state.stageIdx * 0.12);
+      state.spawnTimer = baseInt * (onlineCoop ? 0.76 : (settings.players === 2 ? 0.80 : 1.0));
+    }
+
+    // v8.0: Clutter supply crates removed; ammo & HP earned via active Elite/Epic counter-breaks & kills!
+    state.barrelTimer -= sdt;
+    if (!rail.walking && !state.branchChoice && state.barrelTimer <= 0 && state.barrels.length < 1 && state.enemies.length >= 2) {
+      spawnBarrel(); state.barrelTimer = 11.5 + Math.random() * 5.0;
+    }
+    for (let i = state.barrels.length - 1; i >= 0; i--) {
+      if (state.barrels[i].hitFlash > 0) state.barrels[i].hitFlash -= dt;
+      state.barrels[i].life -= sdt;
+      if (state.barrels[i].life <= 0) state.barrels.splice(i, 1);
+    }
+    if (state.branchChoice) {
+      state.branchChoice.timer -= dt;
+      if (state.branchChoice.timer <= 0) resolveBranchChoice('left');
+    }
+    for (let i = state.deathGhosts.length - 1; i >= 0; i--) {
+      state.deathGhosts[i].life -= dt;
+      if (state.deathGhosts[i].life <= 0) state.deathGhosts.splice(i, 1);
+    }
+    // v8.0: Clutter rescue runner events removed for pure combat focus!
+
+    for (let i = state.crates.length - 1; i >= 0; i--) {
+      state.crates[i].life -= sdt; if (state.crates[i].life <= 0) state.crates.splice(i, 1);
+    }
+
+    for (let i = state.allies.length - 1; i >= 0; i--) {
+      const a = state.allies[i];
+      a.nx += a.dir * a.spd * sdt;
+      if (Math.abs(a.nx) > 1.12) {
+        state.rescues++; state.hp = Math.min(state.maxHp, state.hp + a.heal);
+        state.score += 500; state.p1.score += settings.players === 2 ? 250 : 500;
+        if (settings.players === 2) state.p2.score += 250;
+        AudioEngine.sfxRescue();
+        addFloat(W * 0.5, H * 0.36, '救援成功！' + a.name + ' 撤離 +' + a.heal + ' HP!', '#34d399', 1.25);
+        state.allies.splice(i, 1);
+      }
+    }
+
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const pr = state.projectiles[i];
+      if (pr.hitFlash > 0) pr.hitFlash -= dt;
+      pr.z += pr.spd * sdt;
+      pr.nx += (pr.targetNx - pr.nx) * sdt * 1.4;
+      pr.rot += sdt * 4.8;
+      if (pr.z >= 1.0) { damagePlayer(pr.dmg, pr.label, false); state.projectiles.splice(i, 1); }
+    }
+
+    // Enemies + Giant Boss Multi-Action AI
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.displayHp > e.hp) e.displayHp = Math.max(e.hp, e.displayHp - e.maxHp * dt * 1.15);
+      if (e.isBoss && !e.phase2Triggered && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+        e.phase2Triggered = true;
+        e.spd *= 1.18;
+        AudioEngine.sfxBossRoar();
+        triggerShake(13, 0.35);
+        state.flashTimer = 0.24;
+        if (!e.partBroken) triggerBossPartBreak(e);
+        else showMedal('⚠ 魔王狂暴 PHASE 2！攻擊強化！');
+        showRadio(e.name + ' 進入第二階段狂暴！部位已破損，猛攻弱點！', 2.8);
+      }
+      if (e.burnTimer > 0) {
+        e.burnTimer -= sdt; e.hp -= 18 * sdt;
+        if (e.hp <= 0) { cleanupDeadEnemies(state.p1); continue; }
+      }
+      if (e.freezeTimer > 0) e.freezeTimer -= sdt;
+      if (e.stunTimer > 0) {
+        e.stunTimer -= sdt;
+        if (e.isBoss && e.stunTimer <= 0) { e.bossAnim = 'advance'; e.lungeOffset = 0; e.abilityCd = 2.6; }
+        continue;
+      }
+
+      const slowMult = e.freezeTimer > 0 ? 0.35 : 1.0;
+      const esdt = sdt * slowMult;
+      e.phaseT += esdt * (e.ability === 'zig' ? 2.5 : 1.3);
+      if (e.sway > 0) e.nx = Math.max(-0.82, Math.min(0.82, e.baseNx + Math.sin(e.phaseT) * e.sway * 2.0));
+
+      if (e.isBoss) {
+        // Colossal slow heavy stride toward z ~ 0.50
+        if (e.z < 0.50) {
+          e.z = Math.min(0.50, e.z + e.spd * esdt);
+          if (Math.sin(state.elapsed * 3.5) > 0.96) triggerShake(3, 0.08);
+        }
+        if (e.key === 'e_scp682') e.hp = Math.min(e.maxHp, e.hp + 7 * esdt);
+
+        if (e.bossAnim === 'windup') {
+          // Countdown all bullseyes
+          let expired = false;
+          for (let bIdx = 0; bIdx < e.bullseyes.length; bIdx++) {
+            e.bullseyes[bIdx].timer -= esdt;
+            if (e.bullseyes[bIdx].timer <= 0) expired = true;
+          }
+          if (expired) {
+            // Player failed to break bullseye -> Boss executes dramatic Forward Lunge Attack!
+            e.bullseyes = [];
+            e.bossAnim = 'lunge';
+            e.animTimer = 0.55;
+            e.lungeOffset = 0.36;
+            damagePlayer(e.dmg, e.name, true);
+          }
+        } else if (e.bossAnim === 'lunge') {
+          e.animTimer -= dt;
+          e.lungeOffset = Math.max(0, e.lungeOffset - dt * 0.72);
+          if (e.animTimer <= 0) {
+            e.bossAnim = 'advance';
+            e.lungeOffset = 0;
+            e.abilityCd = 3.0;
+          }
+        } else {
+          // Advance & prepare next Bullseye Wind-Up or Projectile Throw
+          e.abilityCd -= esdt;
+          if (e.abilityCd <= 0 && e.z >= 0.32) {
+            spawnBossBullseyes(e);
+            if (e.key === 'e_scp001' && state.enemies.length < 3) {
+              spawnEnemy('e_scp076', (Math.random() < 0.5 ? -0.62 : 0.62), 0.14);
+            }
+          }
+          e.throwCd -= esdt;
+          if (e.throwCd <= 0 && e.z >= 0.34 && state.projectiles.length < 2) {
+            spawnBossProjectile(e);
+            e.throwCd = 6.5 + Math.random() * 2.2;
+          }
+        }
+      } else {
+        if (e.ability === 'blink') {
+          e.abilityCd -= esdt;
+          if (e.abilityCd <= 0) {
+            e.z += 0.16; e.baseNx = Math.max(-0.78, Math.min(0.78, e.baseNx + (Math.random() - 0.5) * 0.45));
+            e.nx = e.baseNx; e.abilityCd = 2.25; AudioEngine.sfxBlink();
+          }
+        } else {
+          e.z += e.spd * esdt;
+        }
+        if (e.ability === 'summon') {
+          e.abilityCd -= esdt;
+          if (e.abilityCd <= 0 && state.enemies.length < maxOnScreen + 1) {
+            spawnEnemy('e_scp0492', Math.max(-0.8, Math.min(0.8, e.nx + (Math.random() < 0.5 ? -0.25 : 0.25))), Math.max(0.08, e.z - 0.05));
+            e.abilityCd = 4.2;
+          }
+        } else if (e.ability === 'decoy') {
+          e.abilityCd -= esdt;
+          if (e.abilityCd <= 0 && state.enemies.length < maxOnScreen + 1) {
+            spawnEnemy('e_decoy', Math.max(-0.8, Math.min(0.8, -e.nx)), Math.max(0.1, e.z));
+            e.abilityCd = 3.8;
+          }
+        }
+        // v8.3 High-Frequency Active Counter-Attacking Elite & Epic Archetypes (Triggers early in Sector A!)
+        if ((e.tier === 'elite' || e.tier === 'epic') && e.z >= 0.16 && e.z < 0.86) {
+          if (e.chargeRing) {
+            e.chargeRing.timer -= esdt;
+            if (e.chargeRing.timer <= 0) {
+              const cKind = e.chargeRing.kind;
+              e.chargeRing = null;
+              if (cKind === 'teleport') {
+                // Failed to interrupt teleport -> blink right in front of camera & claw swipe!
+                e.z = 0.88;
+                e.baseNx = Math.max(-0.42, Math.min(0.42, (Math.random() - 0.5) * 0.6));
+                e.nx = e.baseNx;
+                AudioEngine.sfxBlink();
+                damagePlayer(e.tier === 'epic' ? 16 : 12, e.name + ' 瞬移爪擊', true);
+                addFloat(W * 0.5, H * 0.42, '⚡ ' + e.name + ' 瞬移貼臉爪擊！', '#c084fc', 1.3);
+                e.z = 0.52;
+                e.chargeCd = 2.6 + Math.random() * 1.2;
+              } else {
+                // Failed to interrupt heavy charge -> lunge slam!
+                e.z = Math.min(0.92, e.z + 0.24);
+                damagePlayer(e.tier === 'epic' ? 18 : 13, e.name + ' 蓄力重衝', true);
+                addFloat(W * 0.5, H * 0.42, '💥 ' + e.name + ' 蓄力重衝命中！', '#f43f5e', 1.3);
+                e.chargeCd = 2.8 + Math.random() * 1.2;
+              }
+            }
+          } else if (e.counterType === 'ranged') {
+            // Archetype 2: Ranged Projectile (SCP-079 / SCP-049 / SCP-939 Alpha / SCP-035)
+            e.throwCd -= esdt;
+            if (e.throwCd <= 0 && state.projectiles.length < 3) {
+              spawnEliteProjectile(e);
+              showTipOnce('elite_ranged', '遠程異常怪發射能量球／瘟疫彈！直接射爆可空中攔截＋回大招與補彈！');
+              e.throwCd = (e.tier === 'epic' ? 2.1 : 2.7) + Math.random() * 1.1;
+            }
+          } else if (e.counterType === 'teleport') {
+            // Archetype 1: Teleport Ambush (SCP-173 / SCP-106 / SCP-2521 / SCP-1471)
+            e.chargeCd -= esdt;
+            if (e.chargeCd <= 0 && e.z >= 0.18) {
+              const rHp = e.tier === 'epic' ? 88 : 54;
+              e.chargeRing = { kind: 'teleport', hp: rHp, maxHp: rHp, timer: 2.6, maxTime: 2.6 };
+              e.chargeCd = 2.6 + Math.random() * 1.2;
+              AudioEngine.sfxBlink();
+              showTipOnce('elite_tp', '⚡ 瞬移怪出現「瞬移預告圈」！準星拉過去打斷就硬直，否則會貼臉爪擊！');
+            }
+          } else {
+            // Archetype 3: Heavy Charge (SCP-096 / SCP-076 / SCP-610 / SCP-457 / SCP-3199)
+            e.chargeCd -= esdt;
+            if (e.chargeCd <= 0 && e.z >= 0.20) {
+              const rHp = e.tier === 'epic' ? 98 : 62;
+              e.chargeRing = { kind: 'charge', hp: rHp, maxHp: rHp, timer: 2.7, maxTime: 2.7 };
+              e.chargeCd = 2.8 + Math.random() * 1.2;
+              AudioEngine.sfxBossRoar();
+              showTipOnce('elite_charge', '💥 蓄力重衝怪全身亮紅光！點爆胸口打斷圈直接倒地暴擊！');
+            }
+          }
+        }
+        if (e.z >= 1.0) {
+          e.chargeRing = null;
+          damagePlayer(e.dmg, e.name, true);
+          if (e.ability === 'decoyUnit') state.enemies.splice(i, 1);
+          else e.z = 0.54;
+        }
+      }
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 340 * dt; pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const fl = state.floats[i];
+      fl.y -= 44 * dt; fl.life -= dt;
+      if (fl.life <= 0) state.floats.splice(i, 1);
+    }
+    for (let i = state.vfxSprites.length - 1; i >= 0; i--) {
+      const vf = state.vfxSprites[i];
+      vf.life -= dt; vf.rot += vf.rotSpeed * dt;
+      if (vf.life <= 0) state.vfxSprites.splice(i, 1);
+    }
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) state.shockwaves.splice(i, 1);
+    }
+    for (let i = state.shells.length - 1; i >= 0; i--) {
+      const sh = state.shells[i];
+      sh.life -= dt;
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.vy += 880 * dt;
+      sh.rot += sh.vrot * dt;
+      if (sh.life <= 0) state.shells.splice(i, 1);
+    }
+    if (state.edgePulse && state.edgePulse.timer > 0) state.edgePulse.timer = Math.max(0, state.edgePulse.timer - dt);
+    if (state.bossStrobeTimer > 0) state.bossStrobeTimer = Math.max(0, state.bossStrobeTimer - dt);
+    for (let i = state.beams.length - 1; i >= 0; i--) {
+      state.beams[i].life -= dt;
+      if (state.beams[i].life <= 0) state.beams.splice(i, 1);
+    }
+
+    updateHudDom(false);
+    if (isOnlineHost()) {
+      net.snapTimer += dt;
+      if (net.snapTimer >= 0.055) { net.snapTimer = 0; netSendSnapshot(); }
+    }
+  }
+
+  // ---------- Cached HUD Sync ----------
+  function setCached(key, val, fn) { if (hudCache[key] !== val) { hudCache[key] = val; fn(val); } }
+
+  function updateHudDom(force) {
+    const nowHud = performance.now();
+    if (!force && nowHud - lastHudSyncAt < 90) return;
+    lastHudSyncAt = nowHud;
+    if (force) hudCache = {};
+    const p1Sc = String(state.p1.score).padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    setCached('p1sc', p1Sc, () => { dom.plateP1.textContent = state.p1.op.name + ' · ' + p1Sc; });
+    if (settings.players === 2) {
+      const p2Sc = String(state.p2.score).padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      setCached('p2sc', p2Sc, () => { dom.plateP2.textContent = state.p2.op.name + ' · ' + p2Sc; });
+    }
+
+    const stStr = settings.mode === 'campaign'
+      ? '區域 ' + (state.stageIdx + 1) + '/' + STAGES.length + ' (' + (state.segIdx + 1) + '/3)'
+      : 'WAVE ' + state.waveNum + ' (' + (state.segIdx + 1) + '/3)';
+    setCached('st', stStr, () => { dom.plateStage.textContent = stStr; });
+    setCached('nav', rail.navLabel, () => { dom.plateNav.textContent = rail.navLabel; });
+
+    const multVal = (1 + Math.min(2.0, Math.floor(state.combo / 10) * 0.5)).toFixed(1);
+    setCached('combo', state.combo + '|' + multVal, () => {
+      dom.plateCombo.style.display = state.combo >= 2 ? 'block' : 'none';
+      dom.plateCombo.classList.toggle('fever', state.combo >= 15);
+      dom.plateCombo.textContent = state.combo >= 15 ? ('🔥 FEVER ' + state.combo + '擊 ×' + multVal) : ('連擊 ' + state.combo + '擊 ×' + multVal);
+    });
+    setCached('routeTrack', state.phase + '|' + state.segIdx, () => {
+      dom.routeTrack.style.display = state.phase === 'playing' ? 'flex' : 'none';
+      const nodes = [dom.rt0, dom.rt1, dom.rt2];
+      for (let idx = 0; idx < 3; idx++) {
+        nodes[idx].className = 'rt-node' + (idx < state.segIdx ? ' done' : (idx === state.segIdx ? (idx === 2 ? ' boss-now' : ' now') : ''));
+      }
+    });
+
+    const hpPct = Math.round((state.hp / state.maxHp) * 100);
+    setCached('hp', hpPct + '|' + Math.ceil(state.hp), () => {
+      dom.hpFill.style.width = hpPct + '%';
+      dom.hpFill.classList.toggle('danger', hpPct <= 35);
+      dom.hpText.textContent = Math.ceil(state.hp) + '/' + state.maxHp;
+    });
+
+    const b = state.bossEntity;
+    const bk = b ? (b.name + '|' + Math.ceil(b.hp)) : 'none';
+    setCached('boss', bk, () => {
+      if (b && b.hp > 0) {
+        dom.bossBarWrap.style.display = 'block';
+        dom.bossName.textContent = b.name;
+        const pct = Math.max(0, Math.round((b.hp / b.maxHp) * 100));
+        dom.bossHpText.textContent = pct + '%';
+        dom.bossFill.style.width = pct + '%';
+      } else dom.bossBarWrap.style.display = 'none';
+    });
+
+    const p1 = getLocalPlayer();
+    const sk1Pct = Math.round(p1.skillCharge);
+    const needReload1 = state.phase === 'playing' && p1.weapon === p1.primaryId && p1.mgMag <= 0 && p1.reloading <= 0 && p1.odTimer <= 0;
+    const s0 = p1.loadout[0], s1 = p1.loadout[1], s2 = p1.loadout[2];
+    const p1Key = state.phase + '|' + settings.players + '|' + settings.thumbSide + '|' + p1.weapon + '|' + p1.mgMag + '|' + (p1.reloading > 0 ? p1.reloadMode : 'no') + '|' + s0 + '|' + s1 + ':' + p1.ammo[s1] + '|' + s2 + ':' + p1.ammo[s2] + '|' + sk1Pct + '|' + (p1.odTimer > 0) + '|' + (p1.dodgeTimer > 0) + '|' + Math.ceil(p1.dodgeCd) + '|' + needReload1;
+    setCached('p1pod', p1Key, () => {
+      dom.wSlot0Btn.firstChild.nodeValue = '1 ' + WEAPONS[s0].name;
+      dom.wSlot0Sub.textContent = p1.odTimer > 0 ? '無限' : (p1.reloading > 0 ? '裝填' : (p1.mgMag + '/' + p1.maxMag));
+      dom.wSlot0Btn.classList.toggle('active', p1.weapon === s0);
+      dom.wSlot1Btn.firstChild.nodeValue = '2 ' + WEAPONS[s1].name;
+      dom.wSlot1Sub.textContent = p1.ammo[s1] + '發';
+      dom.wSlot1Btn.disabled = p1.ammo[s1] <= 0;
+      dom.wSlot1Btn.classList.toggle('active', p1.weapon === s1);
+      dom.wSlot2Btn.firstChild.nodeValue = '3 ' + WEAPONS[s2].name;
+      dom.wSlot2Sub.textContent = p1.ammo[s2] + '發';
+      dom.wSlot2Btn.disabled = p1.ammo[s2] <= 0;
+      dom.wSlot2Btn.classList.toggle('active', p1.weapon === s2);
+
+      dom.magTxt1.textContent = p1.odTimer > 0 ? '無限' : (p1.reloading > 0 ? '裝填' : (p1.mgMag + '/' + p1.maxMag));
+      dom.skillFill1.style.width = sk1Pct + '%';
+      dom.skillFill1.classList.toggle('ready', sk1Pct >= 100);
+      dom.p1SkillBtn.classList.toggle('ready', sk1Pct >= 100);
+      dom.p1SkillTxt.textContent = sk1Pct >= 100 ? '點我釋放!' : sk1Pct + '%';
+      dom.p1ReloadBtn.classList.toggle('empty-pulse', needReload1);
+      dom.p1ReloadBtn.textContent = p1.reloading > 0 ? (p1.reloadMode === 'auto' ? '自動補彈中' : '手動快裝中') : (p1.mgMag < p1.maxMag ? '手動補彈 R' : '滿彈');
+      dom.emptyReloadPrompt.style.display = 'none';
+
+      const curW = WEAPONS[p1.weapon];
+      const curRem = curW.isPrimary ? (p1.odTimer > 0 ? '無限' : (p1.mgMag + '/' + p1.maxMag)) : (p1.ammo[p1.weapon] + '發');
+      dom.p1SwapSub.textContent = curW.isPrimary ? '切副武' : '回主武';
+      dom.thumbDock.style.display = (state.phase === 'playing' && (settings.players === 1 || net.active)) ? 'flex' : 'none';
+      dom.thumbSwapSub.textContent = curW.name + ' ' + curRem;
+      dom.thumbDock.classList.toggle('left-hand', settings.thumbSide === 'left');
+      dom.thumbReloadBtn.classList.toggle('reloading', p1.reloading > 0);
+      dom.thumbReloadSub.textContent = p1.reloading > 0 ? (p1.reloadMode === 'auto' ? '自動裝填...' : '快裝中...') : (p1.mgMag + '/' + p1.maxMag);
+      dom.thumbDodgeBtn.classList.toggle('active-dodge', p1.dodgeTimer > 0);
+      dom.thumbDodgeBtn.classList.toggle('cooling', p1.dodgeCd > 0 && p1.dodgeTimer <= 0);
+      dom.thumbDodgeSub.textContent = p1.dodgeTimer > 0 ? '掩護中!' : (p1.dodgeCd > 0 ? (Math.ceil(p1.dodgeCd) + 's') : '就緒 Shift');
+    });
+    if (settings.players === 2 && !net.active) {
+      const p2 = state.p2, w2 = WEAPONS[p2.weapon], sk2Pct = Math.round(p2.skillCharge);
+      const needReload2 = p2.weapon === p2.primaryId && p2.mgMag <= 0 && p2.reloading <= 0 && p2.odTimer <= 0;
+      const p2Key = p2.weapon + '|' + p2.mgMag + '|' + (p2.reloading > 0) + '|' + sk2Pct + '|' + needReload2;
+      setCached('p2pod', p2Key, () => {
+        dom.p2WpnCycle.firstChild.nodeValue = w2.name;
+        dom.p2WpnSub.textContent = p2.weapon === p2.primaryId ? (p2.mgMag + '/' + p2.maxMag) : (p2.ammo[p2.weapon] + '發');
+        dom.p2SkillBtn.classList.toggle('ready', sk2Pct >= 100);
+        dom.p2SkillTxt.textContent = sk2Pct >= 100 ? '釋放!' : sk2Pct + '%';
+        dom.p2ReloadBtn.classList.toggle('empty-pulse', needReload2);
+      });
+    }
+  }
+
+  // ---------- HD Realistic 5-Stage Environment Renderer with Scarlet-Dawn Depth Zoom & Turn Parallax ----------
+  function drawSceneEnvironment() {
+    const st = getStageData();
+    const bobY = rail.walking ? Math.abs(Math.sin(rail.stepClock * 8.5)) * 12 : Math.sin(state.elapsed * 2.0) * 3;
+    const bgKey = 'bg_' + st.theme;
+    const bg = IMG[bgKey] || IMG.bg_site19;
+
+    ctx.fillStyle = '#03060d';
+    ctx.fillRect(0, 0, W, H);
+
+    if (bg && bg.complete && bg.naturalWidth > 0) {
+      // v8.6 Crisp HD background rendering: minimal zoom + high-quality smoothing to prevent blur
+      const walkCycle = rail.walking ? (0.025 + 0.055 * (0.5 - 0.5 * Math.cos(rail.depthScroll * Math.PI * 1.4))) : (0.012 * Math.sin(state.elapsed * 1.1));
+      const zoom = 1.04 + walkCycle;
+      const imgRatio = bg.naturalWidth / bg.naturalHeight;
+      const canRatio = W / H;
+      let dw, dh;
+      if (canRatio > imgRatio) {
+        dw = W * zoom;
+        dh = dw / imgRatio;
+      } else {
+        dh = H * zoom;
+        dw = dh * imgRatio;
+      }
+      const panX = -rail.vanishOffset * W * 0.28;
+      const dx = (W - dw) * 0.5 + panX;
+      const dy = (H - dh) * 0.48 + bobY * 0.45;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bg, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+    }
+
+    // v8.6 Lighter edge vignette so sharpened 1280x720 HD corridor details remain vivid & crystal-clear
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.46, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0.0)');
+    vig.addColorStop(1, state.bossEntity ? 'rgba(45, 5, 16, 0.34)' : 'rgba(2, 6, 16, 0.26)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Lightweight scene-specific live atmospheric particles (rain / embers / bubbles)
+    if (st.theme === 'helipad' || st.theme === 'zombie_street') {
+      if (Math.sin(state.elapsed * 7.3) > 0.975) {
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.18)'; ctx.fillRect(0, 0, W, H * 0.55);
+      }
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let r = 0; r < 18; r++) {
+        const rx = ((r * 83 + state.elapsed * 220) % (W + 80)) - 40;
+        const ry = ((r * 131 + state.elapsed * 780) % (H + 40)) - 20;
+        ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 26);
+      }
+      ctx.stroke();
+    } else if (st.theme === 'reactor') {
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.55)';
+      for (let em = 0; em < 12; em++) {
+        const ex = (em * 113 + Math.sin(state.elapsed * 2 + em) * 28) % W;
+        const ey = H - ((em * 89 + state.elapsed * 72) % H);
+        ctx.fillRect(ex, ey, 3, 3);
+      }
+    } else if (st.theme === 'underwater') {
+      ctx.fillStyle = 'rgba(165, 243, 252, 0.28)';
+      for (let b = 0; b < 10; b++) {
+        ctx.beginPath();
+        ctx.arc((b * 127 + state.elapsed * 16) % W, H - ((b * 91 + state.elapsed * 42) % H), 2.5 + (b % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (st.theme === 'flesh' || st.theme === 'catacomb_vault') {
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
+      for (let sp = 0; sp < 14; sp++) {
+        const sx = (sp * 97 + Math.sin(state.elapsed * 1.6 + sp) * 34) % W;
+        const sy = H - ((sp * 79 + state.elapsed * 32) % H);
+        ctx.beginPath(); ctx.arc(sx, sy, 2.2 + (sp % 3), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (st.theme === 'armory' || st.theme === 're_mansion' || st.theme === 'horror_hospital') {
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+      for (let sk = 0; sk < 10; sk++) {
+        const sx = (sk * 139 + state.elapsed * 95) % W;
+        const sy = ((sk * 83 + state.elapsed * 160) % H);
+        ctx.fillRect(sx, sy, 3, 2);
+      }
+    } else if (st.theme === 'sra_core') {
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.48)';
+      for (let m = 0; m < 14; m++) {
+        const mx = (m * 103 + Math.cos(state.elapsed * 2.2 + m) * 24) % W;
+        const my = H - ((m * 73 + state.elapsed * 58) % H);
+        ctx.fillRect(mx, my, 2.5, 6);
+      }
+    }
+
+    // Sleek holographic floor guide chevrons ONLY during automatic forward walking / turning!
+    if (rail.walking) {
+      ctx.save();
+      ctx.strokeStyle = st.accent;
+      for (let k = 0; k < 4; k++) {
+        const z = ((k / 4 + rail.depthScroll * 1.4) % 1.0);
+        const pM = project(0, z, 0);
+        ctx.globalAlpha = (1 - Math.abs(z - 0.55)) * 0.65;
+        ctx.lineWidth = 2 + z * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(pM.x - 36 * z, pM.y - 2);
+        ctx.lineTo(pM.x, pM.y - 16 * z - 2);
+        ctx.lineTo(pM.x + 36 * z, pM.y - 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (state.p1.odTimer > 0 || state.p2.odTimer > 0) {
+      ctx.strokeStyle = 'rgba(244, 114, 182, ' + (0.45 + 0.35 * Math.sin(state.elapsed * 14)).toFixed(2) + ')';
+      ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10);
+    } else if (state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10);
+    }
+  }
+
+  // ---------- Third-Person Operator (Fix #5: Auto-Fade when reticle aims near operator) ----------
+  // ---------- DOOM 2016 Style First-Person Hands & 6-Weapon Viewmodel ----------
+  function drawFirstPersonWeapon(p) {
+    const isPortrait = H > W;
+    const rawId = p.odTimer > 0 ? 'rail' : p.weapon;
+    const w = WEAPONS[rawId] || WEAPONS.p_mg;
+    const wId = w.fpStyle || 'mg';
+    const accent = p.odTimer > 0 ? '#f472b6' : w.color;
+    const spr = IMG['fp_' + wId] || IMG.fp_mg;
+
+    const aimNormX = (p.aimX / W) - 0.5;
+    const aimNormY = (p.aimY / H) - 0.5;
+    const walkBobX = rail.walking ? Math.sin(rail.stepClock * 8.5) * 14 : Math.sin(state.elapsed * 1.9) * 3.5;
+    const walkBobY = rail.walking ? Math.abs(Math.cos(rail.stepClock * 8.5)) * 12 : Math.sin(state.elapsed * 3.4) * 3.0;
+    const reloadDrop = p.reloading > 0 ? (Math.sin(Math.min(1, p.reloading) * Math.PI) * 58 + 26) : 0;
+    const reloadTilt = p.reloading > 0 ? -0.28 : 0;
+    const dodgeDip = p.dodgeTimer > 0 ? 52 : 0;
+    const vibPower = p.recoil * (p.gunVib || 1.0);
+    const vibX = p.recoil > 0.02 ? Math.sin(state.elapsed * 95 + (p.gunVibSeed || 0)) * 7.5 * vibPower : 0;
+    const vibY = p.recoil > 0.02 ? Math.cos(state.elapsed * 118 + (p.gunVibSeed || 0)) * 5.8 * vibPower : 0;
+    const vibRot = p.recoil > 0.02 ? Math.sin(state.elapsed * 88 + (p.gunVibSeed || 0)) * 0.042 * vibPower : 0;
+    const recoilKick = p.recoil * 28 * (p.gunVib || 1.0);
+
+    // v8.6 Sleek Non-Obstructive Weapon Scale + Crisp Gun-Only Recoil Vibration
+    const spriteW = isPortrait ? Math.min(W * 0.56, 224) : Math.min(W * 0.32, 315);
+    const spriteH = spriteW * 0.75; // 4:3 viewmodel aspect ratio
+    const splitFp = settings.players === 2 && !net.active;
+    const baseX = (splitFp ? (p.id === 1 ? W * 0.32 : W * 0.76) : (isPortrait ? W * 0.66 : W * 0.74)) + aimNormX * 44 + walkBobX + vibX;
+    const baseY = H - (isPortrait ? 44 : 26) + walkBobY + recoilKick + vibY + reloadDrop + dodgeDip;
+
+    // Auto-fade weapon to 44% opacity if aiming into lower-right or a close monster enters gun zone!
+    let obstructsView = (p.aimX > baseX - spriteW * 0.5 && p.aimY > baseY - spriteH * 0.9);
+    if (!obstructsView) {
+      for (let i = 0; i < state.enemies.length; i++) {
+        const en = state.enemies[i];
+        if (en.z > 0.64 && en.nx > 0.05) { obstructsView = true; break; }
+      }
+    }
+
+    ctx.save();
+    ctx.globalAlpha = obstructsView ? 0.44 : 0.94;
+    ctx.translate(baseX, baseY);
+    ctx.rotate(aimNormX * 0.14 + reloadTilt - p.recoil * 0.055 + vibRot);
+
+    // 3D Self-Luminous Muzzle Flash Burst (Pack #23, additive blending, zero shadowBlur!)
+    if (p.recoil > 0.34 && p.reloading <= 0) {
+      const fx = -spriteW * 0.22, fy = -spriteH * 0.68;
+      const mfSpr = IMG.vfx_muzzle_flash;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(0.96, p.recoil * 1.1);
+      if (mfSpr && mfSpr.complete && mfSpr.naturalWidth > 0) {
+        const ms = spriteW * (0.34 + p.recoil * 0.22);
+        ctx.translate(fx, fy);
+        ctx.rotate((state.elapsed * 37) % (Math.PI * 2));
+        ctx.drawImage(mfSpr, -ms * 0.5, -ms * 0.5, ms, ms);
+      } else {
+        ctx.fillStyle = accent;
+        ctx.beginPath(); ctx.arc(fx, fy, spriteW * (0.09 + p.recoil * 0.07), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Draw hyper-detailed DOOM 2016 transparent WebP weapon viewmodel!
+    if (spr && spr.complete && spr.naturalWidth > 0) {
+      ctx.drawImage(spr, -spriteW * 0.52, -spriteH * 0.94, spriteW, spriteH);
+    }
+
+    // Compact diegetic ammo chip tucked cleanly on lower receiver
+    const chipX = spriteW * 0.12, chipY = -spriteH * 0.24;
+    ctx.fillStyle = 'rgba(2,6,23,0.82)';
+    ctx.strokeStyle = (w.isPrimary && p.mgMag <= Math.max(5, Math.round(p.maxMag * 0.15))) ? '#f43f5e' : accent;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(chipX - 20, chipY - 9, 40, 17);
+    ctx.strokeRect(chipX - 20, chipY - 9, 40, 17);
+    ctx.fillStyle = (w.isPrimary && p.mgMag <= Math.max(5, Math.round(p.maxMag * 0.15))) ? '#fda4af' : '#f8fafc';
+    ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center';
+    const readout = p.odTimer > 0 ? '∞' : (w.isPrimary ? (p.mgMag + '/' + p.maxMag) : (p.ammo[rawId] + '發'));
+    ctx.fillText(readout, chipX, chipY + 3);
+
+    ctx.restore();
+  }
+
+  function drawThirdPersonOperator(p) {
+    const pos = getOperatorPos(p);
+    const spr = IMG[p.op.sprite];
+    const h = Math.min(W, H) * 0.22;
+    const w = h * 0.84;
+
+    const nearAim = Math.hypot(p.aimX - pos.x, p.aimY - (pos.y - h * 0.5)) < h * 0.72;
+    ctx.save();
+    ctx.globalAlpha = nearAim ? 0.45 : 0.96;
+
+    if (p.shieldTimer > 0) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y - h * 0.45, h * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    if (p.odTimer > 0) {
+      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y - h * 0.45, h * 0.54, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.52)';
+    ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 4, w * 0.4, h * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    const tpVibX = p.recoil > 0.02 ? Math.sin(state.elapsed * 95 + (p.gunVibSeed || 0)) * 4.5 * p.recoil : 0;
+    const tpVibY = p.recoil > 0.02 ? p.recoil * 6.5 : 0;
+    if (spr && spr.complete && spr.naturalWidth > 0) ctx.drawImage(spr, pos.x - w * 0.5 + tpVibX, pos.y - h + tpVibY, w, h);
+
+    if (p.recoil > 0.35) {
+      const mx = pos.x + (p.id === 1 ? 24 : -24), my = pos.y - h * 0.56;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(mx, my, 12 + p.recoil * 11, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCrates() {
+    for (let i = 0; i < state.crates.length; i++) {
+      const c = state.crates[i];
+      const pos = project(c.nx, c.z, -24);
+      const sz = 66 * pos.scale;
+      const bob = Math.sin(state.elapsed * 5.2 + c.uid) * 4 * pos.scale;
+      const spr = IMG[c.spriteKey || (c.kind === 'ammo' ? 'item_ammo_crate' : (c.kind === 'hp' ? 'item_medkit' : 'item_energy_cell'))];
+      ctx.save();
+      ctx.globalAlpha = (c.life < 1.8 && Math.floor(c.life * 8) % 2 === 0) ? 0.45 : 0.98;
+      // Glowing floor halo ring
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = Math.max(2, 2.8 * pos.scale);
+      ctx.beginPath();
+      ctx.ellipse(pos.x, pos.y + sz * 0.42, sz * 0.48, sz * 0.14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (spr && spr.complete && spr.naturalWidth > 0) {
+        ctx.drawImage(spr, pos.x - sz * 0.56, pos.y - sz * 0.56 + bob, sz * 1.12, sz * 1.12);
+      } else {
+        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = c.color; ctx.lineWidth = 3;
+        ctx.fillRect(pos.x - sz * 0.45, pos.y - sz * 0.45, sz * 0.9, sz * 0.9);
+        ctx.strokeRect(pos.x - sz * 0.45, pos.y - sz * 0.45, sz * 0.9, sz * 0.9);
+      }
+      ctx.font = '900 ' + Math.max(11, Math.round(13 * pos.scale)) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = '#020617'; ctx.strokeText(c.label, pos.x, pos.y - sz * 0.68 + bob);
+      ctx.fillStyle = c.color; ctx.fillText(c.label, pos.x, pos.y - sz * 0.68 + bob);
+      ctx.restore();
+    }
+  }
+
+  function drawBarrels() {
+    const spr = IMG.prop_barrel;
+    for (let i = 0; i < state.barrels.length; i++) {
+      const br = state.barrels[i], pos = project(br.nx, br.z, 0);
+      const bh = Math.min(W, H) * 0.20 * pos.scale, bw = bh * 0.68;
+      const pulse = 0.55 + 0.35 * Math.sin(state.elapsed * 7.5 + br.uid);
+      ctx.save();
+      // Subtle floor hazard aura ring
+      ctx.strokeStyle = 'rgba(251, 146, 60, ' + pulse.toFixed(2) + ')';
+      ctx.lineWidth = Math.max(2, 3 * pos.scale);
+      ctx.beginPath();
+      ctx.ellipse(pos.x, pos.y - bh * 0.05, bw * 0.62, bh * 0.14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (spr && spr.complete && spr.naturalWidth > 0) {
+        ctx.drawImage(spr, pos.x - bw * 0.5, pos.y - bh, bw, bh);
+        if (br.hitFlash > 0) {
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+          ctx.fillRect(pos.x - bw * 0.46, pos.y - bh * 0.96, bw * 0.92, bh * 0.92);
+        }
+      } else {
+        ctx.fillStyle = br.hitFlash > 0 ? '#fef08a' : '#dc2626';
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+        ctx.fillRect(pos.x - bw * 0.5, pos.y - bh, bw, bh);
+        ctx.strokeRect(pos.x - bw * 0.5, pos.y - bh, bw, bh);
+      }
+
+      // Crisp floating prompt above barrel
+      const tagY = pos.y - bh - 8;
+      ctx.font = '900 ' + Math.max(11, Math.round(13 * pos.scale)) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = '#020617';
+      ctx.strokeText('☢ 射爆油桶!', pos.x, tagY);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('☢ 射爆油桶!', pos.x, tagY);
+      ctx.restore();
+    }
+  }
+
+  function drawDeathGhosts() {
+    for (let i = 0; i < state.deathGhosts.length; i++) {
+      const g = state.deathGhosts[i], t = Math.max(0, g.life / g.maxLife);
+      const spr = IMG[g.spriteKey];
+      ctx.save();
+      ctx.globalAlpha = t * 0.78;
+      const sc = 0.6 + 0.4 * t;
+      const nw = g.w * sc, nh = g.h * sc;
+      if (spr && spr.complete && spr.naturalWidth > 0) {
+        ctx.drawImage(spr, g.cx - nw * 0.5, g.y + (1 - t) * 28, nw, nh);
+      }
+      ctx.strokeStyle = g.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(g.cx, g.cy, (1 - t) * Math.min(g.w, 120) * 0.85, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawBranchChoice() {
+    if (!state.branchChoice) return;
+    const bc = state.branchChoice;
+    const drawGate = (gx, gy, label, sub, hp, col) => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 12, 26, 0.88)';
+      ctx.strokeStyle = col; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(gx, gy, 76, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(gx, gy, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = col;
+      ctx.fillText(label, gx, gy - 8);
+      ctx.font = '800 11.5px sans-serif'; ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(sub, gx, gy + 14);
+      ctx.fillStyle = '#fde047'; ctx.fillText('射擊選擇 (' + Math.ceil(bc.timer) + 's)', gx, gy + 34);
+      ctx.restore();
+    };
+    drawGate(W * 0.28, H * 0.44, bc.leftLabel, bc.leftSub, bc.leftHp, '#34d399');
+    drawGate(W * 0.72, H * 0.44, bc.rightLabel, bc.rightSub, bc.rightHp, '#fde047');
+  }
+
+  function drawAllies() {
+    for (let i = 0; i < state.allies.length; i++) {
+      const a = state.allies[i];
+      const pos = project(a.nx, a.z, 0);
+      const ah = Math.min(W, H) * 0.24 * pos.scale, aw = ah * 0.78;
+      const spr = IMG[a.key];
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(pos.x, pos.y, aw * 0.36, ah * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+      if (spr && spr.complete && spr.naturalWidth > 0) ctx.drawImage(spr, pos.x - aw * 0.5, pos.y - ah, aw, ah);
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.94)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.fillRect(pos.x - 50, pos.y - ah - 28, 100, 22); ctx.strokeRect(pos.x - 50, pos.y - ah - 28, 100, 22);
+      ctx.fillStyle = '#6ee7b7'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('勿射！' + a.name, pos.x, pos.y - ah - 17);
+    }
+  }
+
+  function drawEnemies() {
+    const list = state.enemies.slice().sort((a, b) => a.z - b.z);
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const box = getEnemyBox(e);
+      const spr = IMG[e.spriteKey] || IMG[e.key];
+      let alpha = 1.0;
+      if (e.ability === 'phase' && e.stunTimer <= 0 && e.z < 0.72) alpha = 0.4 + 0.45 * Math.abs(Math.sin(state.elapsed * 3.5 + e.uid));
+      else if (e.ability === 'decoyUnit') alpha = 0.7;
+
+      const isFarLod = !e.isBoss && box.w < 34;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(SHADOW_CANVAS, box.cx - box.w * 0.46, box.bottomY - box.h * 0.09, box.w * 0.92, box.h * 0.18);
+
+      // Elite / Epic Tier Ground Aura (skipped on distant LOD)
+      if (!isFarLod && (e.tier === 'elite' || e.tier === 'epic')) {
+        ctx.strokeStyle = e.tier === 'epic' ? '#e879f9' : '#fbbf24';
+        ctx.lineWidth = e.tier === 'epic' ? 3.5 : 2.5;
+        ctx.beginPath(); ctx.ellipse(box.cx, box.bottomY, box.w * 0.46, box.h * 0.11, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Clear red imminent-attack warning ring on close SCPs
+      if (!e.isBoss && e.z > 0.74) {
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(box.cx, box.bottomY, box.w * 0.48, box.h * 0.13, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fda4af'; ctx.fillText('⚠ 即將攻擊!', box.cx, box.y - 22);
+      }
+
+      // Boss Wind-Up / Stagger Visual Posture
+      ctx.save();
+      if (e.isBoss && e.bossAnim === 'windup') {
+        const shakeX = Math.sin(state.elapsed * 28) * 6;
+        ctx.translate(shakeX, -8);
+      } else if (e.isBoss && e.bossAnim === 'stagger') {
+        ctx.translate(0, 12);
+      }
+      if (spr && spr.complete && spr.naturalWidth > 0) ctx.drawImage(spr, box.x, box.y, box.w, box.h);
+
+      if (e.hitFlash > 0) {
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+
+      // Fix #9: Enhanced Freeze & Burn overlays
+      if (e.freezeTimer > 0) {
+        ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 3.5;
+        ctx.strokeRect(box.x + 4, box.y + 4, box.w - 8, box.h - 8);
+      }
+      if (e.burnTimer > 0) {
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+      }
+
+      if (e.isBoss && e.phase2Triggered) {
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.68)'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(box.cx, box.bottomY, box.w * 0.52, box.h * 0.14, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (!e.isBoss && !isFarLod && (e.hp < e.maxHp || e.tier === 'elite' || e.tier === 'epic')) {
+        const bw = Math.max(44, box.w * 0.64), bh = e.tier === 'epic' ? 7 : 5;
+        ctx.globalAlpha = 0.94; ctx.fillStyle = '#0f172a'; ctx.fillRect(box.cx - bw * 0.5, box.y - 11, bw, bh);
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(box.cx - bw * 0.5, box.y - 11, bw * Math.max(0, e.displayHp / e.maxHp), bh);
+        ctx.fillStyle = e.tier === 'epic' ? '#e879f9' : (e.tier === 'elite' ? '#fbbf24' : '#f43f5e');
+        ctx.fillRect(box.cx - bw * 0.5, box.y - 11, bw * Math.max(0, e.hp / e.maxHp), bh);
+        if (e.tier === 'elite' || e.tier === 'epic') {
+          ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = e.tier === 'epic' ? '#f5d0fe' : '#fef08a';
+          ctx.fillText(e.tier === 'epic' ? '史詩' : '菁英', box.cx, box.y - 15);
+        }
+      }
+
+      // Active Counter-Attacking Elite / Epic Interrupt Ring (Teleport vs Heavy Charge)!
+      if (!e.isBoss && e.chargeRing) {
+        const cr = e.chargeRing;
+        const isTp = cr.kind === 'teleport';
+        const rx = box.cx;
+        const ry = box.y + box.h * (isTp ? 0.32 : 0.42);
+        const baseR = Math.max(24, box.w * 0.26);
+        const pctT = Math.max(0, cr.timer / cr.maxTime);
+        const pctH = Math.max(0, cr.hp / cr.maxHp);
+        ctx.save();
+        ctx.globalAlpha = 1;
+        // Body aura: violet flicker for teleport, pulsing red glow for heavy charge
+        const glowPulse = 0.26 + 0.24 * Math.abs(Math.sin(state.elapsed * 16));
+        ctx.strokeStyle = isTp ? ('rgba(192, 132, 252, ' + (glowPulse + 0.35).toFixed(2) + ')') : ('rgba(244, 63, 94, ' + (glowPulse + 0.4).toFixed(2) + ')');
+        ctx.lineWidth = 4;
+        ctx.strokeRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4);
+        if (!isTp) {
+          ctx.fillStyle = 'rgba(225, 29, 72, ' + glowPulse.toFixed(2) + ')';
+          ctx.fillRect(box.x, box.y, box.w, box.h);
+        }
+        // Shrinking outer countdown ring
+        ctx.strokeStyle = isTp ? '#c084fc' : '#fbbf24'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(rx, ry, baseR * (1 + pctT * 0.8), 0, Math.PI * 2); ctx.stroke();
+        // Inner interrupt target circle
+        ctx.fillStyle = isTp ? 'rgba(139, 92, 246, 0.34)' : 'rgba(225, 29, 72, 0.36)';
+        ctx.strokeStyle = isTp ? '#e879f9' : '#f43f5e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(rx, ry, baseR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Remaining ring HP arc
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(rx, ry, baseR - 3, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pctH); ctx.stroke();
+        const tag = isTp ? '⚡ 瞬移預告! 打斷' : '💥 衝鋒蓄力! 打斷';
+        ctx.font = '900 11.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#020617';
+        ctx.strokeText(tag, rx, ry - baseR - 9);
+        ctx.fillStyle = isTp ? '#f5d0fe' : '#fde047';
+        ctx.fillText(tag, rx, ry - baseR - 9);
+        ctx.restore();
+      }
+
+      // Giant Boss Multi-Ring Weakpoint Bullseyes! (Requirement #2)
+      if (e.isBoss && e.bullseyes.length > 0) {
+        ctx.globalAlpha = 1;
+        for (let bIdx = 0; bIdx < e.bullseyes.length; bIdx++) {
+          const be = e.bullseyes[bIdx];
+          const rx = box.cx + be.offX * box.w;
+          const ry = box.y + box.h * (0.44 + be.offY);
+          const baseR = Math.max(36, box.w * 0.16);
+          const pctTime = Math.max(0, be.timer / be.maxTime);
+          const pctHp = Math.max(0, be.hp / be.maxHp);
+
+          // 3D Self-Luminous Boss Weakpoint Halo (Pack #23)
+          const wpSpr = IMG.vfx_boss_weakpoint;
+          if (wpSpr && wpSpr.complete && wpSpr.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.82;
+            ctx.translate(rx, ry);
+            ctx.rotate(state.elapsed * 2.4 + bIdx);
+            const ws = baseR * 2.75;
+            ctx.drawImage(wpSpr, -ws * 0.5, -ws * 0.5, ws, ws);
+            ctx.restore();
+          }
+          // Shrinking outer amber countdown ring
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(rx, ry, baseR * (1 + pctTime * 0.85), 0, Math.PI * 2); ctx.stroke();
+
+          // Concentric red-white-gold Bullseye target!
+          ctx.fillStyle = 'rgba(225, 29, 72, 0.36)'; ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(rx, ry, baseR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(rx, ry, baseR * 0.62, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(rx, ry, baseR * 0.24, 0, Math.PI * 2); ctx.fill();
+
+          // Crosshair lines across bullseye
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(rx - baseR * 1.15, ry); ctx.lineTo(rx + baseR * 1.15, ry);
+          ctx.moveTo(rx, ry - baseR * 1.15); ctx.lineTo(rx, ry + baseR * 1.15);
+          ctx.stroke();
+
+          // Bullseye HP gauge arc
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(rx, ry, baseR - 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pctHp); ctx.stroke();
+
+          ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+          ctx.lineWidth = 3; ctx.strokeStyle = '#020617';
+          ctx.strokeText('◎ ' + e.bullseyeLabel, rx, ry - baseR - 10);
+          ctx.fillStyle = '#fef08a'; ctx.fillText('◎ ' + e.bullseyeLabel, rx, ry - baseR - 10);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawProjectiles() {
+    for (let i = 0; i < state.projectiles.length; i++) {
+      const pr = state.projectiles[i];
+      const pos = project(pr.nx, pr.z, -48);
+      const r = 38 * pos.scale;
+      ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(pr.rot);
+      ctx.fillStyle = pr.hitFlash > 0 ? '#ffffff' : '#1e293b'; ctx.strokeStyle = pr.color; ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2, rad = k % 2 === 0 ? r : r * 0.78;
+        if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(pos.x, pos.y, r * 1.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r * 1.08, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0, pr.hp / pr.maxHp)); ctx.stroke();
+      ctx.font = '900 ' + Math.max(12, Math.round(14 * pos.scale)) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#020617';
+      ctx.strokeText('攔截! ' + pr.label, pos.x, pos.y - r * 1.45);
+      ctx.fillStyle = '#fef08a'; ctx.fillText('攔截! ' + pr.label, pos.x, pos.y - r * 1.45);
+      ctx.restore();
+    }
+  }
+
+  // v8.1 High-Contrast DOOM Tactical FPS Crosshair + Live Weapon Ammo Bar
+  function drawReticle(p) {
+    const x = Math.max(20, Math.min(W - 20, p.aimX || W * 0.5));
+    const y = Math.max(20, Math.min(H - 20, p.aimY || H * 0.45));
+    const w = WEAPONS[p.weapon] || WEAPONS.p_mg;
+    const col = p.odTimer > 0 ? '#f472b6' : (w.color || p.color || '#38bdf8');
+    const spread = (p.firing ? 5 : 0) + p.hitPulse * 7;
+    const r = (p.odTimer > 0 ? 34 : (w.fpStyle === 'sg' ? 32 : 25)) + spread;
+    const rot = state.elapsed * (p.firing ? 5.2 : 1.4) * (p.id === 1 ? 1 : -1);
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (state.phase === 'cutscene') ctx.globalAlpha = 0.55;
+
+    // 1. Rotating outer tactical bracket arcs with crisp dark halo
+    ctx.save();
+    ctx.rotate(rot);
+    for (let k = 0; k < 4; k++) {
+      const a0 = k * Math.PI * 0.5 + 0.22, a1 = (k + 1) * Math.PI * 0.5 - 0.22;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.88)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Classic high-contrast FPS crosshair ticks (+) so aim point is unmistakably clear!
+    const tIn = 7 + spread * 0.35, tOut = r + 7;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-tOut, 0); ctx.lineTo(-tIn, 0);
+    ctx.moveTo(tIn, 0);  ctx.lineTo(tOut, 0);
+    ctx.moveTo(0, -tOut); ctx.lineTo(0, -tIn);
+    ctx.moveTo(0, tIn);  ctx.lineTo(0, tOut);
+    ctx.stroke();
+
+    ctx.strokeStyle = p.hitPulse > 0.2 ? '#fef08a' : '#f8fafc'; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-tOut, 0); ctx.lineTo(-tIn, 0);
+    ctx.moveTo(tIn, 0);  ctx.lineTo(tOut, 0);
+    ctx.moveTo(0, -tOut); ctx.lineTo(0, -tIn);
+    ctx.moveTo(0, tIn);  ctx.lineTo(0, tOut);
+    ctx.stroke();
+
+    // 3. Center laser dot with dark ring
+    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.odTimer > 0 ? '#f472b6' : '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+
+    // 4. Hit marker X flash
+    if (p.hitMarkerTimer > 0) {
+      const hm = 10 + (p.hitMarkerTimer / 0.18) * 8;
+      ctx.strokeStyle = p.hitMarkerCol || '#fde047'; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-hm, -hm); ctx.lineTo(-4, -4);
+      ctx.moveTo(hm, -hm); ctx.lineTo(4, -4);
+      ctx.moveTo(-hm, hm); ctx.lineTo(-4, 4);
+      ctx.moveTo(hm, hm); ctx.lineTo(4, 4);
+      ctx.stroke();
+    }
+
+    // 5. Live micro ammo / reload bar underneath reticle (all primary & secondary weapons)
+    if (p.odTimer <= 0) {
+      let pct = 1, low = false;
+      if (p.reloading > 0) {
+        pct = 1 - Math.min(1, p.reloading / (w.reloadTime || 1.1));
+        low = true;
+      } else if (w.isPrimary) {
+        const cap = p.primaryMaxMag || w.magSize || 48;
+        pct = Math.max(0, Math.min(1, p.primaryMag / cap));
+        low = pct <= 0.22;
+      } else {
+        const cap = Math.max(1, w.startAmmo || 8);
+        pct = Math.max(0, Math.min(1, (p.ammo[p.weapon] || 0) / cap));
+        low = (p.ammo[p.weapon] || 0) <= 1;
+      }
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      ctx.fillRect(-24, r + 9, 48, 6);
+      ctx.fillStyle = p.reloading > 0 ? '#fbbf24' : (low ? '#f43f5e' : col);
+      ctx.fillRect(-23, r + 10, 46 * pct, 4);
+    }
+    if (settings.players === 2) {
+      ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#020617';
+      const pTag = p.id === 1 ? 'P1' : 'P2';
+      ctx.strokeText(pTag, 0, -r - 11);
+      ctx.fillStyle = p.id === 1 ? '#38bdf8' : '#fbbf24';
+      ctx.fillText(pTag, 0, -r - 11);
+    }
+    ctx.restore();
+  }
+
+  function drawEffects() {
+    if (state.beams.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < state.beams.length; i++) {
+        const b = state.beams[i], a = Math.max(0, b.life / b.maxLife);
+        // Outer additive energy aura (zero shadowBlur!)
+        ctx.globalAlpha = a * 0.32;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = b.width * (1.7 + a * 0.8);
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        // Main vibrant beam
+        ctx.globalAlpha = a * 0.90;
+        ctx.lineWidth = b.width * (0.72 + a * 0.55);
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        // White-hot core
+        ctx.globalAlpha = a * 0.96;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(2, b.width * 0.36 * a);
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        // Multi-ray muzzle starburst flash
+        if (a > 0.35) {
+          const mr = (18 + b.width * 1.45) * a;
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = Math.max(2, 4 * a);
+          ctx.beginPath();
+          for (let r = 0; r < 6; r++) {
+            const ang = r * (Math.PI / 3) + i * 0.7;
+            ctx.moveTo(b.x1, b.y1);
+            ctx.lineTo(b.x1 + Math.cos(ang) * mr, b.y1 + Math.sin(ang) * mr);
+          }
+          ctx.stroke();
+        }
+        // Impact star-spark & blast ring
+        if (b.wpn === 'rpg' || b.wpn === 'cryo') {
+          ctx.globalAlpha = a * 0.42;
+          ctx.fillStyle = b.wpn === 'rpg' ? '#f97316' : '#67e8f9';
+          ctx.beginPath(); ctx.arc(b.x2, b.y2, b.ringR * (1.2 - a * 0.4), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = a * 0.88;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(b.x2, b.y2, b.ringR * (1.25 - a * 0.45), 0, Math.PI * 2); ctx.stroke();
+        const ir = (14 + b.width * 0.9) * a;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(b.x2 - ir, b.y2); ctx.lineTo(b.x2 + ir, b.y2);
+        ctx.moveTo(b.x2, b.y2 - ir); ctx.lineTo(b.x2, b.y2 + ir);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // v8.7 Expanding Additive Shockwave Rings (zero shadowBlur!)
+    if (state.shockwaves.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < state.shockwaves.length; i++) {
+        const sw = state.shockwaves[i];
+        const t = Math.max(0, sw.life / sw.maxLife);
+        const rad = sw.maxR * (1 - t * 0.82);
+        ctx.globalAlpha = t * 0.82;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(1.5, sw.lineWidth * t);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // v8.7 Spinning Ejected Brass Shell Casings
+    if (state.shells.length > 0) {
+      ctx.save();
+      for (let i = 0; i < state.shells.length; i++) {
+        const sh = state.shells[i];
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (sh.life / sh.maxLife) * 1.4);
+        ctx.translate(sh.x, sh.y);
+        ctx.rotate(sh.rot);
+        ctx.fillStyle = sh.color;
+        ctx.fillRect(-5, -2.5, 10, 5);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(-3, -1.5, 6, 1.5);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 3D Self-Luminous Combat VFX Sprites (Pack #23, additive blend)
+    if (state.vfxSprites.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < state.vfxSprites.length; i++) {
+        const vf = state.vfxSprites[i];
+        const spr = IMG[vf.key];
+        if (!spr || !spr.complete || !spr.naturalWidth) continue;
+        const t = Math.max(0, vf.life / vf.maxLife);
+        const sc = 0.65 + (1 - t) * 0.55;
+        const sz = vf.size * sc;
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.95, t * 1.35);
+        ctx.translate(vf.x, vf.y);
+        ctx.rotate(vf.rot);
+        ctx.drawImage(spr, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    for (let i = 0; i < state.particles.length; i++) {
+      const pt = state.particles[i];
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x - pt.r * 0.5, pt.y - pt.r * 0.5, pt.r, pt.r);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < state.floats.length; i++) {
+      const fl = state.floats[i];
+      ctx.globalAlpha = Math.min(1, fl.life / fl.maxLife * 1.4);
+      ctx.font = '900 ' + Math.round(17 * fl.scale) + 'px sans-serif';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#020617'; ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
+    }
+    ctx.globalAlpha = 1;
+
+    if (state.skillBannerTimer > 0 && state.skillBannerSprite && IMG[state.skillBannerSprite]) {
+      const spr = IMG[state.skillBannerSprite];
+      if (spr.complete && spr.naturalWidth > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(0.85, state.skillBannerTimer);
+        const sh = H * 0.34; ctx.drawImage(spr, W * 0.5 - sh * 0.5, H * 0.22, sh, sh); ctx.restore();
+      }
+    }
+
+    // Boss Claw/Blade Slash VFX across screen on hit!
+    if (state.slashFxTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = state.slashFxTimer * 2;
+      ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.18, H * 0.18); ctx.lineTo(W * 0.82, H * 0.78);
+      ctx.moveTo(W * 0.26, H * 0.14); ctx.lineTo(W * 0.86, H * 0.68);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (state.phase === 'playing' || state.phase === 'cutscene') {
+      drawReticle(state.p1);
+      if (settings.players === 2) drawReticle(state.p2);
+    }
+    if (state.flashTimer > 0) { ctx.fillStyle = 'rgba(248, 250, 252, ' + (state.flashTimer * 1.15).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+    if (state.hurtFlash > 0) { ctx.fillStyle = 'rgba(225, 29, 72, ' + (state.hurtFlash * 0.85).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+    if (state.phase === 'playing' && state.hp > 0 && state.hp <= state.maxHp * 0.35) {
+      const pulse = 0.14 + 0.14 * Math.abs(Math.sin(state.elapsed * 5.2));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(225, 29, 72, ' + pulse.toFixed(2) + ')';
+      ctx.lineWidth = Math.max(22, Math.min(W, H) * 0.055);
+      ctx.strokeRect(0, 0, W, H);
+      ctx.restore();
+    }
+    if (state.phase === 'playing' && (state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0)) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, W - 14, H - 14);
+      ctx.restore();
+    }
+    if (state.edgePulse && state.edgePulse.timer > 0) {
+      const ep = state.edgePulse.timer / state.edgePulse.maxTimer;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = ep * 0.55;
+      ctx.strokeStyle = state.edgePulse.color;
+      ctx.lineWidth = Math.max(16, Math.min(W, H) * 0.036);
+      ctx.strokeRect(4, 4, W - 8, H - 8);
+      ctx.restore();
+    }
+    if (state.bossStrobeTimer > 0) {
+      const strobe = 0.18 + 0.36 * Math.abs(Math.sin(state.elapsed * 14));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 63, 94, ' + strobe.toFixed(2) + ')';
+      ctx.lineWidth = Math.max(24, Math.min(W, H) * 0.06);
+      ctx.strokeRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  function draw3DOverlayHud() {
+    // Crisp 2D Tactical HUD Overlays aligned pixel-perfectly to 3D WebGL meshes!
+    // 1. Barrel floating prompts
+    for (let i = 0; i < state.barrels.length; i++) {
+      const br = state.barrels[i], pos = project(br.nx, br.z, -145);
+      ctx.save();
+      ctx.font = '900 ' + Math.max(11, Math.round(13 * pos.scale)) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#020617';
+      ctx.strokeText('☢ 射爆油桶!', pos.x, pos.y);
+      ctx.fillStyle = '#fde047'; ctx.fillText('☢ 射爆油桶!', pos.x, pos.y);
+      ctx.restore();
+    }
+    // 2. Crate labels
+    for (let i = 0; i < state.crates.length; i++) {
+      const c = state.crates[i], pos = project(c.nx, c.z, -145);
+      ctx.save();
+      ctx.font = '900 ' + Math.max(11, Math.round(13 * pos.scale)) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#020617';
+      ctx.strokeText(c.label, pos.x, pos.y);
+      ctx.fillStyle = c.color; ctx.fillText(c.label, pos.x, pos.y);
+      ctx.restore();
+    }
+    // 3. Ally "Do Not Shoot" badges
+    for (let i = 0; i < state.allies.length; i++) {
+      const a = state.allies[i], pos = project(a.nx, a.z, -210);
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.92)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      ctx.fillRect(pos.x - 52, pos.y - 12, 104, 22); ctx.strokeRect(pos.x - 52, pos.y - 12, 104, 22);
+      ctx.fillStyle = '#6ee7b7'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('勿射！' + a.name, pos.x, pos.y - 1);
+      ctx.restore();
+    }
+    // 4. Branch Choice Gate Labels
+    if (state.branchChoice) drawBranchChoice();
+
+    // 5. Enemy HP bars, Counter-Attack Interrupt Rings & Boss Weakpoint Tactical Readouts
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      if (e.hp <= 0) continue;
+      const box = getEnemyBox(e);
+      if (!e.isBoss && e.hp < e.maxHp) {
+        const bw = Math.max(40, Math.min(96, box.w * 0.8));
+        const bx = box.cx - bw * 0.5, by = box.y - 12;
+        ctx.fillStyle = 'rgba(2,6,23,0.85)'; ctx.fillRect(bx, by, bw, 7);
+        ctx.fillStyle = e.tier === 'epic' ? '#f59e0b' : (e.tier === 'elite' ? '#c084fc' : '#ef4444');
+        ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (e.hp / e.maxHp)), 5);
+      }
+      if (e.chargeRing && e.chargeRing.timer > 0) {
+        const prog = 1 - (e.chargeRing.timer / e.chargeRing.max);
+        const r = Math.max(24, 52 * box.scale * (1.2 - prog * 0.5));
+        ctx.save();
+        ctx.strokeStyle = prog > 0.7 ? '#f43f5e' : '#fbbf24';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(box.cx, box.y + box.h * 0.42, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#020617'; ctx.strokeText('⚡ 射爆打斷!', box.cx, box.y + box.h * 0.42 - r - 6);
+        ctx.fillStyle = '#fde047'; ctx.fillText('⚡ 射爆打斷!', box.cx, box.y + box.h * 0.42 - r - 6);
+        ctx.restore();
+      }
+      if (e.isBoss && e.bullseyes && e.bullseyes.length > 0) {
+        for (let b = 0; b < e.bullseyes.length; b++) {
+          const be = e.bullseyes[b];
+          const rx = box.cx + be.offX * box.w;
+          const ry = box.y + box.h * (0.44 + be.offY);
+          const rr = Math.max(26, box.w * 0.13);
+          ctx.save();
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(rx - rr - 6, ry); ctx.lineTo(rx + rr + 6, ry); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(rx, ry - rr - 6); ctx.lineTo(rx, ry + rr + 6); ctx.stroke();
+          ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.lineWidth = 3; ctx.strokeStyle = '#020617'; ctx.strokeText('◎ 3D弱點', rx, ry - rr - 6);
+          ctx.fillStyle = '#fde047'; ctx.fillText('◎ 3D弱點', rx, ry - rr - 6);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function render(dt) {
+    const use3D = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready);
+    if (use3D) {
+      ThreeEngine.render(dt || 0.016);
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      if (state.phase !== 'lobby') {
+        draw3DOverlayHud();
+        drawDeathGhosts();
+        if (net.active) {
+          drawFirstPersonWeapon(getLocalPlayer());
+        } else {
+          drawFirstPersonWeapon(state.p1);
+          if (settings.players === 2) drawFirstPersonWeapon(state.p2);
+        }
+        drawEffects();
+      }
+      ctx.restore();
+      return;
+    }
+
+    ctx.save();
+    if (Math.abs(rail.rollAngle) > 0.001) {
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.rotate(rail.rollAngle);
+      ctx.translate(-W * 0.5, -H * 0.5);
+    }
+    if (state.shakeTimer > 0) {
+      ctx.translate((Math.random() - 0.5) * 2 * state.shakeAmp, (Math.random() - 0.5) * 2 * state.shakeAmp);
+    }
+    drawSceneEnvironment();
+    drawBarrels();
+    drawDeathGhosts();
+    drawEnemies();
+    drawProjectiles();
+    if (state.phase !== 'lobby') {
+      if (net.active) {
+        drawFirstPersonWeapon(getLocalPlayer());
+      } else {
+        drawFirstPersonWeapon(state.p1);
+        if (settings.players === 2) drawFirstPersonWeapon(state.p2);
+      }
+    }
+    drawEffects();
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTime) / 1000));
+    lastTime = ts;
+    update(dt);
+    render(dt);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ---------- Pointer / Multi-Touch Controls ----------
+  function assignPlayerForPointer(x) {
+    if (net.active) return getLocalPlayer();
+    if (settings.players === 1) return state.p1;
+    const p1Active = Array.from(activePointers.values()).includes(1);
+    const p2Active = Array.from(activePointers.values()).includes(2);
+    if (x < W * 0.5) return p1Active && !p2Active ? state.p2 : state.p1;
+    return p2Active && !p1Active ? state.p1 : state.p2;
+  }
+
+  function localAction(act, val) {
+    if (isOnlineGuest()) {
+      netSend({ t: 'act', act, val });
+      return;
+    }
+    const lp = getLocalPlayer();
+    if (act === 'slot') selectSlot(lp, val);
+    else if (act === 'weapon') selectWeapon(lp, val);
+    else if (act === 'reload') manualReload(lp);
+    else if (act === 'swap') quickToggleWeapon(lp);
+    else if (act === 'cycle') cycleWeapon(lp, val);
+    else if (act === 'skill') activateOperatorSkill(lp);
+    else if (act === 'dodge') triggerDodge(lp);
+    else if (act === 'cutscene') advanceCutsceneBeat();
+    else if (act === 'skip_cutscene') finishCutscene();
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (state.phase === 'cutscene') { localAction('cutscene'); return; }
+    if (state.phase !== 'playing') return;
+    if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); localAction('reload'); return; }
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const p = assignPlayerForPointer(x);
+    activePointers.set(e.pointerId, p.id);
+    p.aimX = x; p.aimY = y; p.firing = true;
+    if (isOnlineGuest()) {
+      p.recoil = Math.min(1, (p.recoil || 0) + 0.35);
+      netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(y / Math.max(1, H)).toFixed(4), f: 1, tap: 1 });
+      return;
+    }
+    if (p.fireCd <= 0) fireShot(x, y, p);
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', function (e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const pid = activePointers.get(e.pointerId);
+    if (pid) {
+      const p = pid === 1 ? state.p1 : state.p2;
+      p.aimX = x; p.aimY = y;
+      if (isOnlineGuest()) {
+        const now = performance.now();
+        if (now - net.inputTimer >= 38) {
+          net.inputTimer = now;
+          netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(y / Math.max(1, H)).toFixed(4), f: p.firing ? 1 : 0 });
+        }
+      }
+    } else if (e.pointerType === 'mouse' && state.phase === 'playing') {
+      const lp = getLocalPlayer();
+      lp.aimX = x; lp.aimY = y;
+      if (isOnlineGuest()) {
+        const now = performance.now();
+        if (now - net.inputTimer >= 65) {
+          net.inputTimer = now;
+          netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(y / Math.max(1, H)).toFixed(4), f: lp.firing ? 1 : 0 });
+        }
+      }
+    }
+  }, { passive: true });
+
+  function releasePointer(e) {
+    const pid = activePointers.get(e.pointerId);
+    if (pid) {
+      activePointers.delete(e.pointerId);
+      if (!Array.from(activePointers.values()).includes(pid)) {
+        const p = pid === 1 ? state.p1 : state.p2;
+        p.firing = false;
+        if (isOnlineGuest()) {
+          netSend({ t: 'inp', nx: +(p.aimX / Math.max(1, W)).toFixed(4), ny: +(p.aimY / Math.max(1, H)).toFixed(4), f: 0 });
+        }
+      }
+    }
+  }
+  canvas.addEventListener('pointerup', releasePointer);
+  canvas.addEventListener('pointercancel', releasePointer);
+  canvas.addEventListener('pointerleave', releasePointer);
+
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (state.phase === 'playing') openPause();
+      else if (state.phase === 'paused') closePause();
+      return;
+    }
+    if (state.phase === 'cutscene' && (e.code === 'Space' || e.code === 'Enter')) { advanceCutsceneBeat(); return; }
+    if (state.phase !== 'playing') return;
+    if (e.key === '1') localAction('slot', 0);
+    else if (e.key === '2') localAction('slot', 1);
+    else if (e.key === '3') localAction('slot', 2);
+    else if (e.key === '4') localAction('weapon', 'flame');
+    else if (e.key === '5') localAction('weapon', 'cryo');
+    else if (e.key === '6') localAction('weapon', 'rpg');
+    else if (e.code === 'KeyR') localAction('reload');
+    else if (e.code === 'KeyQ') { e.preventDefault(); localAction('swap'); }
+    else if (e.code === 'Tab') { e.preventDefault(); localAction('cycle', 1); }
+    else if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); localAction('skill'); }
+    else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); localAction('dodge'); }
+  });
+
+  // Mouse Wheel to smoothly cycle available weapons + Right-Click for quick manual reload
+  window.addEventListener('wheel', function (e) {
+    if (state.phase !== 'playing') return;
+    if (Math.abs(e.deltaY) < 4) return;
+    cycleWeapon(state.p1, e.deltaY > 0 ? 1 : -1);
+  }, { passive: true });
+
+  canvas.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (state.phase === 'playing') manualReload(state.p1);
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && state.phase === 'playing') openPause();
+  });
+
+  function openPause() {
+    if (state.phase !== 'playing') return;
+    state.phase = 'paused';
+    activePointers.clear(); state.p1.firing = false; state.p2.firing = false;
+    AudioEngine.stopBgm(); dom.pauseModal.classList.remove('hidden');
+  }
+  function closePause() {
+    if (state.phase !== 'paused') return;
+    state.phase = 'playing'; dom.pauseModal.classList.add('hidden');
+    AudioEngine.startBgm(state.bossEntity ? 'boss' : 'combat');
+  }
+
+  // ---------- UI Bindings ----------
+  dom.skipCineBtn.addEventListener('click', () => localAction('skip_cutscene'));
+  dom.emptyReloadPrompt.addEventListener('click', () => localAction('reload'));
+
+  dom.muteBtn.addEventListener('click', function () {
+    AudioEngine.init(); AudioEngine.setMuted(!AudioEngine.muted);
+    dom.muteBtn.textContent = AudioEngine.muted ? '🔇 靜音' : '🔊 音效';
+    if (!AudioEngine.muted) AudioEngine.startBgm(state.phase === 'lobby' ? (dom.tabPane0.classList.contains('active') ? 'lobby' : 'weapons') : (state.bossEntity ? 'boss' : 'combat'));
+  });
+  dom.pauseBtn.addEventListener('click', function () {
+    if (state.phase === 'playing') openPause(); else if (state.phase === 'paused') closePause();
+  });
+
+  dom.wSlot0Btn.addEventListener('click', () => localAction('slot', 0));
+  dom.wSlot1Btn.addEventListener('click', () => localAction('slot', 1));
+  dom.wSlot2Btn.addEventListener('click', () => localAction('slot', 2));
+
+  function updateLoadoutUi() {
+    const op = OPERATORS[settings.op1] || OPERATORS.mtf;
+    const pW = WEAPONS[op.primary];
+    const secMap = { sg: dom.secSgBtn, rail: dom.secRailBtn, flame: dom.secFlameBtn, cryo: dom.secCryoBtn, rpg: dom.secRpgBtn, magnum: dom.secMagnumBtn };
+    Object.keys(secMap).forEach((id) => secMap[id].classList.toggle('selected', settings.secLoadout.includes(id)));
+    const summaryTxt = op.name + '（' + pW.name + ' ' + pW.mag + '發）＋ ' + settings.secLoadout.map((id) => WEAPONS[id].name).join(' ＋ ');
+    dom.loadoutSummary.textContent = '目前配裝：' + summaryTxt;
+    if (dom.deployRecapBox) dom.deployRecapBox.textContent = '出擊配裝：' + summaryTxt;
+  }
+  function toggleSecondary(id) {
+    const idx = settings.secLoadout.indexOf(id);
+    if (idx !== -1) return; // keep 2 selected
+    settings.secLoadout.shift();
+    settings.secLoadout.push(id);
+    updateLoadoutUi();
+    if (state.phase === 'lobby' && !AudioEngine.muted) {
+      AudioEngine.init();
+      AudioEngine.startBgm('weapons');
+    }
+  }
+  dom.secSgBtn.addEventListener('click', () => toggleSecondary('sg'));
+  dom.secRailBtn.addEventListener('click', () => toggleSecondary('rail'));
+  dom.secFlameBtn.addEventListener('click', () => toggleSecondary('flame'));
+  dom.secCryoBtn.addEventListener('click', () => toggleSecondary('cryo'));
+  dom.secRpgBtn.addEventListener('click', () => toggleSecondary('rpg'));
+  if (dom.secMagnumBtn) dom.secMagnumBtn.addEventListener('click', () => toggleSecondary('magnum'));
+  dom.p1SkillBtn.addEventListener('click', () => localAction('skill'));
+  dom.p1ReloadBtn.addEventListener('click', () => localAction('reload'));
+  dom.p1SwapBtn.addEventListener('click', () => localAction('swap'));
+  dom.thumbSwapBtn.addEventListener('click', () => localAction('cycle', 1));
+  dom.thumbReloadBtn.addEventListener('click', () => localAction('reload'));
+  dom.thumbDodgeBtn.addEventListener('click', () => localAction('dodge'));
+  function setThumbSide(side) {
+    settings.thumbSide = side;
+    dom.handRightBtn.classList.toggle('selected', side === 'right');
+    dom.handLeftBtn.classList.toggle('selected', side === 'left');
+    dom.thumbDock.classList.toggle('left-hand', side === 'left');
+    updateHudDom(true);
+  }
+  dom.handRightBtn.addEventListener('click', () => setThumbSide('right'));
+  dom.handLeftBtn.addEventListener('click', () => setThumbSide('left'));
+  dom.devHandBtn.addEventListener('click', () => setThumbSide(settings.thumbSide === 'right' ? 'left' : 'right'));
+  settings.viewMode = 'fp';
+
+  dom.p2ReloadBtn.addEventListener('click', () => manualReload(state.p2));
+  dom.p2WpnCycle.addEventListener('click', () => cycleWeapon2P(state.p2));
+  dom.p2SkillBtn.addEventListener('click', () => activateOperatorSkill(state.p2));
+
+  function pickOp1(id) {
+    settings.op1 = id;
+    dom.opMtfBtn.classList.toggle('selected', id === 'mtf');
+    dom.opHeavyBtn.classList.toggle('selected', id === 'heavy');
+    dom.opSniperBtn.classList.toggle('selected', id === 'sniper');
+    updateLoadoutUi();
+  }
+  function pickOp2(id) {
+    settings.op2 = id;
+    dom.p2OpMtf.classList.toggle('selected', id === 'mtf');
+    dom.p2OpHeavy.classList.toggle('selected', id === 'heavy');
+    dom.p2OpSniper.classList.toggle('selected', id === 'sniper');
+  }
+  dom.opMtfBtn.addEventListener('click', () => pickOp1('mtf'));
+  dom.opHeavyBtn.addEventListener('click', () => pickOp1('heavy'));
+  dom.opSniperBtn.addEventListener('click', () => pickOp1('sniper'));
+  dom.p2OpMtf.addEventListener('click', () => pickOp2('mtf'));
+  dom.p2OpHeavy.addEventListener('click', () => pickOp2('heavy'));
+  dom.p2OpSniper.addEventListener('click', () => pickOp2('sniper'));
+
+  dom.modeCampaignBtn.addEventListener('click', function () {
+    settings.mode = 'campaign'; dom.modeCampaignBtn.classList.add('selected'); dom.modeEndlessBtn.classList.remove('selected');
+  });
+  dom.modeEndlessBtn.addEventListener('click', function () {
+    settings.mode = 'endless'; dom.modeEndlessBtn.classList.add('selected'); dom.modeCampaignBtn.classList.remove('selected');
+  });
+  dom.players1Btn.addEventListener('click', function () {
+    settings.players = 1; dom.players1Btn.classList.add('selected'); dom.players2Btn.classList.remove('selected');
+    dom.p2OpSelectWrap.style.display = 'none';
+  });
+  dom.players2Btn.addEventListener('click', function () {
+    settings.players = 2; dom.players2Btn.classList.add('selected'); dom.players1Btn.classList.remove('selected');
+    dom.p2OpSelectWrap.style.display = 'block';
+  });
+
+  dom.startBtn.addEventListener('click', startGame);
+  dom.resumeBtn.addEventListener('click', closePause);
+  dom.restartBtn.addEventListener('click', startGame);
+  dom.backLobbyBtn.addEventListener('click', function () {
+    state.phase = 'lobby'; AudioEngine.startBgm('lobby');
+    dom.pauseModal.classList.add('hidden'); dom.emptyReloadPrompt.style.display = 'none';
+    dom.bestScoreLine.textContent = '歷史最高分：' + loadBestScore().toLocaleString();
+    switchLobbyTab(0); dom.lobbyModal.classList.remove('hidden');
+  });
+
+  dom.devSpeedBtn.addEventListener('click', function () {
+    settings.speedMult = settings.speedMult === 1 ? 2 : 1;
+    dom.devSpeedBtn.textContent = '遊戲速度：' + settings.speedMult + 'x';
+    dom.devSpeedBtn.classList.toggle('selected', settings.speedMult === 2);
+  });
+  dom.devDiffBtn.addEventListener('click', function () {
+    settings.difficulty = settings.difficulty === 'normal' ? 'hard' : 'normal';
+    dom.devDiffBtn.textContent = '難度：' + (settings.difficulty === 'hard' ? '困難' : '普通');
+    dom.devDiffBtn.classList.toggle('selected', settings.difficulty === 'hard');
+  });
+  dom.devGodBtn.addEventListener('click', function () {
+    settings.godMode = !settings.godMode;
+    dom.devGodBtn.textContent = '無敵模式：' + (settings.godMode ? '開' : '關');
+    dom.devGodBtn.classList.toggle('selected', settings.godMode);
+  });
+  dom.devShakeBtn.addEventListener('click', function () {
+    settings.shakeEnabled = !settings.shakeEnabled;
+    dom.devShakeBtn.textContent = '畫面震動：' + (settings.shakeEnabled ? '開' : '關');
+    dom.devShakeBtn.classList.toggle('selected', settings.shakeEnabled);
+  });
+  dom.devSkipBtn.addEventListener('click', function () {
+    closePause();
+    enterStageWithCutscene((state.stageIdx + 1) % STAGES.length);
+  });
+  function jumpToStageTest(stageIdx, directBoss) {
+    const targetIdx = Math.max(0, Math.min(STAGES.length - 1, stageIdx));
+    if (state.phase === 'lobby' || state.phase === 'gameover' || state.phase === 'victory') {
+      startGame();
+    } else if (state.phase === 'paused') {
+      closePause();
+    }
+    if (directBoss) {
+      state.stageIdx = targetIdx;
+      state.segIdx = 2;
+      state.segKills = 0;
+      state.bossSpawned = false;
+      state.bossEntity = null;
+      state.enemies = []; state.projectiles = []; state.crates = []; state.allies = [];
+      rail.walking = false;
+      state.phase = 'playing';
+      dom.cutsceneBar.classList.remove('show');
+      const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; };
+      fill(state.p1); fill(state.p2);
+      spawnBossForCurrentStage();
+      updateHudDom(true);
+      showRadio('🧪 驗收模式：已直達 ' + getStageData().zone + ' 魔王戰（全彈補滿）！', 3.2);
+    } else {
+      enterStageWithCutscene(targetIdx);
+    }
+  }
+
+  dom.devBossBtn.addEventListener('click', function () { closePause(); spawnBossForCurrentStage(); });
+  if (dom.devBossDBtn) dom.devBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true); });
+  if (dom.lobbyQuickBossDBtn) dom.lobbyQuickBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true); });
+  if (dom.deployBossDBtn) dom.deployBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true); });
+  document.querySelectorAll('[data-lobby-stage]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      jumpToStageTest(parseInt(btn.getAttribute('data-lobby-stage'), 10) || 0, false);
+    });
+  });
+  document.querySelectorAll('[data-pause-stage]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      jumpToStageTest(parseInt(btn.getAttribute('data-pause-stage'), 10) || 0, false);
+    });
+  });
+  dom.devSkillBtn.addEventListener('click', function () {
+    state.p1.skillCharge = 100; state.p2.skillCharge = 100;
+    closePause(); activateOperatorSkill(state.p1);
+  });
+  dom.devAmmoBtn.addEventListener('click', function () {
+    const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; };
+    fill(state.p1); fill(state.p2);
+    closePause(); updateHudDom(true);
+  });
+
+  dom.playAgainBtn.addEventListener('click', startGame);
+  dom.resultLobbyBtn.addEventListener('click', function () {
+    state.phase = 'lobby'; dom.resultModal.classList.add('hidden');
+    dom.bestScoreLine.textContent = '歷史最高分：' + loadBestScore().toLocaleString();
+    switchLobbyTab(0); dom.lobbyModal.classList.remove('hidden');
+  });
+
+  dom.bestScoreLine.textContent = '歷史最高分：' + loadBestScore().toLocaleString();
+
+  function switchLobbyTab(idx) {
+    const btns = [dom.tabBtn0, dom.tabBtn1, dom.tabBtn2];
+    const panes = [dom.tabPane0, dom.tabPane1, dom.tabPane2];
+    for (let i = 0; i < 3; i++) {
+      btns[i].classList.toggle('active', i === idx);
+      panes[i].classList.toggle('active', i === idx);
+    }
+    updateLoadoutUi();
+  }
+  dom.tabBtn0.addEventListener('click', () => switchLobbyTab(0));
+  dom.tabBtn1.addEventListener('click', () => switchLobbyTab(1));
+  dom.tabBtn2.addEventListener('click', () => switchLobbyTab(2));
+  dom.nextToWeaponsBtn.addEventListener('click', () => switchLobbyTab(1));
+  dom.backToCharsBtn.addEventListener('click', () => switchLobbyTab(0));
+  dom.nextToDeployBtn.addEventListener('click', () => switchLobbyTab(2));
+  dom.backToWeaponsBtn.addEventListener('click', () => switchLobbyTab(1));
+
+
+  // ---------- v8.1 (Restored from v7.4) DOOM-Style 1-Character-Per-Page Carousel ----------
+  const HERO_PAGES = [
+    { id: 'heavy',  badge: 'HEAVY · 01 / 03',  title: '重裝火神（重火力壓制兵）', img: 'hero_heavy',  hp: 'HP 130', primary: '主武：彈鼓機槍 120發', color: '#fb923c', desc: '超高射速彈鼓掃射割草壓制，耐打穩重。<br>大招【O5 機甲掃蕩】：5秒無敵護盾＋全場重砲清彈！' },
+    { id: 'mtf',    badge: 'ASSAULT · 02 / 03', title: '九尾狐隊長（破門突擊隊）', img: 'hero_mtf',    hp: 'HP 105', primary: '主武：連散衝鋒 28發',  color: '#38bdf8', desc: '廣域扇形掃倒貼臉怪海，換彈極快全能。<br>大招【超載光束】：8秒雙聯雷射無限連發＋2倍傷害！' },
+    { id: 'sniper', badge: 'MARKSMAN · 03 / 03', title: '幽靈狙擊手（精準弱點專家）', img: 'hero_sniper', hp: 'HP 95',  primary: '主武：穿甲步槍 48發',  color: '#c084fc', desc: '單發貫穿雙目標，爆頭與魔王靶心傷害 2.8x。<br>大招【SRA 時停錨】：4.5秒全場定身＋全目標必爆擊！' }
+  ];
+  let heroPageIdx = 1;
+  function renderHeroCarousel() {
+    const h = HERO_PAGES[heroPageIdx];
+    settings.op1 = h.id;
+    dom.heroCarouselImg.src = GAME_ASSETS[h.img] || '';
+    dom.heroBadge.textContent = h.badge;
+    dom.heroBadge.style.color = h.color;
+    dom.heroBadge.style.background = h.color + '30';
+    dom.heroTitle.textContent = h.title;
+    dom.heroHpPill.textContent = h.hp;
+    dom.heroPrimaryPill.textContent = h.primary;
+    dom.heroDesc.innerHTML = h.desc;
+    dom.heroStage.style.borderColor = h.color;
+    dom.heroStage.style.boxShadow = '0 0 22px ' + h.color + '55';
+    [dom.heroDot0, dom.heroDot1, dom.heroDot2].forEach((d, i) => d.classList.toggle('active', i === heroPageIdx));
+    updateLoadoutUi();
+  }
+  function stepHeroPage(delta) {
+    heroPageIdx = (heroPageIdx + delta + HERO_PAGES.length) % HERO_PAGES.length;
+    AudioEngine.init();
+    AudioEngine.sfxReload();
+    renderHeroCarousel();
+  }
+  dom.heroPrevBtn.addEventListener('click', () => stepHeroPage(-1));
+  dom.heroNextBtn.addEventListener('click', () => stepHeroPage(1));
+  dom.heroDot0.addEventListener('click', () => { heroPageIdx = 0; renderHeroCarousel(); });
+  dom.heroDot1.addEventListener('click', () => { heroPageIdx = 1; renderHeroCarousel(); });
+  dom.heroDot2.addEventListener('click', () => { heroPageIdx = 2; renderHeroCarousel(); });
+
+  let swipeStartX = 0;
+  dom.heroCarousel.addEventListener('touchstart', (e) => { if (e.touches[0]) swipeStartX = e.touches[0].clientX; }, { passive: true });
+  dom.heroCarousel.addEventListener('touchend', (e) => {
+    if (!e.changedTouches[0]) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    if (Math.abs(dx) > 40) stepHeroPage(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  renderHeroCarousel();
+
+  loadMeta();
+  renderArmoryUi();
+  dom.openArmoryBtn.addEventListener('click', () => { renderArmoryUi(); dom.armoryModal.classList.remove('hidden'); });
+  dom.closeArmoryBtn.addEventListener('click', () => { dom.armoryModal.classList.add('hidden'); });
+  updateLoadoutUi();
+  // Auto-unlock Lobby BGM on first user gesture anywhere in the page (browser autoplay rule)
+  function unlockLobbyAudio() {
+    AudioEngine.init();
+    if (!AudioEngine.muted && state.phase === 'lobby' && AudioEngine.bgmMode !== 'lobby') {
+      AudioEngine.startBgm('lobby');
+    }
+  }
+  document.addEventListener('pointerdown', unlockLobbyAudio, { passive: true });
+  document.addEventListener('keydown', unlockLobbyAudio, { passive: true });
+
+  // ---------- v8.6 Dual-Track 2-Phone Online Co-op Engine (Zero-Server WebRTC + 4-Digit PeerJS) ----------
+  function setNetStatus(msg, color) {
+    if (!dom.netStatusBox) return;
+    dom.netStatusBox.textContent = msg;
+    dom.netStatusBox.style.color = color || '#93c5fd';
+  }
+
+  function updateNetBadgeUi() {
+    if (dom.netBadge) {
+      dom.netBadge.classList.toggle('show', net.active);
+      dom.netBadge.classList.toggle('guest', isOnlineGuest());
+      if (net.active) {
+        dom.netBadge.textContent = isOnlineHost() ? '📡 房主P1 · 3×怪/1.5×血' : '📡 隊友P2 · 3×怪/1.5×血';
+      }
+    }
+    if (dom.openOnlineBtn) {
+      dom.openOnlineBtn.classList.toggle('connected', net.active);
+    }
+    if (dom.netDisconnectBtn) {
+      dom.netDisconnectBtn.style.display = (net.active || net.pc || net.peer) ? 'block' : 'none';
+    }
+  }
+
+  function netDisconnect(silent) {
+    const wasActive = net.active;
+    try { if (net.dc) net.dc.close(); } catch (e) {}
+    try { if (net.pc) net.pc.close(); } catch (e) {}
+    try { if (net.conn) net.conn.close(); } catch (e) {}
+    try { if (net.peer) net.peer.destroy(); } catch (e) {}
+    net.dc = null; net.pc = null; net.conn = null; net.peer = null;
+    net.active = false; net.isHost = false; net.roomCode = '';
+    if (dom.netRoomCodeBox) dom.netRoomCodeBox.classList.add('hidden');
+    updateNetBadgeUi();
+    if (!silent && wasActive) {
+      setNetStatus('🔌 雙機連線已中斷，已切回本機模式。', '#fbbf24');
+      showRadio('🔌 雙機連線已中斷，可返回大廳重新配對。', 3.0);
+    }
+  }
+
+  function packPlayer(p) {
+    return [
+      p.op.id, p.weapon, p.mgMag, p.maxMag,
+      +(p.reloading || 0).toFixed(2), p.reloadMode || 'manual',
+      Math.round(p.skillCharge || 0), +(p.odTimer || 0).toFixed(2),
+      +(p.shieldTimer || 0).toFixed(2), +(p.critTimer || 0).toFixed(2),
+      +(p.dodgeTimer || 0).toFixed(2), +(p.dodgeCd || 0).toFixed(2),
+      p.score || 0,
+      +(p.aimX / Math.max(1, W)).toFixed(3), +(p.aimY / Math.max(1, H)).toFixed(3),
+      p.firing ? 1 : 0, +(p.recoil || 0).toFixed(2),
+      p.loadout[0], p.loadout[1], p.loadout[2],
+      p.ammo[p.loadout[1]] || 0, p.ammo[p.loadout[2]] || 0
+    ];
+  }
+
+  function unpackPlayer(p, arr, isLocal) {
+    if (!arr || !p) return;
+    if (arr[0] && OPERATORS[arr[0]] && p.op.id !== arr[0]) {
+      p.op = OPERATORS[arr[0]];
+      p.primaryId = p.op.primary;
+    }
+    p.weapon = arr[1];
+    p.mgMag = arr[2];
+    p.maxMag = arr[3];
+    p.reloading = arr[4];
+    p.reloadMode = arr[5];
+    p.skillCharge = arr[6];
+    p.odTimer = arr[7];
+    p.shieldTimer = arr[8];
+    p.critTimer = arr[9];
+    p.dodgeTimer = arr[10];
+    p.dodgeCd = arr[11];
+    p.score = arr[12];
+    if (!isLocal) {
+      p.aimX = arr[13] * W;
+      p.aimY = arr[14] * H;
+      p.firing = !!arr[15];
+      p.recoil = arr[16];
+    } else if (arr[16] > p.recoil) {
+      p.recoil = arr[16];
+    }
+    p.loadout = [arr[17], arr[18], arr[19]];
+    p.ammo[arr[18]] = arr[20];
+    p.ammo[arr[19]] = arr[21];
+  }
+
+  function netSendSnapshot() {
+    if (!isOnlineHost() || !netIsOpen()) return;
+    const enList = state.enemies.map((e) => [
+      e.uid, e.key, e.spriteKey, e.partBroken ? 1 : 0,
+      Math.ceil(e.hp), e.maxHp, +e.nx.toFixed(3), +e.z.toFixed(3),
+      +(e.hitFlash || 0).toFixed(2), +(e.stunTimer || 0).toFixed(2),
+      +(e.burnTimer || 0).toFixed(2), +(e.freezeTimer || 0).toFixed(2),
+      e.raged ? 1 : 0, e.isBoss ? 1 : 0, +(e.lungeOffset || 0).toFixed(2),
+      e.chargeRing ? [Math.ceil(e.chargeRing.hp), e.chargeRing.maxHp, +e.chargeRing.timer.toFixed(2), e.chargeRing.maxTime] : null,
+      e.isBoss && e.bullseyes && e.bullseyes.length ? e.bullseyes.map((b) => [+b.offX.toFixed(3), +b.offY.toFixed(3), Math.ceil(b.hp), b.maxHp, +b.timer.toFixed(2), b.maxTime]) : null
+    ]);
+    const prList = state.projectiles.map((pr) => [
+      pr.uid, pr.label, pr.color, +pr.nx.toFixed(3), +pr.z.toFixed(3),
+      Math.ceil(pr.hp), pr.maxHp, +pr.rot.toFixed(2), +(pr.hitFlash || 0).toFixed(2)
+    ]);
+    const brList = state.barrels.map((br) => [
+      br.uid, +br.nx.toFixed(3), +br.z.toFixed(3), Math.ceil(br.hp), +(br.hitFlash || 0).toFixed(2)
+    ]);
+    const snap = {
+      t: 'snap',
+      ph: state.phase,
+      st: state.stageIdx,
+      sg: state.segIdx,
+      wn: state.waveNum,
+      sk: state.segKills,
+      sq: state.segQuota,
+      hp: Math.ceil(state.hp),
+      mhp: state.maxHp,
+      sc: state.score,
+      cb: state.combo,
+      kl: state.kills,
+      rl: [rail.walking ? 1 : 0, rail.turnDir, +rail.vanishOffset.toFixed(3), +rail.rollAngle.toFixed(3), +rail.depthScroll.toFixed(2), rail.navLabel],
+      hf: +(state.hurtFlash || 0).toFixed(2),
+      ft: +(state.flashTimer || 0).toFixed(2),
+      p1: packPlayer(state.p1),
+      p2: packPlayer(state.p2),
+      en: enList,
+      pr: prList,
+      br: brList,
+      bm: net.pendingBeams.length ? net.pendingBeams.splice(0) : null,
+      fl: net.pendingFloats.length ? net.pendingFloats.splice(0) : null,
+      sx: net.pendingSfx.length ? net.pendingSfx.splice(0) : null,
+      rad: state.radioTimer > 0 ? dom.radioSub.textContent : '',
+      cbIdx: state.cutsceneBeatIdx
+    };
+    netSend(snap);
+  }
+
+  function netApplySnapshot(snap) {
+    if (!snap) return;
+    net.lastSnapTs = performance.now();
+    const prevStage = state.stageIdx;
+    const prevPhase = state.phase;
+    state.stageIdx = snap.st || 0;
+    state.segIdx = snap.sg || 0;
+    state.waveNum = snap.wn || 1;
+    state.segKills = snap.sk || 0;
+    state.segQuota = snap.sq || 18;
+    state.hp = snap.hp;
+    state.maxHp = snap.mhp || state.maxHp;
+    state.score = snap.sc || 0;
+    state.combo = snap.cb || 0;
+    state.kills = snap.kl || 0;
+    if (snap.hf > state.hurtFlash) state.hurtFlash = snap.hf;
+    if (snap.ft > state.flashTimer) state.flashTimer = snap.ft;
+
+    if (Array.isArray(snap.rl)) {
+      rail.walking = !!snap.rl[0];
+      rail.turnDir = snap.rl[1] || 0;
+      rail.vanishOffset = snap.rl[2] || 0;
+      rail.rollAngle = snap.rl[3] || 0;
+      rail.depthScroll = snap.rl[4] || 0;
+      rail.navLabel = snap.rl[5] || '⬆ 自動推進';
+    }
+
+    if (snap.ph && snap.ph !== 'perk' && snap.ph !== 'gameover' && snap.ph !== 'victory') {
+      state.phase = snap.ph;
+      if (snap.ph === 'cutscene') {
+        const st = getStageData();
+        const beats = st.storyBeats || [{ speaker: '【MTF 現場指揮官】', line: '全隊進入區域！' }];
+        const bIdx = Math.min(beats.length - 1, snap.cbIdx || 0);
+        dom.cineZone.textContent = settings.mode === 'campaign' ? st.zone : ('無盡 WAVE ' + state.waveNum);
+        dom.cineSpeaker.textContent = beats[bIdx].speaker + '  (' + (bIdx + 1) + '/' + beats.length + ')';
+        dom.cineLine.textContent = beats[bIdx].line;
+        dom.cutsceneBar.classList.add('show');
+        if (prevPhase !== 'cutscene' || prevStage !== state.stageIdx) AudioEngine.startBgm('combat');
+      } else {
+        dom.cutsceneBar.classList.remove('show');
+      }
+    }
+
+    unpackPlayer(state.p1, snap.p1, false);
+    unpackPlayer(state.p2, snap.p2, true);
+
+    // Sync Enemies with smooth interpolation
+    const prevByUid = new Map();
+    for (let i = 0; i < state.enemies.length; i++) prevByUid.set(state.enemies[i].uid, state.enemies[i]);
+    const nextEnemies = [];
+    let bossRef = null;
+    const rawEn = snap.en || [];
+    for (let i = 0; i < rawEn.length; i++) {
+      const a = rawEn[i];
+      const def = SCP_DEFS[a[1]] || SCP_DEFS.e_infected;
+      const old = prevByUid.get(a[0]);
+      const e = old || {
+        uid: a[0], key: a[1], spriteKey: a[2], dmgSprite: def.dmgSprite || null,
+        breakText: def.breakText || '裝甲部位破壞！', name: def.name,
+        tier: def.tier || (a[13] ? 'boss' : 'common'),
+        size: def.size, sway: def.sway, ability: def.ability, isBoss: !!a[13],
+        nx: a[6], z: a[7], baseNx: a[6], phaseT: Math.random() * 6.28,
+        displayHp: a[4], bullseyeLabel: def.bullseyeLabel || '弱點靶心',
+        counterLabel: def.counterLabel || '反擊彈', counterColor: def.counterColor || '#fbbf24',
+        bullseyes: []
+      };
+      e.spriteKey = a[2];
+      e.partBroken = !!a[3];
+      e.hp = a[4]; e.maxHp = a[5];
+      e.targetNx = a[6]; e.targetZ = a[7];
+      e.nx += (e.targetNx - e.nx) * 0.55;
+      e.z += (e.targetZ - e.z) * 0.55;
+      e.hitFlash = a[8]; e.stunTimer = a[9]; e.burnTimer = a[10]; e.freezeTimer = a[11];
+      e.raged = !!a[12]; e.isBoss = !!a[13]; e.lungeOffset = a[14];
+      e.chargeRing = a[15] ? { hp: a[15][0], maxHp: a[15][1], timer: a[15][2], maxTime: a[15][3] } : null;
+      e.bullseyes = a[16] ? a[16].map((b) => ({ offX: b[0], offY: b[1], hp: b[2], maxHp: b[3], timer: b[4], maxTime: b[5] })) : [];
+      if (e.isBoss) bossRef = e;
+      nextEnemies.push(e);
+    }
+    const hadBoss = !!state.bossEntity;
+    state.enemies = nextEnemies;
+    state.bossEntity = bossRef;
+    if (bossRef && !hadBoss && state.phase === 'playing') AudioEngine.startBgm('boss');
+
+    // Sync Projectiles
+    state.projectiles = (snap.pr || []).map((a) => ({
+      uid: a[0], label: a[1], color: a[2], nx: a[3], z: a[4],
+      hp: a[5], maxHp: a[6], rot: a[7], hitFlash: a[8]
+    }));
+
+    // Sync Barrels
+    state.barrels = (snap.br || []).map((a) => ({
+      uid: a[0], nx: a[1], z: a[2], hp: a[3], hitFlash: a[4], life: 10
+    }));
+
+    // Replay Beams, Floats, Radio
+    if (Array.isArray(snap.bm)) {
+      for (let i = 0; i < snap.bm.length; i++) {
+        const b = snap.bm[i];
+        state.beams.push({ x1: b[0] * W, y1: b[1] * H, x2: b[2] * W, y2: b[3] * H, color: b[4], width: b[5], life: 0.14, maxLife: 0.14, ringR: b[6], wpn: b[7] });
+      }
+    }
+    if (Array.isArray(snap.fl)) {
+      for (let i = 0; i < snap.fl.length; i++) {
+        const fl = snap.fl[i];
+        addFloat(fl[0] * W, fl[1] * H, fl[2], fl[3], fl[4]);
+      }
+    }
+    if (snap.rad && snap.rad !== dom.radioSub.textContent) {
+      showRadio(snap.rad, 2.2);
+    }
+    updateHudDom(false);
+  }
+
+  function updateOnlineGuestVisuals(dt) {
+    state.elapsed += dt;
+    if (state.radioTimer > 0) { state.radioTimer -= dt; if (state.radioTimer <= 0) dom.radioSub.classList.remove('show'); }
+    if (state.flashTimer > 0) state.flashTimer = Math.max(0, state.flashTimer - dt);
+    if (state.hurtFlash > 0) state.hurtFlash = Math.max(0, state.hurtFlash - dt);
+    if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+    if (state.p1.recoil > 0) state.p1.recoil = Math.max(0, state.p1.recoil - dt * 8);
+    if (state.p2.recoil > 0) state.p2.recoil = Math.max(0, state.p2.recoil - dt * 8);
+    if (state.p2.hitPulse > 0) state.p2.hitPulse = Math.max(0, state.p2.hitPulse - dt * 5);
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      if (e.displayHp > e.hp) e.displayHp = Math.max(e.hp, e.displayHp - e.maxHp * dt * 1.15);
+      if (e.targetNx !== undefined) e.nx += (e.targetNx - e.nx) * Math.min(1, dt * 14);
+      if (e.targetZ !== undefined) e.z += (e.targetZ - e.z) * Math.min(1, dt * 14);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const fl = state.floats[i]; fl.y -= 44 * dt; fl.life -= dt;
+      if (fl.life <= 0) state.floats.splice(i, 1);
+    }
+    for (let i = state.beams.length - 1; i >= 0; i--) {
+      state.beams[i].life -= dt; if (state.beams[i].life <= 0) state.beams.splice(i, 1);
+    }
+    updateHudDom(false);
+  }
+
+  function handleNetMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.t === 'hello' && net.isHost) {
+      net.guestOp = OPERATORS[msg.op] ? msg.op : 'heavy';
+      net.guestSec = (Array.isArray(msg.secLoadout) && msg.secLoadout.length >= 2) ? msg.secLoadout.slice(0, 2) : ['sg', 'rpg'];
+      net.active = true;
+      settings.players = 2;
+      settings.op2 = net.guestOp;
+      dom.onlineModal.classList.add('hidden');
+      setNetStatus('✅ 隊友已連線！正在啟動雙機合作（3×怪海 × 1.5×血量）...', '#4ade80');
+      startGame();
+      return;
+    }
+    if (msg.t === 'start' && !net.isHost) {
+      net.active = true;
+      settings.players = 2;
+      settings.mode = msg.mode || 'campaign';
+      settings.difficulty = msg.difficulty || 'normal';
+      settings.op1 = msg.op1 || 'mtf';
+      settings.op2 = msg.op2 || settings.op1;
+      net.guestSec = msg.p2Sec || settings.secLoadout;
+      dom.onlineModal.classList.add('hidden');
+      dom.lobbyModal.classList.add('hidden');
+      dom.pauseModal.classList.add('hidden');
+      dom.resultModal.classList.add('hidden');
+      dom.perkModal.classList.add('hidden');
+      state.p1 = makePlayerState(1, settings.op1, msg.p1Sec);
+      state.p2 = makePlayerState(2, settings.op2, msg.p2Sec);
+      state.maxHp = msg.maxHp || 130;
+      state.hp = state.maxHp;
+      state.enemies = []; state.projectiles = []; state.barrels = []; state.beams = []; state.floats = [];
+      dom.plateP2.style.display = 'block';
+      dom.podP2.style.display = 'none';
+      updateNetBadgeUi();
+      hudCache = {};
+      state.phase = 'cutscene';
+      AudioEngine.init();
+      AudioEngine.startBgm('combat');
+      showRadio('📡 雙機連線成功！怪獸數量 3×・血量 1.5×，與房主並肩突圍！', 3.4);
+      updateHudDom(true);
+      return;
+    }
+    if (msg.t === 'snap' && isOnlineGuest()) {
+      netApplySnapshot(msg);
+      return;
+    }
+    if (msg.t === 'inp' && isOnlineHost()) {
+      const p2 = state.p2;
+      p2.aimX = Math.max(0, Math.min(W, (msg.nx || 0.5) * W));
+      p2.aimY = Math.max(0, Math.min(H, (msg.ny || 0.45) * H));
+      p2.firing = !!msg.f;
+      if (msg.tap && state.phase === 'playing' && p2.fireCd <= 0 && p2.reloading <= 0) {
+        fireShot(p2.aimX, p2.aimY, p2);
+      }
+      return;
+    }
+    if (msg.t === 'act' && isOnlineHost()) {
+      const p2 = state.p2;
+      if (msg.act === 'slot') selectSlot(p2, msg.val);
+      else if (msg.act === 'weapon') selectWeapon(p2, msg.val);
+      else if (msg.act === 'reload') manualReload(p2);
+      else if (msg.act === 'swap') quickToggleWeapon(p2);
+      else if (msg.act === 'cycle') cycleWeapon(p2, msg.val || 1);
+      else if (msg.act === 'skill') activateOperatorSkill(p2);
+      else if (msg.act === 'dodge') triggerDodge(p2);
+      else if (msg.act === 'cutscene') advanceCutsceneBeat();
+      else if (msg.act === 'skip_cutscene') finishCutscene();
+      else if (msg.act === 'perk' && state.phase === 'perk') applyChosenPerk(msg.val);
+      netSendSnapshot();
+      return;
+    }
+    if (msg.t === 'perk_open' && isOnlineGuest()) {
+      openPerkChoice(msg.nextIdx, msg.ids);
+      return;
+    }
+    if (msg.t === 'perk_done' && isOnlineGuest()) {
+      dom.perkModal.classList.add('hidden');
+      AudioEngine.sfxSkill();
+      showRadio('⚡ 全隊已裝備戰術強化【' + (msg.name || '') + '】！', 2.4);
+      return;
+    }
+    if (msg.t === 'end' && isOnlineGuest()) {
+      state.score = msg.sc || 0; state.kills = msg.kl || 0; state.headshots = msg.hs || 0;
+      state.bullseyeBreaks = msg.bb || 0; state.shotsFired = msg.sf || 0; state.shotsHit = msg.sh || 0;
+      state.eliteBreaks = msg.eb || 0; state.intercepts = msg.ic || 0; state.barrelKills = msg.bk || 0;
+      state.perfectDodges = msg.pd || 0; state.synergyTriggers = msg.sy || 0;
+      state.p1.score = msg.p1sc || 0; state.p2.score = msg.p2sc || 0;
+      state.hp = msg.hp || 0; state.stageIdx = msg.st || state.stageIdx;
+      endGame(!!msg.victory);
+    }
+  }
+
+  function bindDataChannel(dc, isHostFlag) {
+    net.dc = dc;
+    net.isHost = isHostFlag;
+    dc.onopen = () => {
+      updateNetBadgeUi();
+      if (isHostFlag) {
+        setNetStatus('✅ P2P 直連成功！正在接收隊友配裝並開戰...', '#4ade80');
+      } else {
+        setNetStatus('✅ 已直連房主！正在傳送你的配裝並等待同步開局...', '#4ade80');
+        netSend({ t: 'hello', op: settings.op1, secLoadout: settings.secLoadout });
+      }
+    };
+    dc.onmessage = (evt) => { try { handleNetMessage(JSON.parse(evt.data)); } catch (e) {} };
+    dc.onclose = () => netDisconnect(false);
+    dc.onerror = () => setNetStatus('⚠️ P2P 通道異常，請重新配對。', '#fb7185');
+  }
+
+  function bindConnEvents(conn, isHostFlag) {
+    net.conn = conn;
+    net.isHost = isHostFlag;
+    conn.on('open', () => {
+      updateNetBadgeUi();
+      if (isHostFlag) {
+        setNetStatus('✅ 隊友已連入房間！正在接收隊友配裝並開戰...', '#4ade80');
+      } else {
+        setNetStatus('✅ 已連上房主！正在傳送你的配裝並同步開局...', '#4ade80');
+        netSend({ t: 'hello', op: settings.op1, secLoadout: settings.secLoadout });
+      }
+    });
+    conn.on('data', (msg) => handleNetMessage(msg));
+    conn.on('close', () => netDisconnect(false));
+    conn.on('error', () => setNetStatus('⚠️ 房號連線異常或隊友已離線。', '#fb7185'));
+  }
+
+  function copyTextSafe(txt, el) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => { if (el) { el.select(); document.execCommand('copy'); } });
+      } else if (el) {
+        el.select(); document.execCommand('copy');
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function waitIceComplete(pc, timeoutMs) {
+    return new Promise((resolve) => {
+      if (pc.iceGatheringState === 'complete') { resolve(); return; }
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      const timer = setTimeout(finish, timeoutMs || 2600);
+      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(timer); finish(); } };
+      pc.onicecandidate = (e) => { if (!e.candidate) { clearTimeout(timer); finish(); } };
+    });
+  }
+
+  function encodeSignal(prefix, obj) {
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return prefix + b64;
+  }
+  function decodeSignal(prefix, str) {
+    const clean = (str || '').trim().replace(/\s+/g, '');
+    if (!clean.startsWith(prefix)) return null;
+    try {
+      let b64 = clean.slice(prefix.length).replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(b64))));
+    } catch (e) { return null; }
+  }
+
+  function switchOnlineTab(tab) {
+    const isDirect = tab === 'direct';
+    dom.netTabDirectBtn.classList.toggle('active', isDirect);
+    dom.netTabRoomBtn.classList.toggle('active', !isDirect);
+    dom.netDirectPanel.classList.toggle('hidden', !isDirect);
+    dom.netRoomPanel.classList.toggle('hidden', isDirect);
+  }
+  dom.netTabDirectBtn.addEventListener('click', () => switchOnlineTab('direct'));
+  dom.netTabRoomBtn.addEventListener('click', () => switchOnlineTab('room'));
+  dom.openOnlineBtn.addEventListener('click', () => { AudioEngine.init(); updateNetBadgeUi(); dom.onlineModal.classList.remove('hidden'); });
+  dom.netBadge.addEventListener('click', () => { updateNetBadgeUi(); dom.onlineModal.classList.remove('hidden'); });
+  dom.closeOnlineBtn.addEventListener('click', () => dom.onlineModal.classList.add('hidden'));
+  dom.onlineModal.addEventListener('click', (evt) => { if (evt.target === dom.onlineModal) dom.onlineModal.classList.add('hidden'); });
+  dom.netDisconnectBtn.addEventListener('click', () => netDisconnect(false));
+
+  // Track 1: Zero-Server Direct WebRTC Handlers
+  dom.netMakeOfferBtn.addEventListener('click', async () => {
+    AudioEngine.init();
+    if (typeof RTCPeerConnection === 'undefined') { setNetStatus('❌ 此瀏覽器不支援 WebRTC 點對點連線。', '#fb7185'); return; }
+    netDisconnect(true);
+    setNetStatus('⏳ 正在產生零伺服器邀請碼（約 2 秒）...', '#7dd3fc');
+    try {
+      const pc = new RTCPeerConnection(RTC_ICE_CFG);
+      net.pc = pc;
+      const dc = pc.createDataChannel('site19lg', { ordered: true });
+      bindDataChannel(dc, true);
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'failed') setNetStatus('❌ NAT 穿透失敗，建議兩台手機連同一個 Wi-Fi 或開熱點再試！', '#fb7185');
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIceComplete(pc, 2600);
+      const code = encodeSignal('S19O-', { sdp: pc.localDescription.sdp, type: pc.localDescription.type });
+      dom.netOfferOut.value = code;
+      copyTextSafe(code, dom.netOfferOut);
+      updateNetBadgeUi();
+      setNetStatus('✅ 邀請碼已產生並自動複製！請傳給隊友手機貼上，再將回應碼貼入下方！', '#4ade80');
+    } catch (e) {
+      setNetStatus('❌ 產生邀請碼失敗：' + (e && e.message ? e.message : '未知錯誤'), '#fb7185');
+    }
+  });
+  dom.netCopyOfferBtn.addEventListener('click', () => {
+    if (!dom.netOfferOut.value) return;
+    copyTextSafe(dom.netOfferOut.value, dom.netOfferOut);
+    setNetStatus('📋 已複製邀請碼！快傳給隊友手機貼上！', '#4ade80');
+  });
+  dom.netMakeAnswerBtn.addEventListener('click', async () => {
+    AudioEngine.init();
+    const offerObj = decodeSignal('S19O-', dom.netOfferIn.value);
+    if (!offerObj || !offerObj.sdp) { setNetStatus('⚠️ 邀請碼格式不正確，請確認完整複製以 S19O- 開頭的字串！', '#fb7185'); return; }
+    if (typeof RTCPeerConnection === 'undefined') { setNetStatus('❌ 此瀏覽器不支援 WebRTC 點對點連線。', '#fb7185'); return; }
+    netDisconnect(true);
+    setNetStatus('⏳ 正在解析邀請碼並產生回應碼（約 2 秒）...', '#7dd3fc');
+    try {
+      const pc = new RTCPeerConnection(RTC_ICE_CFG);
+      net.pc = pc;
+      pc.ondatachannel = (evt) => bindDataChannel(evt.channel, false);
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'failed') setNetStatus('❌ NAT 穿透失敗，建議兩台手機連同一個 Wi-Fi 或開熱點再試！', '#fb7185');
+      };
+      await pc.setRemoteDescription(new RTCSessionDescription(offerObj));
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      await waitIceComplete(pc, 2600);
+      const code = encodeSignal('S19A-', { sdp: pc.localDescription.sdp, type: pc.localDescription.type });
+      dom.netAnswerOut.value = code;
+      copyTextSafe(code, dom.netAnswerOut);
+      updateNetBadgeUi();
+      setNetStatus('✅ 回應碼已產生並自動複製！傳回給房主按「完成配對」就會自動開戰！', '#4ade80');
+    } catch (e) {
+      setNetStatus('❌ 解析邀請碼失敗，請確認邀請碼未截斷。', '#fb7185');
+    }
+  });
+  dom.netCopyAnswerBtn.addEventListener('click', () => {
+    if (!dom.netAnswerOut.value) return;
+    copyTextSafe(dom.netAnswerOut.value, dom.netAnswerOut);
+    setNetStatus('📋 已複製回應碼！快傳回給房主手機！', '#4ade80');
+  });
+  dom.netAcceptAnswerBtn.addEventListener('click', async () => {
+    AudioEngine.init();
+    if (!net.pc) { setNetStatus('⚠️ 請先按「1. 產生邀請碼」再貼入隊友的回應碼！', '#fb7185'); return; }
+    const ansObj = decodeSignal('S19A-', dom.netAnswerIn.value);
+    if (!ansObj || !ansObj.sdp) { setNetStatus('⚠️ 回應碼格式不正確，請確認完整複製以 S19A- 開頭的字串！', '#fb7185'); return; }
+    setNetStatus('⏳ 正在建立雙機點對點直連...', '#7dd3fc');
+    try {
+      await net.pc.setRemoteDescription(new RTCSessionDescription(ansObj));
+    } catch (e) {
+      setNetStatus('❌ 配對失敗，請雙方重新產生一次邀請碼。', '#fb7185');
+    }
+  });
+
+  // Track 2: 4-Digit Room Code (PeerJS)
+  dom.netHostBtn.addEventListener('click', () => {
+    AudioEngine.init();
+    if (typeof Peer === 'undefined') {
+      setNetStatus('⚠️ 無法載入房號模組，請改用上方「📋 零伺服器直連碼」分頁！', '#fb7185');
+      switchOnlineTab('direct');
+      return;
+    }
+    netDisconnect(true);
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    net.roomCode = code;
+    setNetStatus('⏳ 正在建立合作房間 ' + code + '...', '#7dd3fc');
+    try {
+      const peer = new Peer('site19-lg-' + code, { debug: 0, secure: true, config: RTC_ICE_CFG });
+      net.peer = peer;
+      updateNetBadgeUi();
+      peer.on('open', () => {
+        dom.netRoomCodeNum.textContent = code;
+        dom.netRoomCodeBox.classList.remove('hidden');
+        setNetStatus('📡 房間 ' + code + ' 已建立！請隊友手機輸入 ' + code + ' 加入（3×怪海 × 1.5×血量）', '#fde047');
+      });
+      peer.on('connection', (conn) => bindConnEvents(conn, true));
+      peer.on('error', (err) => {
+        const t = err && err.type ? err.type : 'server-error';
+        setNetStatus('❌ 房號伺服器被阻擋或忙碌（' + t + '），請改用「📋 零伺服器直連碼」分頁！', '#fb7185');
+      });
+    } catch (e) {
+      setNetStatus('❌ 無法連接房號伺服器，請改用「📋 零伺服器直連碼」！', '#fb7185');
+    }
+  });
+  dom.netCopyCodeBtn.addEventListener('click', () => {
+    const code = net.roomCode || dom.netRoomCodeNum.textContent;
+    if (!code || code === '----') return;
+    copyTextSafe(code);
+    setNetStatus('📋 已複製房號 ' + code + '！快傳給隊友輸入加入！', '#4ade80');
+  });
+  dom.netJoinBtn.addEventListener('click', () => {
+    AudioEngine.init();
+    const code = (dom.netJoinInput.value || '').replace(/\D/g, '').slice(0, 4);
+    if (code.length < 4) { setNetStatus('⚠️ 請輸入完整的 4 碼數字房號！', '#fb7185'); return; }
+    if (typeof Peer === 'undefined') {
+      setNetStatus('⚠️ 無法載入房號模組，請改用「📋 零伺服器直連碼」分頁！', '#fb7185');
+      switchOnlineTab('direct');
+      return;
+    }
+    netDisconnect(true);
+    setNetStatus('⏳ 正在連線至房間 ' + code + '...', '#7dd3fc');
+    try {
+      const peer = new Peer(undefined, { debug: 0, secure: true, config: RTC_ICE_CFG });
+      net.peer = peer;
+      updateNetBadgeUi();
+      peer.on('open', () => {
+        const conn = peer.connect('site19-lg-' + code, { reliable: true });
+        bindConnEvents(conn, false);
+      });
+      peer.on('error', (err) => {
+        const t = err && err.type ? err.type : 'server-error';
+        setNetStatus('❌ 找不到房間 ' + code + '（' + t + '），建議改用「📋 零伺服器直連碼」！', '#fb7185');
+      });
+    } catch (e) {
+      setNetStatus('❌ 無法連線房號伺服器，請改用「📋 零伺服器直連碼」！', '#fb7185');
+    }
+  });
+
+  // Export minimal test hooks only when running in Node VM smoke test
+  if (typeof window !== 'undefined' && window.__SITE19_TEST_HOOK__) {
+    window.__SITE19_TEST_HOOK__({ net, state, settings, spawnEnemy, enterStageWithCutscene, startGame, handleNetMessage, netSendSnapshot, isOnlineCoop });
+  }
+
+  window.addEventListener('load', function () {
+    Object.keys(IMG).forEach((k) => { const im = IMG[k]; if (im && im.decode) im.decode().catch(() => {}); });
+    resizeCanvas();
+    if (rafId) cancelAnimationFrame(rafId);
+    
+  if (typeof ThreeEngine !== 'undefined') {
+    ThreeEngine.init();
+    const beamBtn = document.getElementById('beamStyleBtn');
+    if (beamBtn) {
+      beamBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        ThreeEngine.cycleBeamStyle();
+        beamBtn.textContent = ThreeEngine.getBeamStyleLabel();
+        if (typeof showRadio === 'function') showRadio('3D 光束模式切換：' + ThreeEngine.getBeamStyleLabel(), 1.6);
+      });
+    }
+  }
+  rafId = requestAnimationFrame(loop);
+  });
+})();
+
+// Auto-load any .glb 3D Boss models dropped into public/models/
+['e_scp682', 'e_scp610_boss', 'e_scp3000', 'e_scp001'].forEach((k) => {
+  fetch('./models/' + k + '.glb', { method: 'HEAD' }).then((r) => {
+    if (r.ok && typeof ThreeEngine !== 'undefined') ThreeEngine.registerBossGlb(k, './models/' + k + '.glb');
+  }).catch(() => {});
+});
