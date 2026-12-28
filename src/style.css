@@ -493,13 +493,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    padding: 10px 10px calc(env(safe-area-inset-bottom, 0px) + 28px);
     z-index: 40;
   }
   .overlay.hidden { display: none; }
   .card {
     width: min(690px, 96vw);
-    max-height: 94dvh;
+    max-height: calc(100dvh - 38px);
     overflow-y: auto;
     background: linear-gradient(180deg, #0f172a 0%, #070c18 100%);
     border: 2px solid rgba(56, 189, 248, 0.6);
@@ -845,10 +845,15 @@
     }
     .hero-portrait-wrap {
       flex: 0 0 185px; height: 245px; border-radius: 12px; overflow: hidden;
-      border: 1.5px solid rgba(255,255,255,0.2); background: #020617;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #091122 100%);
+    }
+    .hero-portrait-wrap.is-loading {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
     }
     .hero-portrait-wrap img {
       width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block;
+      transition: opacity 0.14s ease;
     }
     .hero-info {
       flex: 1; text-align: left; display: flex; flex-direction: column; gap: 6px;
@@ -958,24 +963,35 @@
     }
 
 
-    /* v9.5 Version Watermark (zero overlap with bottom weapon deck & route bar) */
+    /* v9.5.3 Version Watermark (bottom edge in lobby, raised during gameplay) */
     #versionWatermark {
       position: fixed;
-      left: 10px;
+      left: 50%;
       right: auto;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+      transform: translateX(-50%);
+      bottom: max(3px, env(safe-area-inset-bottom, 0px));
       z-index: 45;
       pointer-events: none;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.06em;
-      color: rgba(125, 211, 252, 0.78);
-      background: rgba(2, 6, 23, 0.6);
-      border: 1px solid rgba(56, 189, 248, 0.34);
+      letter-spacing: 0.05em;
+      color: rgba(125, 211, 252, 0.85);
+      background: rgba(2, 6, 23, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.36);
       border-radius: 999px;
       padding: 2px 9px;
       white-space: nowrap;
+      max-width: 96vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
       user-select: none;
+    }
+    body.in-gameplay #versionWatermark {
+      left: 10px;
+      transform: none;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+      font-size: 10.5px;
+      background: rgba(2, 6, 23, 0.6);
     }
     #diagStatus {
       font-family: ui-monospace, SFMono-Regular, monospace;
@@ -984,15 +1000,17 @@
     }
     @media (max-width: 760px) {
       #versionWatermark {
+        font-size: 9px;
+        padding: 1px 8px;
+        max-width: 96vw;
+      }
+      body.in-gameplay #versionWatermark {
         left: 50%;
-        right: auto;
         transform: translateX(-50%);
         bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
         font-size: 9px;
         padding: 1px 8px;
         max-width: 94vw;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
     }
     .lobby-ver-badge {

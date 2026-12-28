@@ -135,10 +135,19 @@ const GAME_ASSETS = {
   'use strict';
 
   const IMG = {};
-  const assetKeys = Object.keys(GAME_ASSETS);
+  const priorityHeroKeys = ['hero_mtf', 'hero_heavy', 'hero_sniper'];
+  const assetKeys = Object.keys(GAME_ASSETS).sort((a, b) => {
+    const ai = priorityHeroKeys.indexOf(a);
+    const bi = priorityHeroKeys.indexOf(b);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return 0;
+  });
   for (let i = 0; i < assetKeys.length; i++) {
     const k = assetKeys[i];
     const im = new Image();
+    if (priorityHeroKeys.includes(k)) im.fetchPriority = 'high';
     im.src = GAME_ASSETS[k];
     IMG[k] = im;
   }
@@ -2318,25 +2327,46 @@ const GAME_ASSETS = {
         T.glbStatus = '載入中';
         if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
         let anyLoaded = false;
-        await autoLoadBossGlbs(
-          (bossKey, gltf) => {
-            T.glbModels[bossKey] = gltf;
-            anyLoaded = true;
-            T.glbStatus = 'OK';
-            if (typeof updateHudDom === 'function') updateHudDom(true);
+        let settledPrimary = false;
+        const watchdogId = setTimeout(() => {
+          if (!anyLoaded && !settledPrimary) {
+            T.glbStatus = '逾時(25s)';
             if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
-          },
-          (bossKey, status) => {
-            if (bossKey === 'e_scp610_boss') {
-              if (status === 'loading' && !anyLoaded) T.glbStatus = '載入中';
-              else if (status === 'ok') T.glbStatus = 'OK';
-              else if (status === 'fail' && !anyLoaded) T.glbStatus = '失敗';
-              if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
-            }
           }
-        );
-        if (!anyLoaded && T.glbStatus === '載入中') {
-          T.glbStatus = '失敗';
+        }, 26000);
+        try {
+          await autoLoadBossGlbs(
+            (bossKey, gltf) => {
+              T.glbModels[bossKey] = gltf;
+              anyLoaded = true;
+              if (bossKey === 'e_scp610_boss') settledPrimary = true;
+              T.glbStatus = 'OK';
+              if (typeof updateHudDom === 'function') updateHudDom(true);
+              if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+            },
+            (bossKey, status, detail) => {
+              if (bossKey === 'e_scp610_boss') {
+                if (status === 'loading' && !anyLoaded) {
+                  T.glbStatus = detail || '載入中';
+                } else if (status === 'progress' && !anyLoaded) {
+                  T.glbStatus = detail || '載入中';
+                } else if (status === 'ok') {
+                  settledPrimary = true;
+                  T.glbStatus = 'OK';
+                } else if (status === 'fail' && !anyLoaded) {
+                  settledPrimary = true;
+                  const reason = String(detail || '未知');
+                  T.glbStatus = reason.startsWith('逾時') ? reason : `失敗(${reason})`;
+                }
+                if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+              }
+            }
+          );
+        } finally {
+          clearTimeout(watchdogId);
+        }
+        if (!anyLoaded && !settledPrimary) {
+          T.glbStatus = '失敗(未知)';
           if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
         }
       },
@@ -4963,6 +4993,9 @@ const GAME_ASSETS = {
   let lastDiagUpdateTs = 0;
   function updateDiagStatus(force) {
     try {
+      if (typeof document !== 'undefined' && document.body && typeof state !== 'undefined' && state) {
+        document.body.classList.toggle('in-gameplay', state.phase !== 'lobby');
+      }
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       if (!force && now - lastDiagUpdateTs < 250) return;
       lastDiagUpdateTs = now;
@@ -5387,15 +5420,82 @@ const GAME_ASSETS = {
 
   // ---------- v8.1 (Restored from v7.4) DOOM-Style 1-Character-Per-Page Carousel ----------
   const HERO_PAGES = [
-    { id: 'heavy',  badge: 'HEAVY · 01 / 03',  title: '重裝火神（重火力壓制兵）', img: 'hero_heavy',  hp: 'HP 130', primary: '主武：彈鼓機槍 120發', color: '#fb923c', desc: '超高射速彈鼓掃射割草壓制，耐打穩重。<br>大招【O5 機甲掃蕩】：5秒無敵護盾＋全場重砲清彈！' },
-    { id: 'mtf',    badge: 'ASSAULT · 02 / 03', title: '九尾狐隊長（破門突擊隊）', img: 'hero_mtf',    hp: 'HP 105', primary: '主武：連散衝鋒 28發',  color: '#38bdf8', desc: '廣域扇形掃倒貼臉怪海，換彈極快全能。<br>大招【超載光束】：8秒雙聯雷射無限連發＋2倍傷害！' },
-    { id: 'sniper', badge: 'MARKSMAN · 03 / 03', title: '幽靈狙擊手（精準弱點專家）', img: 'hero_sniper', hp: 'HP 95',  primary: '主武：穿甲步槍 48發',  color: '#c084fc', desc: '單發貫穿雙目標，爆頭與魔王靶心傷害 2.8x。<br>大招【SRA 時停錨】：4.5秒全場定身＋全目標必爆擊！' }
+    { id: 'heavy',  badge: 'HEAVY · 01 / 03',    title: '重裝火神（重火力壓制兵）', img: 'hero_heavy',  fallbackImg: 'u_heavy',  emblem: '🔥', hp: 'HP 130', primary: '主武：彈鼓機槍 120發', color: '#fb923c', desc: '超高射速彈鼓掃射割草壓制，耐打穩重。<br>大招【O5 機甲掃蕩】：5秒無敵護盾＋全場重砲清彈！' },
+    { id: 'mtf',    badge: 'ASSAULT · 02 / 03',  title: '九尾狐隊長（破門突擊隊）', img: 'hero_mtf',    fallbackImg: 'u_mtf',    emblem: '🦊', hp: 'HP 105', primary: '主武：連散衝鋒 28發',  color: '#38bdf8', desc: '廣域扇形掃倒貼臉怪海，換彈極快全能。<br>大招【超載光束】：8秒雙聯雷射無限連發＋2倍傷害！' },
+    { id: 'sniper', badge: 'MARKSMAN · 03 / 03', title: '幽靈狙擊手（精準弱點專家）', img: 'hero_sniper', fallbackImg: 'u_sniper', emblem: '🎯', hp: 'HP 95',  primary: '主武：穿甲步槍 48發',  color: '#c084fc', desc: '單發貫穿雙目標，爆頭與魔王靶心傷害 2.8x。<br>大招【SRA 時停錨】：4.5秒全場定身＋全目標必爆擊！' }
   ];
   let heroPageIdx = 1;
+  let heroImgReqId = 0;
+
+  function makeHeroFallbackSvg(h) {
+    const label = String(h.title || h.id || 'OPERATOR').split('（')[0];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">` +
+      `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+      `<stop offset="0%" stop-color="#0f172a"/><stop offset="55%" stop-color="${h.color}" stop-opacity="0.45"/><stop offset="100%" stop-color="#020617"/>` +
+      `</linearGradient></defs>` +
+      `<rect width="360" height="480" fill="url(#g)"/>` +
+      `<circle cx="180" cy="195" r="88" fill="${h.color}" fill-opacity="0.18" stroke="${h.color}" stroke-width="3"/>` +
+      `<text x="180" y="218" text-anchor="middle" font-size="84">${h.emblem || '🛡'}</text>` +
+      `<text x="180" y="345" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="28" fill="#f8fafc">${label}</text>` +
+      `<text x="180" y="382" text-anchor="middle" font-family="monospace" font-weight="700" font-size="16" fill="${h.color}">${h.badge}</text>` +
+      `</svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   function renderHeroCarousel() {
     const h = HERO_PAGES[heroPageIdx];
     settings.op1 = h.id;
-    dom.heroCarouselImg.src = GAME_ASSETS[h.img] || '';
+    const reqId = ++heroImgReqId;
+    const imgEl = dom.heroCarouselImg;
+    const wrapEl = imgEl ? imgEl.parentElement : null;
+    const primarySrc = GAME_ASSETS[h.img] || '';
+    const fallbackSrc = GAME_ASSETS[h.fallbackImg] || '';
+
+    if (imgEl) {
+      let stage = 0; // 0 = primary, 1 = unit fallback, 2 = svg fallback
+      imgEl.alt = h.title;
+      imgEl.dataset.heroId = h.id;
+      imgEl.fetchPriority = 'high';
+      imgEl.decoding = 'async';
+
+      const preloaded = IMG[h.img];
+      const alreadyReady = !!(preloaded && preloaded.complete && preloaded.naturalWidth > 0);
+      if (!alreadyReady) {
+        if (wrapEl) wrapEl.classList.add('is-loading');
+        imgEl.style.opacity = '0';
+      } else {
+        if (wrapEl) wrapEl.classList.remove('is-loading');
+        imgEl.style.opacity = '1';
+      }
+
+      imgEl.onload = () => {
+        if (reqId !== heroImgReqId) return;
+        if (wrapEl) wrapEl.classList.remove('is-loading');
+        imgEl.style.opacity = '1';
+      };
+      imgEl.onerror = () => {
+        if (reqId !== heroImgReqId) return;
+        if (stage === 0 && fallbackSrc) {
+          stage = 1;
+          imgEl.src = fallbackSrc;
+        } else if (stage < 2) {
+          stage = 2;
+          imgEl.src = makeHeroFallbackSvg(h);
+          if (wrapEl) wrapEl.classList.remove('is-loading');
+          imgEl.style.opacity = '1';
+        }
+      };
+
+      const targetSrc = primarySrc || fallbackSrc || makeHeroFallbackSvg(h);
+      if (!primarySrc && fallbackSrc) stage = 1;
+      if (!primarySrc && !fallbackSrc) stage = 2;
+      imgEl.src = targetSrc;
+      if (imgEl.complete && imgEl.naturalWidth > 0 && reqId === heroImgReqId) {
+        if (wrapEl) wrapEl.classList.remove('is-loading');
+        imgEl.style.opacity = '1';
+      }
+    }
+
     dom.heroBadge.textContent = h.badge;
     dom.heroBadge.style.color = h.color;
     dom.heroBadge.style.background = h.color + '30';
@@ -6058,8 +6158,14 @@ const GAME_ASSETS = {
       }
       resizeCanvas();
       try {
-        const p = ThreeEngine.autoLoadBossModels();
-        if (p && typeof p.catch === 'function') p.catch((err) => reportRuntimeError('GLB Auto', err));
+        setTimeout(() => {
+          try {
+            const p = ThreeEngine.autoLoadBossModels();
+            if (p && typeof p.catch === 'function') p.catch((err) => reportRuntimeError('GLB Auto', err));
+          } catch (err) {
+            reportRuntimeError('GLB Auto', err);
+          }
+        }, 350);
       } catch (err) {
         reportRuntimeError('GLB Auto', err);
       }

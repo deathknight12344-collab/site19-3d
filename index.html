@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SITE-19 廊道突圍 v9.5.2 — Three.js 全 3D WebGL</title>
+  <title>SITE-19 廊道突圍 v9.5.3 — Three.js 全 3D WebGL</title>
+  <link rel="preload" as="image" href="./assets/hero_mtf.webp" />
+  <link rel="preload" as="image" href="./assets/hero_heavy.webp" />
+  <link rel="preload" as="image" href="./assets/hero_sniper.webp" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
@@ -11,7 +14,7 @@
   <div id="debugErrorBanner" role="alert"></div>
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · v9.5.2 · <span id="diagStatus">GL:INIT | GLB:載入中 | 2D:0</span></div>
+  <div id="versionWatermark">SITE-19 · v9.5.3 · <span id="diagStatus">GL:INIT | GLB:載入中 | 2D:0</span></div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -113,7 +116,7 @@
   <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
   <div id="lobbyModal" class="overlay">
     <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 9.5.2 3D <span class="lobby-ver-badge">BUILD v9.5.2</span></h1>
+      <h1 class="card-title">SITE-19 廊道突圍 9.5.3 3D <span class="lobby-ver-badge">BUILD v9.5.3</span></h1>
       <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 90° 轉角運鏡 × 89 素材 × v3.0 搖滾樂譜</p>
 
       <div class="armory-bar">
@@ -175,9 +178,9 @@
 
         <div class="tab-nav-row">
           <button id="nextToWeaponsBtn" class="primary-btn" type="button">就決定是你了 · 下一步挑副武 ➜</button>
+        </div>
         <div class="quick-test-strip">
           <button id="lobbyQuickBossDBtn" class="boss-d-btn" type="button">👹 一鍵直達 D 區魔王驗收（SCP-610 血肉巨像）</button>
-        </div>
         </div>
       </div>
 

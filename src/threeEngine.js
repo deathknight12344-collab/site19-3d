@@ -14,8 +14,20 @@ export const BOSS_GLB_FILES = {
  */
 export function resolveModelUrls(filename) {
   const urls = [];
+  const docBase =
+    typeof document !== 'undefined' && document.baseURI
+      ? document.baseURI
+      : typeof window !== 'undefined'
+        ? window.location.href
+        : 'http://localhost/';
+
   const pushUnique = (u) => {
-    if (u && !urls.includes(u)) urls.push(u);
+    if (!u) return;
+    let normalized = u;
+    try {
+      normalized = new URL(u, docBase).href;
+    } catch (_e) {}
+    if (!urls.includes(normalized)) urls.push(normalized);
   };
 
   try {
@@ -32,18 +44,6 @@ export function resolveModelUrls(filename) {
     pushUnique(base.replace(/\/?$/, '/') + 'models/' + filename);
   } catch (_e) {}
 
-  try {
-    const docBase =
-      typeof document !== 'undefined' && document.baseURI
-        ? document.baseURI
-        : typeof window !== 'undefined'
-          ? window.location.href
-          : '';
-    if (docBase) {
-      pushUnique(new URL('./models/' + filename, docBase).href);
-    }
-  } catch (_e) {}
-
   pushUnique('./models/' + filename);
   return urls;
 }
@@ -54,18 +54,95 @@ export function createThreeEngine(getCtx) {
 }
 
 /**
- * Safely fetch and parse a GLB/GLTF model from a URL.
- * Silently returns null if the file is missing, is an HTML fallback, or fails to parse.
+ * Fetch and parse a GLB/GLTF model with streaming progress and timeout protection.
+ * Returns { gltf, reason } where gltf is null on failure/timeout.
  */
-export async function loadBossGlbSafe(url) {
-  try {
-    const res = await fetch(url);
-    if (!res || !res.ok) return null;
-    const contentType = (res.headers && res.headers.get('content-type')) || '';
-    if (contentType.toLowerCase().includes('text/html')) return null;
+export async function loadBossGlbWithProgress(url, { timeoutMs = 25000, onProgress } = {}) {
+  const safeTimeout = Math.max(2000, Number(timeoutMs) || 25000);
+  const deadline = Date.now() + safeTimeout;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timedOut = false;
+  let timerId = null;
 
-    const buf = await res.arrayBuffer();
-    if (!buf || buf.byteLength < 12) return null;
+  const emit = (pct, label) => {
+    if (typeof onProgress === 'function') {
+      try { onProgress(pct, label); } catch (_e) {}
+    }
+  };
+
+  try {
+    if (controller) {
+      timerId = setTimeout(() => {
+        timedOut = true;
+        try { controller.abort(); } catch (_e) {}
+      }, safeTimeout);
+    }
+
+    const fetchOpts = controller ? { signal: controller.signal } : undefined;
+    const res = await fetch(url, fetchOpts);
+    if (!res || !res.ok) {
+      return { gltf: null, reason: `HTTP ${res ? res.status : 0}` };
+    }
+    const contentType = (res.headers && res.headers.get('content-type')) || '';
+    if (contentType.toLowerCase().includes('text/html')) {
+      return { gltf: null, reason: '非GLB' };
+    }
+
+    const totalBytes = parseInt((res.headers && res.headers.get('content-length')) || '0', 10) || 0;
+    let buf = null;
+
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      let lastPct = -1;
+      let lastEmitTs = 0;
+
+      while (true) {
+        if (timedOut || Date.now() > deadline) {
+          timedOut = true;
+          try { await reader.cancel(); } catch (_e) {}
+          return { gltf: null, reason: `逾時(${Math.round(safeTimeout / 1000)}s)` };
+        }
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value && value.byteLength) {
+          chunks.push(value);
+          received += value.byteLength;
+          const now = Date.now();
+          if (totalBytes > 0) {
+            const pct = Math.min(99, Math.floor((received / totalBytes) * 100));
+            if (pct !== lastPct && (pct - lastPct >= 1 || now - lastEmitTs >= 150)) {
+              lastPct = pct;
+              lastEmitTs = now;
+              emit(pct, `${pct}%`);
+            }
+          } else if (now - lastEmitTs >= 150) {
+            lastEmitTs = now;
+            const mb = (received / (1024 * 1024)).toFixed(1);
+            emit(-1, `${mb}MB`);
+          }
+        }
+      }
+
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        merged.set(chunks[i], offset);
+        offset += chunks[i].byteLength;
+      }
+      buf = merged.buffer;
+    } else {
+      emit(10, '載入中');
+      buf = await res.arrayBuffer();
+    }
+
+    if (timedOut) {
+      return { gltf: null, reason: `逾時(${Math.round(safeTimeout / 1000)}s)` };
+    }
+    if (!buf || buf.byteLength < 12) {
+      return { gltf: null, reason: '格式錯誤' };
+    }
 
     const header = new Uint8Array(buf, 0, 4);
     const isGlb =
@@ -74,56 +151,111 @@ export async function loadBossGlbSafe(url) {
       header[2] === 0x54 &&
       header[3] === 0x46; // 'glTF'
     const isJson = header[0] === 0x7b; // '{'
-    if (!isGlb && !isJson) return null;
+    if (!isGlb && !isJson) {
+      return { gltf: null, reason: '格式錯誤' };
+    }
 
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+
+    emit(99, '解析中');
+    const parseTimeoutMs = Math.max(5000, deadline - Date.now());
     const loader = new GLTFLoader();
-    return await new Promise((resolve) => {
+    let parseTimerId = null;
+    const parsePromise = new Promise((resolve) => {
       try {
         loader.parse(
           buf,
           './models/',
-          (gltf) => resolve(gltf || null),
-          () => resolve(null)
+          (gltf) => resolve(gltf ? { gltf, reason: '' } : { gltf: null, reason: '解析失敗' }),
+          () => resolve({ gltf: null, reason: '解析失敗' })
         );
       } catch (_err) {
-        resolve(null);
+        resolve({ gltf: null, reason: '解析失敗' });
       }
     });
-  } catch (_err) {
-    return null;
+    const timeoutPromise = new Promise((resolve) => {
+      parseTimerId = setTimeout(() => resolve({ gltf: null, reason: '解析逾時' }), parseTimeoutMs);
+    });
+    const result = await Promise.race([parsePromise, timeoutPromise]);
+    if (parseTimerId) clearTimeout(parseTimerId);
+    return result;
+  } catch (err) {
+    if (timedOut || (err && err.name === 'AbortError')) {
+      return { gltf: null, reason: `逾時(${Math.round(safeTimeout / 1000)}s)` };
+    }
+    return { gltf: null, reason: '網路錯誤' };
+  } finally {
+    if (timerId) clearTimeout(timerId);
   }
 }
 
 /**
+ * Safely fetch and parse a GLB/GLTF model from a URL.
+ * Silently returns null if the file is missing, is an HTML fallback, times out, or fails to parse.
+ */
+export async function loadBossGlbSafe(url, opts) {
+  const { gltf } = await loadBossGlbWithProgress(url, opts);
+  return gltf || null;
+}
+
+/**
  * Automatically probes subpath-safe URLs in public/models/ for each Boss key.
- * Stops at the first valid model per Boss and invokes onLoaded(bossKey, gltf)
- * and optional onStatus(bossKey, 'loading' | 'ok' | 'fail').
+ * Loads e_scp610_boss (boss_610.glb) FIRST and exclusively with a 25s timeout
+ * so optional missing models never compete for mobile bandwidth.
+ * Invokes onLoaded(bossKey, gltf) and onStatus(bossKey, 'loading' | 'progress' | 'ok' | 'fail', detail).
  */
 export async function autoLoadBossGlbs(onLoaded, onStatus) {
-  const entries = Object.entries(BOSS_GLB_FILES);
-  // Prioritize SCP-610 (ships in public/models/boss_610.glb) first
-  entries.sort(([a], [b]) => {
-    if (a === 'e_scp610_boss') return -1;
-    if (b === 'e_scp610_boss') return 1;
-    return 0;
-  });
-  await Promise.all(
-    entries.map(async ([bossKey, files]) => {
-      if (typeof onStatus === 'function') onStatus(bossKey, 'loading');
-      for (let f = 0; f < files.length; f++) {
-        const candidates = resolveModelUrls(files[f]);
-        for (let i = 0; i < candidates.length; i++) {
-          const gltf = await loadBossGlbSafe(candidates[i]);
-          if (gltf && gltf.scene) {
-            if (typeof onLoaded === 'function') onLoaded(bossKey, gltf);
-            if (typeof onStatus === 'function') onStatus(bossKey, 'ok');
-            return;
-          }
+  const emitStatus = (bossKey, status, detail) => {
+    if (typeof onStatus === 'function') {
+      try { onStatus(bossKey, status, detail); } catch (_e) {}
+    }
+  };
+
+  const loadSingleBoss = async (bossKey, files, timeoutMs) => {
+    emitStatus(bossKey, 'loading', '載入中');
+    let lastReason = '404';
+    for (let f = 0; f < files.length; f++) {
+      const candidates = resolveModelUrls(files[f]);
+      for (let i = 0; i < candidates.length; i++) {
+        const { gltf, reason } = await loadBossGlbWithProgress(candidates[i], {
+          timeoutMs,
+          onProgress: (_pct, label) => emitStatus(bossKey, 'progress', label)
+        });
+        if (gltf && gltf.scene) {
+          if (typeof onLoaded === 'function') onLoaded(bossKey, gltf);
+          emitStatus(bossKey, 'ok', 'OK');
+          return true;
+        }
+        lastReason = reason || '失敗';
+        // Only try alternate filename/URL when missing or non-GLB HTML fallback.
+        // Stop immediately on timeout or parse error to avoid waiting another 25s.
+        const isMissing = lastReason === 'HTTP 404' || lastReason === '非GLB';
+        if (!isMissing) {
+          emitStatus(bossKey, 'fail', lastReason);
+          return false;
         }
       }
-      if (typeof onStatus === 'function') onStatus(bossKey, 'fail');
-    })
-  );
+    }
+    emitStatus(bossKey, 'fail', lastReason);
+    return false;
+  };
+
+  const entries = Object.entries(BOSS_GLB_FILES);
+  const primary = entries.find(([k]) => k === 'e_scp610_boss');
+  const others = entries.filter(([k]) => k !== 'e_scp610_boss');
+
+  if (primary) {
+    await loadSingleBoss(primary[0], primary[1], 25000);
+  }
+
+  // Probe optional bosses only after boss_610.glb has settled, with a short timeout
+  for (let i = 0; i < others.length; i++) {
+    const [bossKey, files] = others[i];
+    await loadSingleBoss(bossKey, files, 5000);
+  }
 }
 
 /**
