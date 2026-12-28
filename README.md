@@ -1,8 +1,14 @@
-# 《SITE-19 廊道突圍》v9.5.1 — Three.js 全 3D 重製版
+# 《SITE-19 廊道突圍》v9.5.2 — Three.js 全 3D 重製版
 
 - **公開遊玩網址**：https://deathknight12344-collab.github.io/site19-3d/
 - **基準版本**：完整繼承 v8.7（89 張高畫質 WebP 素材、Web Audio v3.0 16 首搖滾樂譜與 16 組 SFX、8 大關卡與 4 隻巨型魔王、DOOM 三分頁整備、肉鴿三選一強化、冰火屬性連鎖、本機軍功強化與 PeerJS 雙機連線）。
 - **全 3D 改造**：Three.js WebGL 8 大區域 3D 模組化場景、90 度轉角 Spline 運鏡、3D 防爆門、動態警示燈與體積霧、3D 敵人／魔王能量環與 3D 旋轉弱點靶心球、3D 高爆油桶／補給箱／分歧門牌，以及 `THREE.Raycaster` 精準 3D 射擊判定。
+
+## v9.5.2 緊急修復
+- **啟動競態與阻塞修復（`bootApp()`）**：移除僅依賴 `window.addEventListener('load', ...)` 的啟動邏輯，改為 `document.readyState !== 'loading'` 立即啟動或於 `DOMContentLoaded` 觸發（具冪等保護），避免手機版因外部 `unpkg.com/peerjs` 延遲或 `load` 事件已過而導致 Three.js 與 `requestAnimationFrame` 主迴圈完全未啟動（無報錯但中央全黑、3D 徽章消失）。
+- **`webglcontextlost` 監聽與 2D 即時備援**：新增 `webglcontextlost` / `webglcontextrestored` 事件與每幀 `isContextLost()` 檢查；若手機 GPU（Adreno 620）遺失 WebGL context，立即隱藏 `#webglCanvas` 退回 `#gameCanvas` 2D 畫面避免全黑，並標記高面數 GLB 避免復原時重複當機。
+- **行動端 PBR / GLB 記憶體與燈光瘦身**：行動裝置自動將程序化 PBR 貼圖縮放至 256×256（VRAM 降低 4×），關閉手機 MSAA；將 3D 魔王額外 3 盞 `PointLight` 精簡為 1 盞主光，並於掛載超過 10 萬面模型（`boss_610.glb` 為 15.5MB / 501,268 面）時自動將手機 `pixelRatio` 上限鎖定為 `1.0`。
+- **即時診斷狀態列與 3D 徽章同步**：於 `#versionWatermark` 旁加入極簡 `#diagStatus`（`GL:OK/LOST/2D | GLB:載入中/OK/失敗 | 2D:幀數`），並優先載入 `boss_610.glb`，載入完成後立即觸發 `updateHudDom(true)` 顯示血條旁 **「3D」** 徽章。
 
 ## v9.5.1 緊急修復
 - **修復 v9.5 全黑畫面（`ReferenceError: createProceduralPbrTextures is not defined`）**：補回 `src/main.js` 漏掉的 `createProceduralPbrTextures` 匯入，恢復 Three.js 初始化、`boss_610.glb` 自動掛載、`3D` 徽章顯示與主渲染迴圈。

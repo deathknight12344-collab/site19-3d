@@ -865,6 +865,11 @@ const GAME_ASSETS = {
       activeFloorSet: null,
       glbModels: {},
       glbMixers: [],
+      glbUnsafe: {},
+      contextLost: false,
+      contextListenersBound: false,
+      glStatus: 'INIT',
+      glbStatus: '載入中',
       beamStyle: 0,
       qualityMode: (() => {
         try {
@@ -1320,16 +1325,66 @@ const GAME_ASSETS = {
       }
     }
 
+    function handleWebglContextLost(ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      T.contextLost = true;
+      T.ready = false;
+      T.glStatus = 'LOST';
+      const wc = document.getElementById('webglCanvas');
+      if (wc) wc.style.display = 'none';
+      // Mark any currently mounted GLB boss unsafe so context restore won't immediately re-crash
+      T.enemyMeshes.forEach((entry) => {
+        if (entry && entry.glbState && entry.bossKey) {
+          T.glbUnsafe[entry.bossKey] = true;
+        }
+      });
+      if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+    }
+
+    function handleWebglContextRestored() {
+      T.contextLost = false;
+      T.glStatus = 'OK';
+      const wc = document.getElementById('webglCanvas');
+      if (wc) wc.style.display = 'block';
+      T.ready = true;
+      try {
+        resize(window.innerWidth, window.innerHeight);
+        if (T.currentTheme) buildSectorEnvironment(T.currentTheme);
+      } catch (err) {
+        reportRuntimeError('GL Restore', err);
+      }
+      if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+    }
+
     function init() {
       if (T.ready) return true;
-      if (typeof THREE === 'undefined') return false;
+      if (typeof THREE === 'undefined') {
+        T.glStatus = '2D';
+        return false;
+      }
       const webglCanvas = document.getElementById('webglCanvas');
-      if (!webglCanvas) return false;
+      if (!webglCanvas) {
+        T.glStatus = '2D';
+        return false;
+      }
+      if (!T.contextListenersBound) {
+        webglCanvas.addEventListener('webglcontextlost', handleWebglContextLost, false);
+        webglCanvas.addEventListener('webglcontextrestored', handleWebglContextRestored, false);
+        T.contextListenersBound = true;
+      }
+      const isMobile =
+        window.innerWidth <= 900 ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
       try {
         T.renderer = new THREE.WebGLRenderer({
-          canvas: webglCanvas, antialias: true, alpha: false, powerPreference: 'high-performance'
+          canvas: webglCanvas,
+          antialias: !isMobile,
+          alpha: false,
+          powerPreference: isMobile ? 'default' : 'high-performance'
         });
       } catch (err) {
+        T.glStatus = '2D';
+        webglCanvas.style.display = 'none';
         return false;
       }
       T.renderer.setPixelRatio(getEffectiveDpr());
@@ -1376,10 +1431,16 @@ const GAME_ASSETS = {
       } catch (err) {
         reportRuntimeError('3D Init', err);
         T.ready = false;
+        T.glStatus = '2D';
+        webglCanvas.style.display = 'none';
         return false;
       }
 
+      T.contextLost = false;
+      T.glStatus = 'OK';
+      webglCanvas.style.display = 'block';
       T.ready = true;
+      if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
       return true;
     }
 
@@ -1704,7 +1765,7 @@ const GAME_ASSETS = {
             }
           }
           T.dynamicGroup.add(grp);
-          entry = { grp, plane, mat, shadow, bossHalo, holyPillar, bullOrbs, sprKey, glbAttached: false, glbState: null };
+          entry = { grp, plane, mat, shadow, bossHalo, holyPillar, bullOrbs, sprKey, bossKey: e.key, glbAttached: false, glbState: null };
           T.enemyMeshes.set(e.uid, entry);
         }
 
@@ -1743,10 +1804,18 @@ const GAME_ASSETS = {
 
         T.rayTargets.push(entry.plane);
 
-        // Mount real .glb 3D Boss if loaded into T.glbModels[e.key]!
-        if (e.isBoss && T.glbModels[e.key] && !entry.glbAttached) {
+        // Mount real .glb 3D Boss if loaded into T.glbModels[e.key] and not marked unsafe
+        if (e.isBoss && T.glbModels[e.key] && !T.glbUnsafe[e.key] && !entry.glbAttached) {
           entry.glbState = mountBossGlb(T.glbModels[e.key], entry, 5.5);
           entry.glbAttached = true;
+          const isMobile =
+            window.innerWidth <= 900 ||
+            (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+          if (isMobile && entry.glbState && entry.glbState.triCount > 100000 && T.renderer) {
+            T.renderer.setPixelRatio(Math.min(getEffectiveDpr(), 1.0));
+            T.renderer.setSize(window.innerWidth, window.innerHeight, false);
+          }
+          if (typeof updateHudDom === 'function') updateHudDom(true);
         }
         if (entry.glbState) {
           updateBossGlbVisual(entry.glbState, e, state.elapsed, dt);
@@ -2187,7 +2256,11 @@ const GAME_ASSETS = {
     }
 
     function render(dt) {
-      if (!T.ready) return;
+      if (!T.ready || T.contextLost) return;
+      if (T.renderer && T.renderer.getContext && T.renderer.getContext().isContextLost()) {
+        handleWebglContextLost();
+        return;
+      }
       try { updateCamera(dt); } catch (err) { reportRuntimeError('3D Cam', err); }
       try { syncEntities(dt); } catch (err) { reportRuntimeError('3D Sync', err); }
       try { updateFx(dt); } catch (err) { reportRuntimeError('3D Fx', err); }
@@ -2204,6 +2277,14 @@ const GAME_ASSETS = {
       triggerMuzzleFlash,
       spawnBurst3D,
       buildSectorEnvironment,
+      getDiagStatus() {
+        return {
+          gl: T.glStatus,
+          glb: T.glbStatus,
+          ready: T.ready,
+          contextLost: T.contextLost
+        };
+      },
       // Plug-in slot: drop a Tripo3D/Meshy .glb model URL for any Boss key (e_scp682, e_scp610_boss, e_scp3000, e_scp001)
       cycleBeamStyle() {
         T.beamStyle = ((T.beamStyle || 0) + 1) % 3;
@@ -2227,22 +2308,50 @@ const GAME_ASSETS = {
       setBossGlb(bossKey, gltf) {
         if (bossKey && gltf && gltf.scene) {
           T.glbModels[bossKey] = gltf;
+          T.glbStatus = 'OK';
+          if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
           return true;
         }
         return false;
       },
       async autoLoadBossModels() {
-        await autoLoadBossGlbs((bossKey, gltf) => {
-          T.glbModels[bossKey] = gltf;
-        });
+        T.glbStatus = '載入中';
+        if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+        let anyLoaded = false;
+        await autoLoadBossGlbs(
+          (bossKey, gltf) => {
+            T.glbModels[bossKey] = gltf;
+            anyLoaded = true;
+            T.glbStatus = 'OK';
+            if (typeof updateHudDom === 'function') updateHudDom(true);
+            if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+          },
+          (bossKey, status) => {
+            if (bossKey === 'e_scp610_boss') {
+              if (status === 'loading' && !anyLoaded) T.glbStatus = '載入中';
+              else if (status === 'ok') T.glbStatus = 'OK';
+              else if (status === 'fail' && !anyLoaded) T.glbStatus = '失敗';
+              if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+            }
+          }
+        );
+        if (!anyLoaded && T.glbStatus === '載入中') {
+          T.glbStatus = '失敗';
+          if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+        }
       },
       hasBossGlb(bossKey) {
-        return !!(bossKey && T.glbModels[bossKey] && T.glbModels[bossKey].scene);
+        return !!(bossKey && T.glbModels[bossKey] && T.glbModels[bossKey].scene && !T.glbUnsafe[bossKey]);
       },
       registerBossGlb(bossKey, url) {
         if (!T.ready || !bossKey || !url) return false;
         loadBossGlbSafe(url).then((gltf) => {
-          if (gltf && gltf.scene) T.glbModels[bossKey] = gltf;
+          if (gltf && gltf.scene) {
+            T.glbModels[bossKey] = gltf;
+            T.glbStatus = 'OK';
+            if (typeof updateHudDom === 'function') updateHudDom(true);
+            if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+          }
         });
         return true;
       }
@@ -4850,7 +4959,24 @@ const GAME_ASSETS = {
     }
   }
 
+  let renderFrameCount = 0;
+  let lastDiagUpdateTs = 0;
+  function updateDiagStatus(force) {
+    try {
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (!force && now - lastDiagUpdateTs < 250) return;
+      lastDiagUpdateTs = now;
+      const el = document.getElementById('diagStatus');
+      if (!el) return;
+      const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
+        ? ThreeEngine.getDiagStatus()
+        : { gl: '2D', glb: '-' };
+      el.textContent = `GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+    } catch (_e) {}
+  }
+
   function render(dt) {
+    renderFrameCount++;
     const use3D = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready);
     if (use3D) {
       try { ThreeEngine.render(dt || 0.016); } catch (err) { reportRuntimeError('3D Render', err); }
@@ -4905,6 +5031,7 @@ const GAME_ASSETS = {
     lastTime = ts;
     try { update(dt); } catch (err) { reportRuntimeError('Update', err); }
     try { render(dt); } catch (err) { reportRuntimeError('Render', err); }
+    updateDiagStatus(false);
     rafId = requestAnimationFrame(loop);
   }
 
@@ -5916,56 +6043,69 @@ const GAME_ASSETS = {
     window.__SITE19_TEST_HOOK__({ net, state, settings, spawnEnemy, enterStageWithCutscene, startGame, handleNetMessage, netSendSnapshot, isOnlineCoop });
   }
 
-  window.addEventListener('load', function () {
+  let __booted = false;
+  function bootApp() {
+    if (__booted) return;
+    __booted = true;
     Object.keys(IMG).forEach((k) => { const im = IMG[k]; if (im && im.decode) im.decode().catch(() => {}); });
-    resizeCanvas();
     if (rafId) cancelAnimationFrame(rafId);
-    
-  if (typeof ThreeEngine !== 'undefined') {
-    try {
-      ThreeEngine.init();
-    } catch (err) {
-      reportRuntimeError('3D Init', err);
-    }
-    try {
-      const p = ThreeEngine.autoLoadBossModels();
-      if (p && typeof p.catch === 'function') p.catch((err) => reportRuntimeError('GLB Auto', err));
-    } catch (err) {
-      reportRuntimeError('GLB Auto', err);
-    }
-    const beamBtn = document.getElementById('beamStyleBtn');
-    if (beamBtn) {
-      beamBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        ThreeEngine.cycleBeamStyle();
-        beamBtn.textContent = ThreeEngine.getBeamStyleLabel();
-        if (typeof showRadio === 'function') showRadio('3D 光束模式切換：' + ThreeEngine.getBeamStyleLabel(), 1.6);
-      });
-    }
-    const qualityBtn = document.getElementById('qualityBtn');
-    if (qualityBtn) {
-      const syncQualityBtn = () => {
-        const isEco = ThreeEngine.getQualityMode() === 'eco';
-        qualityBtn.textContent = ThreeEngine.getQualityLabel();
-        qualityBtn.classList.toggle('eco-mode', isEco);
-      };
-      syncQualityBtn();
-      qualityBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        ThreeEngine.toggleQualityMode();
+
+    if (typeof ThreeEngine !== 'undefined') {
+      try {
+        ThreeEngine.init();
+      } catch (err) {
+        reportRuntimeError('3D Init', err);
+      }
+      resizeCanvas();
+      try {
+        const p = ThreeEngine.autoLoadBossModels();
+        if (p && typeof p.catch === 'function') p.catch((err) => reportRuntimeError('GLB Auto', err));
+      } catch (err) {
+        reportRuntimeError('GLB Auto', err);
+      }
+      const beamBtn = document.getElementById('beamStyleBtn');
+      if (beamBtn) {
+        beamBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          ThreeEngine.cycleBeamStyle();
+          beamBtn.textContent = ThreeEngine.getBeamStyleLabel();
+          if (typeof showRadio === 'function') showRadio('3D 光束模式切換：' + ThreeEngine.getBeamStyleLabel(), 1.6);
+        });
+      }
+      const qualityBtn = document.getElementById('qualityBtn');
+      if (qualityBtn) {
+        const syncQualityBtn = () => {
+          const isEco = ThreeEngine.getQualityMode() === 'eco';
+          qualityBtn.textContent = ThreeEngine.getQualityLabel();
+          qualityBtn.classList.toggle('eco-mode', isEco);
+        };
         syncQualityBtn();
-        resizeCanvas();
-        if (typeof showRadio === 'function') {
-          showRadio(
-            ThreeEngine.getQualityMode() === 'eco'
-              ? '已切換為【省電模式】：降低粒子密度與渲染倍率'
-              : '已切換為【標準畫質】：完整粒子密度（DPR ≤ 1.5）',
-            1.8
-          );
-        }
-      });
+        qualityBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          ThreeEngine.toggleQualityMode();
+          syncQualityBtn();
+          resizeCanvas();
+          if (typeof showRadio === 'function') {
+            showRadio(
+              ThreeEngine.getQualityMode() === 'eco'
+                ? '已切換為【省電模式】：降低粒子密度與渲染倍率'
+                : '已切換為【標準畫質】：完整粒子密度（DPR ≤ 1.5）',
+              1.8
+            );
+          }
+        });
+      }
+    } else {
+      resizeCanvas();
     }
+    updateDiagStatus(true);
+    rafId = requestAnimationFrame(loop);
   }
-  rafId = requestAnimationFrame(loop);
-  });
+
+  if (document.readyState !== 'loading') {
+    bootApp();
+  } else {
+    document.addEventListener('DOMContentLoaded', bootApp, { once: true });
+    window.addEventListener('load', bootApp, { once: true });
+  }
 })();

@@ -96,22 +96,32 @@ export async function loadBossGlbSafe(url) {
 
 /**
  * Automatically probes subpath-safe URLs in public/models/ for each Boss key.
- * Stops at the first valid model per Boss and invokes onLoaded(bossKey, gltf).
+ * Stops at the first valid model per Boss and invokes onLoaded(bossKey, gltf)
+ * and optional onStatus(bossKey, 'loading' | 'ok' | 'fail').
  */
-export async function autoLoadBossGlbs(onLoaded) {
+export async function autoLoadBossGlbs(onLoaded, onStatus) {
   const entries = Object.entries(BOSS_GLB_FILES);
+  // Prioritize SCP-610 (ships in public/models/boss_610.glb) first
+  entries.sort(([a], [b]) => {
+    if (a === 'e_scp610_boss') return -1;
+    if (b === 'e_scp610_boss') return 1;
+    return 0;
+  });
   await Promise.all(
     entries.map(async ([bossKey, files]) => {
+      if (typeof onStatus === 'function') onStatus(bossKey, 'loading');
       for (let f = 0; f < files.length; f++) {
         const candidates = resolveModelUrls(files[f]);
         for (let i = 0; i < candidates.length; i++) {
           const gltf = await loadBossGlbSafe(candidates[i]);
           if (gltf && gltf.scene) {
             if (typeof onLoaded === 'function') onLoaded(bossKey, gltf);
+            if (typeof onStatus === 'function') onStatus(bossKey, 'ok');
             return;
           }
         }
       }
+      if (typeof onStatus === 'function') onStatus(bossKey, 'fail');
     })
   );
 }
@@ -127,19 +137,31 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
   try {
     const model = gltf.scene.clone(true);
     const materials = [];
+    let triCount = 0;
 
     model.traverse((obj) => {
       if (!obj || !obj.isMesh || !obj.material) return;
+      if (obj.geometry) {
+        if (obj.geometry.index) {
+          triCount += Math.floor(obj.geometry.index.count / 3);
+        } else if (obj.geometry.attributes && obj.geometry.attributes.position) {
+          triCount += Math.floor(obj.geometry.attributes.position.count / 3);
+        }
+      }
       const matList = Array.isArray(obj.material) ? obj.material : [obj.material];
       const clonedList = matList.map((rawMat) => {
         if (!rawMat || typeof rawMat.clone !== 'function') return rawMat;
         const mat = rawMat.clone();
-        // Keep Tripo3D/Meshy PBR materials clearly legible under point/dir lighting (no IBL needed)
+        // Keep Tripo3D/Meshy PBR materials clearly legible under lightweight lighting (no IBL needed)
         if (typeof mat.metalness === 'number') {
-          mat.metalness = Math.min(mat.metalness, 0.32);
+          mat.metalness = Math.min(mat.metalness, 0.25);
         }
         if (typeof mat.roughness === 'number') {
-          mat.roughness = Math.max(mat.roughness, 0.42);
+          mat.roughness = Math.max(mat.roughness, 0.48);
+        }
+        if (mat.emissive && (!mat.emissiveIntensity || mat.emissiveIntensity < 0.12)) {
+          mat.emissive.setRGB(0.08, 0.04, 0.04);
+          mat.emissiveIntensity = 0.22;
         }
         if (mat.color) mat.needsUpdate = true;
         materials.push({
@@ -181,19 +203,11 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
     entry.grp.add(pivot);
     if (entry.plane) entry.plane.visible = false;
 
-    // Dedicated 3-point Boss lighting rig: cool-white top key, dark-red lava under-fill, warm rim
+    // Single lightweight Boss key light (avoids Adreno shader recompilation spike with 7 PointLights)
     const lightRig = new THREE.Group();
-    const keyLight = new THREE.PointLight(0xe0f2fe, 4.2, 20, 1.2);
-    keyLight.position.set(1.4, 7.2, 5.2);
+    const keyLight = new THREE.PointLight(0xf8fafc, 3.6, 18, 1.3);
+    keyLight.position.set(0.8, 6.2, 4.6);
     lightRig.add(keyLight);
-
-    const fillLight = new THREE.PointLight(0xdc2626, 3.0, 15, 1.3);
-    fillLight.position.set(0, 0.75, 3.2);
-    lightRig.add(fillLight);
-
-    const rimLight = new THREE.PointLight(0xfde68a, 3.6, 18, 1.2);
-    rimLight.position.set(-2.2, 5.0, -3.8);
-    lightRig.add(rimLight);
 
     entry.grp.add(lightRig);
 
@@ -205,7 +219,7 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
       hasAnimation = true;
     }
 
-    return { pivot, model, lightRig, mixer, hasAnimation, materials };
+    return { pivot, model, lightRig, mixer, hasAnimation, materials, triCount };
   } catch (_err) {
     if (entry && entry.plane) entry.plane.visible = true;
     return null;
@@ -395,22 +409,37 @@ export function updateScp001HolyPillar(pillar, enemy, elapsed, dt, isEco) {
 }
 
 // =========================================================================
-// 512x512 Procedural PBR Texture Factory (map + bumpMap + roughnessMap)
+// Procedural PBR Texture Factory (512px desktop / 256px mobile to save VRAM)
 // =========================================================================
 
-function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+let _pbrTexScale = 1;
+
+function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1, logicalW = 0, logicalH = 0) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d');
-  drawFn(g, w, h);
+  if (logicalW > 0 && logicalH > 0 && (w !== logicalW || h !== logicalH)) {
+    g.save();
+    g.scale(w / logicalW, h / logicalH);
+    drawFn(g, logicalW, logicalH);
+    g.restore();
+  } else {
+    drawFn(g, w, h);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 2;
+  tex.anisotropy = _pbrTexScale < 1 ? 1 : 2;
   tex.needsUpdate = true;
   return tex;
+}
+
+function makePbrTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+  const tw = Math.max(64, Math.round(w * _pbrTexScale));
+  const th = Math.max(64, Math.round(h * _pbrTexScale));
+  return makeTex(tw, th, drawFn, repeatX, repeatY, w, h);
 }
 
 function seededRand(seed) {
@@ -471,7 +500,7 @@ function buildContainmentFloorPbr() {
   const S = 512;
   const rx = 2, ry = 8;
 
-  const map = makeTex(S, S, (g, w, h) => {
+  const map = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(101);
     g.fillStyle = '#313b47';
     g.fillRect(0, 0, w, h);
@@ -510,7 +539,7 @@ function buildContainmentFloorPbr() {
     drawHazardStripe(g, w - 40, 0, 22, h, 26);
   }, rx, ry);
 
-  const bumpMap = makeTex(S, S, (g, w, h) => {
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(102);
     g.fillStyle = '#808080';
     g.fillRect(0, 0, w, h);
@@ -524,7 +553,7 @@ function buildContainmentFloorPbr() {
     g.stroke();
   }, rx, ry);
 
-  const roughnessMap = makeTex(S, S, (g, w, h) => {
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(103);
     g.fillStyle = '#b4b4b4';
     g.fillRect(0, 0, w, h);
@@ -547,7 +576,7 @@ function buildContainmentWallPbr() {
   const S = 512;
   const rx = 8, ry = 1;
 
-  const map = makeTex(S, S, (g, w, h) => {
+  const map = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(201);
     // Upper stained concrete
     g.fillStyle = '#47515e';
@@ -601,7 +630,7 @@ function buildContainmentWallPbr() {
     g.fillRect(0, h - 10, w, 10);
   }, rx, ry);
 
-  const bumpMap = makeTex(S, S, (g, w, h) => {
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(202);
     g.fillStyle = '#7c7c7c';
     g.fillRect(0, 0, w, h);
@@ -620,7 +649,7 @@ function buildContainmentWallPbr() {
     }
   }, rx, ry);
 
-  const roughnessMap = makeTex(S, S, (g, w, h) => {
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(203);
     g.fillStyle = '#c8c8c8'; // matte concrete upper
     g.fillRect(0, 0, w, h * 0.6);
@@ -710,7 +739,7 @@ function buildObsidianFloorPbr() {
     }
   };
 
-  const map = makeTex(S, S, (g, w, h) => {
+  const map = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(301);
     g.fillStyle = '#141114';
     g.fillRect(0, 0, w, h);
@@ -731,13 +760,13 @@ function buildObsidianFloorPbr() {
     generateCracks(g, 'color');
   }, rx, ry);
 
-  const emissiveMap = makeTex(S, S, (g, w, h) => {
+  const emissiveMap = makePbrTex(S, S, (g, w, h) => {
     g.fillStyle = '#000000';
     g.fillRect(0, 0, w, h);
     generateCracks(g, 'emissive');
   }, rx, ry);
 
-  const bumpMap = makeTex(S, S, (g, w, h) => {
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(302);
     g.fillStyle = '#888888';
     g.fillRect(0, 0, w, h);
@@ -745,7 +774,7 @@ function buildObsidianFloorPbr() {
     generateCracks(g, 'bump');
   }, rx, ry);
 
-  const roughnessMap = makeTex(S, S, (g, w, h) => {
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(303);
     g.fillStyle = '#686868'; // glossy volcanic obsidian
     g.fillRect(0, 0, w, h);
@@ -760,7 +789,7 @@ function buildObsidianWallPbr() {
   const S = 512;
   const rx = 8, ry = 1;
 
-  const map = makeTex(S, S, (g, w, h) => {
+  const map = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(401);
     g.fillStyle = '#1e1214';
     g.fillRect(0, 0, w, h);
@@ -777,14 +806,14 @@ function buildObsidianWallPbr() {
     }
   }, rx, ry);
 
-  const bumpMap = makeTex(S, S, (g, w, h) => {
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(402);
     g.fillStyle = '#7e7e7e';
     g.fillRect(0, 0, w, h);
     drawNoiseDots(g, w, h, rand, 1600, 0.35, 0.3, 6);
   }, rx, ry);
 
-  const roughnessMap = makeTex(S, S, (g, w, h) => {
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(403);
     g.fillStyle = '#929292';
     g.fillRect(0, 0, w, h);
@@ -811,7 +840,7 @@ function buildUnderwaterFloorPbr() {
     }
   };
 
-  const map = makeTex(S, S, (g, w, h) => {
+  const map = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(502);
     g.fillStyle = '#0d2238';
     g.fillRect(0, 0, w, h);
@@ -826,13 +855,13 @@ function buildUnderwaterFloorPbr() {
     drawCaustics(g, w, h, 0.34);
   }, rx, ry);
 
-  const emissiveMap = makeTex(S, S, (g, w, h) => {
+  const emissiveMap = makePbrTex(S, S, (g, w, h) => {
     g.fillStyle = '#000000';
     g.fillRect(0, 0, w, h);
     drawCaustics(g, w, h, 0.55);
   }, rx, ry);
 
-  const bumpMap = makeTex(S, S, (g, w, h) => {
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
     g.fillStyle = '#808080';
     g.fillRect(0, 0, w, h);
     g.strokeStyle = '#303030';
@@ -840,7 +869,7 @@ function buildUnderwaterFloorPbr() {
     g.strokeRect(4, 4, w - 8, h - 8);
   }, rx, ry);
 
-  const roughnessMap = makeTex(S, S, (g, w, h) => {
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
     g.fillStyle = '#484848'; // damp reflective deck
     g.fillRect(0, 0, w, h);
   }, rx, ry);
@@ -864,7 +893,7 @@ function buildWetAsphaltFloorPbr() {
     });
   }
 
-  const map = makeTex(S, S, (g, w, h) => {
+  const map = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(602);
     g.fillStyle = '#1c1f26';
     g.fillRect(0, 0, w, h);
@@ -886,7 +915,7 @@ function buildWetAsphaltFloorPbr() {
     }
   }, rx, ry);
 
-  const bumpMap = makeTex(S, S, (g, w, h) => {
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(603);
     g.fillStyle = '#7f7f7f';
     g.fillRect(0, 0, w, h);
@@ -904,7 +933,7 @@ function buildWetAsphaltFloorPbr() {
     }
   }, rx, ry);
 
-  const roughnessMap = makeTex(S, S, (g, w, h) => {
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
     const rand = seededRand(604);
     g.fillStyle = '#b8b8b8'; // ~0.72 damp asphalt
     g.fillRect(0, 0, w, h);
@@ -929,8 +958,13 @@ function buildWetAsphaltFloorPbr() {
   return { map, bumpMap, roughnessMap };
 }
 
-export function createProceduralPbrTextures() {
+export function createProceduralPbrTextures(options = {}) {
   try {
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 900 || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
+    const texSize = options && options.texSize ? options.texSize : (isMobile ? 256 : 512);
+    _pbrTexScale = Math.max(0.25, Math.min(1, texSize / 512));
     const containmentFloor = buildContainmentFloorPbr();
     const containmentWall = buildContainmentWallPbr();
     const obsidianFloor = buildObsidianFloorPbr();
@@ -950,7 +984,7 @@ export function createProceduralPbrTextures() {
       drawNoiseDots(g, w, h, rand, 450, 0.22, 0.08, 4);
     }, 1, 1);
 
-    const door = makeTex(512, 512, (g, w, h) => {
+    const door = makePbrTex(512, 512, (g, w, h) => {
       const rand = seededRand(702);
       g.fillStyle = '#1f2937';
       g.fillRect(0, 0, w, h);
