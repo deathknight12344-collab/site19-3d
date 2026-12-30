@@ -14,7 +14,7 @@
  * 3. 戰鬥與設施 SFX 擴充至 22 組（保留 v3.1 16 組＋新增 6 組 3D 廊道恐怖與設施 SFX，全數內建 55ms 節流防爆音）。
  * 4. 零外部依賴、純 Web Audio API，單檔 HTML5 遊戲可直接內嵌或引用。
  */
-(function (global) {
+const TJK_BGM_V32 = (function (global) {
   'use strict';
 
   const NOTE_MAP = {
@@ -993,10 +993,18 @@
     createEngine: function () { return new WarmRockAudioEngine(); }
   };
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = api;
-  } else {
+  if (global) {
+    global.TJK_BGM_V32 = api;
     global.TJK_BGM_V3 = api;
     global.TJK_BGM_V2 = api;
   }
+  return api;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+export const version = TJK_BGM_V32.version;
+export const TRACKS = TJK_BGM_V32.TRACKS;
+export const SFX_LIST = TJK_BGM_V32.SFX_LIST;
+export const WarmRockAudioEngine = TJK_BGM_V32.WarmRockAudioEngine;
+export const noteToFreq = TJK_BGM_V32.noteToFreq;
+export const createEngine = TJK_BGM_V32.createEngine;
+export default TJK_BGM_V32;

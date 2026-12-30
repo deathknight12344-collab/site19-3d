@@ -8,9 +8,26 @@ import {
   mountBossGlb,
   updateBossGlbVisual,
   createScp001HolyPillar,
+  applyScp001HolyPillarTexture,
   updateScp001HolyPillar,
-  createProceduralPbrTextures
+  createProceduralPbrTextures,
+  resolveModelUrls,
+  BOSS_GLB_FILES,
+  AVAILABLE_BOSS_GLBS,
+  TRIPO_REF_BOSS_MAP,
+  TRIPO_REF_ELITE_MAP,
+  TRIPO_PROP_KEYS,
+  EXP_BOSS_3D_MAP
 } from './threeEngine.js';
+import {
+  SECTOR_PBR_KEYS,
+  SHARED_PBR_KEYS,
+  loadRemotePbrPacks,
+  loadRemoteVfxPack,
+  loadRemoteBadgesPack,
+  loadRemoteTripoRefsPack,
+  loadRemoteExpBossesPack
+} from './packLoader.js';
 window.THREE = { ...THREE, GLTFLoader };
 
 let __lastErrMsg = '';
@@ -660,13 +677,23 @@ const GAME_ASSETS = {
   };
 
 
+  // ---------- v9.6 Remote 3D Relief Badges (#57) ----------
+  const REMOTE_BADGES = {};
+  function renderBadgeHtml(badgeKey, fallbackEmoji, cls) {
+    const src = badgeKey ? REMOTE_BADGES[badgeKey] : '';
+    if (src) {
+      return '<img class="' + cls + '" src="' + src + '" alt="" loading="lazy" />';
+    }
+    return cls === 'perk-badge-img' ? ('<div class="perk-icon">' + fallbackEmoji + '</div>') : '';
+  }
+
   // ---------- v7.0 Permanent Meta-Progression (localStorage) ----------
   const META_KEY = 'site19_lg_meta_v7';
   const META_DEFS = [
-    { id: 'hp',     name: '強化防彈裝甲', desc: '全職業出擊最大 HP +12 / 級', maxLv: 5, costs: [120, 240, 420, 680, 1000] },
-    { id: 'mag',    name: '擴容特種彈匣', desc: '主武器彈匣容量 +15% / 級',   maxLv: 5, costs: [120, 240, 420, 680, 1000] },
-    { id: 'ammo',   name: '軍火庫存擴充', desc: '攜帶副武器初始彈藥 +1 / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] },
-    { id: 'reload', name: '戰術快裝與充能', desc: '換彈加速 +7% & 開局大招 +8% / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] }
+    { id: 'hp',     badgeKey: 'ico_s19_tactical_cover', name: '強化防彈裝甲', desc: '全職業出擊最大 HP +12 / 級', maxLv: 5, costs: [120, 240, 420, 680, 1000] },
+    { id: 'mag',    badgeKey: 'ico_s19_ammo_regen',     name: '擴容特種彈匣', desc: '主武器彈匣容量 +15% / 級',   maxLv: 5, costs: [120, 240, 420, 680, 1000] },
+    { id: 'ammo',   badgeKey: 'ico_s19_o5_clearance',   name: '軍火庫存擴充', desc: '攜帶副武器初始彈藥 +1 / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] },
+    { id: 'reload', badgeKey: 'ico_s19_dual_overload',  name: '戰術快裝與充能', desc: '換彈加速 +7% & 開局大招 +8% / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] }
   ];
   // metaData hoisted above makePlayerState to prevent TDZ!
   function loadMeta() {
@@ -694,8 +721,10 @@ const GAME_ASSETS = {
       const cost = isMax ? 0 : def.costs[curLv];
       const box = document.createElement('div');
       box.className = 'armory-item';
-      box.innerHTML = '<div class="armory-item-title"><span>' + def.name + '</span><span style="color:#38bdf8;">Lv.' + curLv + '/' + def.maxLv + '</span></div>' +
-        '<div class="armory-item-desc">' + def.desc + '</div>';
+      const badgeHtml = renderBadgeHtml(def.badgeKey, '', 'armory-badge-img');
+      box.innerHTML = '<div class="armory-item-head">' + badgeHtml +
+        '<div class="armory-item-meta"><div class="armory-item-title"><span>' + def.name + '</span><span style="color:#38bdf8;">Lv.' + curLv + '/' + def.maxLv + '</span></div>' +
+        '<div class="armory-item-desc">' + def.desc + '</div></div></div>';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'armory-buy';
@@ -706,7 +735,7 @@ const GAME_ASSETS = {
         metaData.merit -= cost;
         metaData.lv[def.id] = curLv + 1;
         saveMeta();
-        AudioEngine.init(); AudioEngine.sfxRescue();
+        AudioEngine.init(); AudioEngine.sfxKeycardBeep(); AudioEngine.sfxRescue();
         renderArmoryUi();
       });
       box.appendChild(btn);
@@ -714,31 +743,31 @@ const GAME_ASSETS = {
     });
   }
 
-  // ---------- v7.0 Roguelite 3-Choice Tactical Perks ----------
+  // ---------- v7.0 Roguelite 3-Choice Tactical Perks (with #57 3D Relief Badges) ----------
   const RUN_PERKS = [
-    { id: 'mag_up',      icon: '📦', name: '擴容彈鼓改造', desc: '主武器彈匣上限 +35%，並立即補滿子彈', apply: () => {
+    { id: 'mag_up',      badgeKey: 'ico_s19_ammo_regen',     icon: '📦', name: '擴容彈鼓改造', desc: '主武器彈匣上限 +35%，並立即補滿子彈', apply: () => {
       [state.p1, state.p2].forEach((pl) => { pl.maxMag = Math.round(pl.maxMag * 1.35); pl.mgMag = pl.maxMag; });
     }},
-    { id: 'hs_master',   icon: '🎯', name: '弱點狙殺專精', desc: '爆頭與魔王弱點靶心傷害 +35%', apply: () => { state.perks.hsBonus += 0.35; }},
-    { id: 'reload_fast', icon: '⚡', name: '極速戰術換彈', desc: '主武器換彈時間縮短 25%', apply: () => { state.perks.reloadMult *= 0.75; }},
-    { id: 'sec_ammo',    icon: '🚀', name: '重火力後勤補給', desc: '攜帶的 2 把副武器立即大補彈，且菁英掉彈量 +1', apply: () => {
+    { id: 'hs_master',   badgeKey: 'ico_s19_headshot_exec',  icon: '🎯', name: '弱點狙殺專精', desc: '爆頭與魔王弱點靶心傷害 +35%', apply: () => { state.perks.hsBonus += 0.35; }},
+    { id: 'reload_fast', badgeKey: 'ico_s19_chain_jump',     icon: '⚡', name: '極速戰術換彈', desc: '主武器換彈時間縮短 25%', apply: () => { state.perks.reloadMult *= 0.75; }},
+    { id: 'sec_ammo',    badgeKey: 'ico_s19_beam_widen',     icon: '🚀', name: '重火力後勤補給', desc: '攜帶的 2 把副武器立即大補彈，且菁英掉彈量 +1', apply: () => {
       state.perks.ammoDropBonus += 1;
       [state.p1, state.p2].forEach((pl) => {
         for (let s = 1; s < pl.loadout.length; s++) { const sw = pl.loadout[s]; pl.ammo[sw] += WEAPONS[sw].ammoDrop * 2; }
       });
     }},
-    { id: 'vamp',        icon: '💚', name: '戰場急救包', desc: '立即回復 30 HP，且擊殺菁英／史詩額外回血 +6', apply: () => {
+    { id: 'vamp',        badgeKey: 'ico_s19_scp500_revive',  icon: '💚', name: '戰場急救包', desc: '立即回復 30 HP，且擊殺菁英／史詩額外回血 +6', apply: () => {
       state.perks.vampHeal += 6; state.hp = Math.min(state.maxHp, state.hp + 30);
     }},
-    { id: 'synergy',     icon: '❄️', name: '冰火連鎖專家', desc: '冰晶碎裂與烈焰引爆連鎖傷害再 +50%', apply: () => { state.perks.synergyBonus += 0.5; }},
-    { id: 'skill_haste', icon: '🔋', name: '高能過載充能', desc: '大招充能速度 +40%，並立即充能 +40%', apply: () => {
+    { id: 'synergy',     badgeKey: 'ico_s19_thermo_combo',   icon: '❄️', name: '冰火連鎖專家', desc: '冰晶碎裂與烈焰引爆連鎖傷害再 +50%', apply: () => { state.perks.synergyBonus += 0.5; }},
+    { id: 'skill_haste', badgeKey: 'ico_s19_dual_overload',  icon: '🔋', name: '高能過載充能', desc: '大招充能速度 +40%，並立即充能 +40%', apply: () => {
       state.perks.skillMult += 0.4;
       state.p1.skillCharge = Math.min(100, state.p1.skillCharge + 40);
       state.p2.skillCharge = Math.min(100, state.p2.skillCharge + 40);
     }},
-    { id: 'dmg_up',      icon: '💥', name: '穿甲高爆彈頭', desc: '所有武器基礎傷害 +22%', apply: () => { state.perks.dmgMult += 0.22; }},
-    { id: 'dodge_shock', icon: '🛡', name: '震盪掩護力場', desc: '啟動掩護時震退近身怪獸，且冷卻縮短 2 秒', apply: () => { state.perks.dodgeShock = true; }},
-    { id: 'merit_fever', icon: '🏆', name: '基金會特級賞金', desc: '本局得分與結算軍功獲取 +30%', apply: () => { state.perks.scoreMult += 0.30; }}
+    { id: 'dmg_up',      badgeKey: 'ico_s19_boss_rush',      icon: '💥', name: '穿甲高爆彈頭', desc: '所有武器基礎傷害 +22%', apply: () => { state.perks.dmgMult += 0.22; }},
+    { id: 'dodge_shock', badgeKey: 'ico_s19_tactical_cover', icon: '🛡', name: '震盪掩護力場', desc: '啟動掩護時震退近身怪獸，且冷卻縮短 2 秒', apply: () => { state.perks.dodgeShock = true; }},
+    { id: 'merit_fever', badgeKey: 'ico_s19_o5_clearance',   icon: '🏆', name: '基金會特級賞金', desc: '本局得分與結算軍功獲取 +30%', apply: () => { state.perks.scoreMult += 0.30; }}
   ];
 
   let pendingNextStageIdx = 0;
@@ -748,6 +777,7 @@ const GAME_ASSETS = {
     pk.apply();
     state.pickedPerks.push(pk.name);
     dom.perkModal.classList.add('hidden');
+    AudioEngine.sfxKeycardBeep();
     AudioEngine.sfxSkill();
     showRadio('⚡ 全隊已裝備戰術強化【' + pk.name + '】！', 2.4);
     if (isOnlineHost()) netSend({ t: 'perk_done', id: pk.id, name: pk.name });
@@ -795,7 +825,8 @@ const GAME_ASSETS = {
       btn.type = 'button';
       btn.className = 'perk-card';
       btn.dataset.perkId = pk.id;
-      btn.innerHTML = '<div class="perk-icon">' + pk.icon + '</div><div class="perk-name">' + pk.name + '</div><div class="perk-desc">' + pk.desc + '</div><div class="perk-badge">✔ 已選取</div>';
+      const iconHtml = renderBadgeHtml(pk.badgeKey, pk.icon, 'perk-badge-img');
+      btn.innerHTML = iconHtml + '<div class="perk-name">' + pk.name + '</div><div class="perk-desc">' + pk.desc + '</div><div class="perk-badge">✔ 已選取</div>';
       btn.addEventListener('click', () => {
         selectedPerkChoice = pk;
         dom.perkGrid.querySelectorAll('.perk-card').forEach((el) => el.classList.toggle('selected', el === btn));
@@ -807,6 +838,7 @@ const GAME_ASSETS = {
           dom.perkConfirmBtn.disabled = false;
           dom.perkConfirmBtn.textContent = '✔ 確認裝備【' + pk.name + '】並繼續';
         }
+        AudioEngine.init(); AudioEngine.sfxKeycardBeep();
       });
       dom.perkGrid.appendChild(btn);
     });
@@ -880,6 +912,13 @@ const GAME_ASSETS = {
       glStatus: 'INIT',
       glbStatus: '載入中',
       beamStyle: 0,
+      pbrPack: null,
+      vfxPack: null,
+      tripoPack: null,
+      liveEnvMats: null,
+      vfxPlanes: [],
+      shieldPulseMesh: null,
+      envVfxMeshes: [],
       qualityMode: (() => {
         try {
           return localStorage.getItem('site19_quality_mode') === 'eco' ? 'eco' : 'standard';
@@ -972,12 +1011,130 @@ const GAME_ASSETS = {
       }
     }
 
+    function applyRemotePbrToEnv(themeKey) {
+      if (!T.pbrPack || !T.liveEnvMats || T.liveEnvMats.themeKey !== themeKey) return;
+      const mats = T.liveEnvMats;
+      const pair = SECTOR_PBR_KEYS[themeKey] || SECTOR_PBR_KEYS.re_corridor;
+      if (pair && pair.wall && mats.wallMat) {
+        T.pbrPack.getPbrTexture(pair.wall, 8, 1).then((tex) => {
+          if (tex && T.liveEnvMats === mats && mats.wallMat) {
+            mats.wallMat.map = tex;
+            mats.wallMat.color.setHex(0xe2e8f0);
+            mats.wallMat.needsUpdate = true;
+          }
+        });
+      }
+      if (pair && pair.floor && mats.floorMat) {
+        T.pbrPack.getPbrTexture(pair.floor, 2, 8).then((tex) => {
+          if (tex && T.liveEnvMats === mats && mats.floorMat) {
+            mats.floorMat.map = tex;
+            mats.floorMat.needsUpdate = true;
+            T.activeFloorSet = Object.assign({}, T.activeFloorSet || {}, { map: tex });
+            T.activeFloorTex = tex;
+          }
+        });
+      }
+      if (SHARED_PBR_KEYS.ceil && mats.ceilMat) {
+        T.pbrPack.getPbrTexture(SHARED_PBR_KEYS.ceil, 4, 10).then((tex) => {
+          if (tex && T.liveEnvMats === mats && mats.ceilMat) {
+            mats.ceilMat.map = tex;
+            mats.ceilMat.color.setHex(0xdbeafe);
+            mats.ceilMat.needsUpdate = true;
+          }
+        });
+      }
+      if (SHARED_PBR_KEYS.door && mats.doorMat) {
+        T.pbrPack.getPbrTexture(SHARED_PBR_KEYS.door, 1, 1).then((tex) => {
+          if (tex && T.liveEnvMats === mats && mats.doorMat) {
+            mats.doorMat.map = tex;
+            mats.doorMat.needsUpdate = true;
+          }
+        });
+      }
+    }
+
+    function applyEnvPropsAndVfx(cfg, corridorW, corridorH) {
+      if (!T.corridorGroup) return;
+      const isVolcanic = (cfg.style === 'reactor' || cfg.style === 'flesh');
+      const isContainment = (cfg.style === 'corridor' || cfg.style === 'biolab' || cfg.style === 'mansion' || cfg.style === 'sra');
+
+      if (isContainment) {
+        const teslaGrp = new THREE.Group();
+        teslaGrp.position.set(0, corridorH * 0.42, -26.5);
+        const arcMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const arcPlane = new THREE.Mesh(new THREE.PlaneGeometry(corridorW * 0.86, 3.2), arcMat);
+        teslaGrp.add(arcPlane);
+        const gateTexMat = new THREE.MeshBasicMaterial({
+          color: 0xe2e8f0,
+          transparent: true,
+          opacity: 0.92,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const gatePlane = new THREE.Mesh(new THREE.PlaneGeometry(corridorW * 0.92, corridorH * 0.92), gateTexMat);
+        gatePlane.visible = false;
+        gatePlane.position.z = -0.15;
+        teslaGrp.add(gatePlane);
+        T.corridorGroup.add(teslaGrp);
+        T.envVfxMeshes.push({ kind: 'teslaArc', mesh: arcPlane, mat: arcMat, vfxKey: 'vfx_s19_tesla_arc', gatePlane, gateTexMat, propKey: TRIPO_PROP_KEYS.teslaGate, phase: 0 });
+      }
+      if (isVolcanic) {
+        for (const side of [-1, 1]) {
+          const lavaMat = new THREE.MeshBasicMaterial({
+            color: 0xfb923c,
+            transparent: true,
+            opacity: 0.68,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          });
+          const lavaPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.6), lavaMat);
+          lavaPlane.position.set(side * (corridorW * 0.34), 1.8, -18 - (side > 0 ? 5 : 0));
+          T.corridorGroup.add(lavaPlane);
+          T.envVfxMeshes.push({ kind: 'lava', mesh: lavaPlane, mat: lavaMat, vfxKey: 'vfx_s19_lava_eruption', phase: side > 0 ? 1.4 : 0 });
+        }
+      }
+      syncEnvVfxTextures();
+    }
+
+    function syncEnvVfxTextures() {
+      for (let i = 0; i < T.envVfxMeshes.length; i++) {
+        const item = T.envVfxMeshes[i];
+        if (T.vfxPack && item.vfxKey && item.mat && !item.mat.map) {
+          T.vfxPack.getVfxTexture(item.vfxKey).then((tex) => {
+            if (tex && item.mat && !item.mat.map) {
+              item.mat.map = tex;
+              item.mat.color.setHex(0xffffff);
+              item.mat.needsUpdate = true;
+            }
+          });
+        }
+        if (T.tripoPack && item.propKey && item.gateTexMat && !item.gateTexMat.map) {
+          T.tripoPack.getRefTexture(item.propKey).then((tex) => {
+            if (tex && item.gateTexMat && !item.gateTexMat.map) {
+              item.gateTexMat.map = tex;
+              item.gateTexMat.needsUpdate = true;
+              if (item.gatePlane) item.gatePlane.visible = true;
+            }
+          });
+        }
+      }
+    }
+
     function buildSectorEnvironment(themeKey) {
       const cfg = SECTOR_THEMES[themeKey] || SECTOR_THEMES.re_corridor;
       T.currentTheme = themeKey;
       clearGroup(T.corridorGroup);
       T.alertLights = [];
       T.propsAnimated = [];
+      T.envVfxMeshes = [];
       T.rainPoints = null;
 
       T.scene.background = new THREE.Color(cfg.fog);
@@ -1105,8 +1262,9 @@ const GAME_ASSETS = {
       T.corridorGroup.add(rightWingBack);
 
       // Ceiling (unless open-air helipad/street)
+      let ceilMat = null;
       if (!isOpenAir) {
-        const ceilMat = new THREE.MeshStandardMaterial({ color: cfg.ceil, roughness: 0.82, metalness: 0.28 });
+        ceilMat = new THREE.MeshStandardMaterial({ color: cfg.ceil, roughness: 0.82, metalness: 0.28 });
         const ceilMesh = new THREE.Mesh(new THREE.PlaneGeometry(corridorW + 16, corridorL + 16), ceilMat);
         ceilMesh.rotation.x = Math.PI / 2;
         ceilMesh.position.set(0, corridorH, -22);
@@ -1332,6 +1490,10 @@ const GAME_ASSETS = {
         T.corridorGroup.add(pl);
         T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.4 });
       }
+
+      T.liveEnvMats = { floorMat, wallMat, ceilMat, doorMat, themeKey };
+      applyRemotePbrToEnv(themeKey);
+      applyEnvPropsAndVfx(cfg, corridorW, corridorH);
     }
 
     function handleWebglContextLost(ev) {
@@ -1520,8 +1682,52 @@ const GAME_ASSETS = {
         const boltLine2 = new THREE.Line(boltGeo2, boltMat2);
         boltLine2.visible = false;
         T.fxGroup.add(boltLine2);
-        T.contBeams.push({ coreMesh, coreMat, haloMesh, haloMat, boltLine, boltGeo, boltMat, boltLine2, boltGeo2, boltMat2, flareMesh, sparkCd: 0 });
+
+        // #56 Additive textured beam ribbon (laser / chain lightning / plasma wave)
+        const vfxBeamMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const vfxBeamPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), vfxBeamMat);
+        vfxBeamPlane.visible = false;
+        T.fxGroup.add(vfxBeamPlane);
+
+        T.contBeams.push({ coreMesh, coreMat, haloMesh, haloMat, boltLine, boltGeo, boltMat, boltLine2, boltGeo2, boltMat2, flareMesh, vfxBeamPlane, vfxBeamMat, sparkCd: 0 });
       }
+
+      // #56 Reusable 12-slot additive 3D VFX billboard pool (barrel blast / cryo mist / lava eruption)
+      T.vfxPlanes = [];
+      for (let i = 0; i < 12; i++) {
+        const vMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const vMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), vMat);
+        vMesh.visible = false;
+        T.fxGroup.add(vMesh);
+        T.vfxPlanes.push({ mesh: vMesh, mat: vMat, life: 0, maxLife: 0.5, startScale: 1, endScale: 4 });
+      }
+
+      // #56 Additive 3D Shield Pulse Ring attached in front of camera when guard/shield active
+      const shMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      T.shieldPulseMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), shMat);
+      T.shieldPulseMesh.visible = false;
+      T.fxGroup.add(T.shieldPulseMesh);
     }
 
     function initBranchGates() {
@@ -1642,6 +1848,42 @@ const GAME_ASSETS = {
           sw.maxScale = shockScale;
         }
       }
+    }
+
+    function spawnVfx3D(vfxKey, nx, z, yMeters, scale, duration, fallbackColor) {
+      if (!T.ready || !T.vfxPlanes || T.vfxPlanes.length === 0) return;
+      const slot = T.vfxPlanes.find((v) => v.life <= 0);
+      if (!slot) return;
+      const wp = toWorldPos(nx, z, yMeters || 1.4);
+      slot.mesh.position.set(wp.x, wp.y, wp.z);
+      if (T.camera) slot.mesh.lookAt(T.camera.position);
+      const cached = T.vfxPack && T.vfxPack.getCachedTexture ? T.vfxPack.getCachedTexture(vfxKey) : null;
+      if (cached) {
+        slot.mat.map = cached;
+        slot.mat.color.setHex(0xffffff);
+        slot.mat.needsUpdate = true;
+      } else {
+        slot.mat.map = null;
+        slot.mat.color.set(fallbackColor || '#fb923c');
+        slot.mat.needsUpdate = true;
+        if (T.vfxPack && vfxKey) {
+          T.vfxPack.getVfxTexture(vfxKey).then((tex) => {
+            if (tex && slot.life > 0) {
+              slot.mat.map = tex;
+              slot.mat.color.setHex(0xffffff);
+              slot.mat.needsUpdate = true;
+            }
+          });
+        }
+      }
+      const s = scale || 3.2;
+      slot.startScale = s * 0.45;
+      slot.endScale = s * (T.qualityMode === 'eco' ? 1.15 : 1.55);
+      slot.mesh.scale.setScalar(slot.startScale);
+      slot.mat.opacity = 0.9;
+      slot.mesh.visible = true;
+      slot.life = duration || 0.55;
+      slot.maxLife = slot.life;
     }
 
     function updateCamera(dt) {
@@ -1769,7 +2011,8 @@ const GAME_ASSETS = {
             bossHalo.position.set(0, 2.7, -0.35);
             grp.add(bossHalo);
             if (e.key === 'e_scp001') {
-              holyPillar = createScp001HolyPillar();
+              const holyTex = T.vfxPack && T.vfxPack.getCachedTexture ? T.vfxPack.getCachedTexture('vfx_s19_holy_pillar') : null;
+              holyPillar = createScp001HolyPillar(holyTex);
               grp.add(holyPillar.grp);
             }
           }
@@ -1778,10 +2021,41 @@ const GAME_ASSETS = {
           T.enemyMeshes.set(e.uid, entry);
         }
 
-        // Update texture if boss transitioned to damaged form or SCP-096 enraged!
-        if (entry.sprKey !== sprKey || !entry.mat.map) {
-          const newTex = getSpriteTexture(sprKey);
-          if (newTex) { entry.mat.map = newTex; entry.mat.needsUpdate = true; entry.sprKey = sprKey; }
+        // Resolve standee texture: prefer #54 Tripo3D fallback standees when intact & loaded
+        let desiredRefKey = null;
+        if (T.tripoPack && T.tripoPack.ready) {
+          if (e.isBoss && !e.partBroken && TRIPO_REF_BOSS_MAP[e.key]) {
+            desiredRefKey = TRIPO_REF_BOSS_MAP[e.key];
+          } else if (!e.isBoss && TRIPO_REF_ELITE_MAP[e.key] && !(e.key === 'e_scp096' && e.raged)) {
+            desiredRefKey = TRIPO_REF_ELITE_MAP[e.key];
+          }
+        }
+        const activeTexKey = desiredRefKey || sprKey;
+        if (entry.sprKey !== activeTexKey || !entry.mat.map) {
+          if (desiredRefKey && T.tripoPack.assets && T.tripoPack.assets[desiredRefKey]) {
+            const cachedRef = T.tripoPack.getCachedTexture(desiredRefKey);
+            if (cachedRef) {
+              entry.mat.map = cachedRef;
+              entry.mat.needsUpdate = true;
+              entry.sprKey = desiredRefKey;
+            } else {
+              const fallbackTex = getSpriteTexture(sprKey);
+              if (fallbackTex && !entry.mat.map) {
+                entry.mat.map = fallbackTex;
+                entry.mat.needsUpdate = true;
+              }
+              T.tripoPack.getRefTexture(desiredRefKey).then((refTex) => {
+                if (refTex && entry.mat && T.enemyMeshes.get(e.uid) === entry) {
+                  entry.mat.map = refTex;
+                  entry.mat.needsUpdate = true;
+                  entry.sprKey = desiredRefKey;
+                }
+              });
+            }
+          } else {
+            const newTex = getSpriteTexture(sprKey);
+            if (newTex) { entry.mat.map = newTex; entry.mat.needsUpdate = true; entry.sprKey = sprKey; }
+          }
         }
 
         const zEff = e.isBoss ? Math.min(0.68, e.z + (e.lungeOffset || 0) * 0.35) : e.z;
@@ -1813,8 +2087,9 @@ const GAME_ASSETS = {
 
         T.rayTargets.push(entry.plane);
 
-        // Mount real .glb 3D Boss if loaded into T.glbModels[e.key] and not marked unsafe
-        if (e.isBoss && T.glbModels[e.key] && !T.glbUnsafe[e.key] && !entry.glbAttached) {
+        // Mount real .glb 3D Boss if loaded into T.glbModels[e.key], not unsafe, and not in eco fallback mode
+        const shouldShowGlb = !!(e.isBoss && T.glbModels[e.key] && !T.glbUnsafe[e.key] && T.qualityMode !== 'eco');
+        if (shouldShowGlb && !entry.glbAttached) {
           entry.glbState = mountBossGlb(T.glbModels[e.key], entry, 5.5);
           entry.glbAttached = true;
           const isMobile =
@@ -1827,7 +2102,12 @@ const GAME_ASSETS = {
           if (typeof updateHudDom === 'function') updateHudDom(true);
         }
         if (entry.glbState) {
-          updateBossGlbVisual(entry.glbState, e, state.elapsed, dt);
+          if (entry.glbState.pivot) entry.glbState.pivot.visible = shouldShowGlb;
+          if (entry.glbState.lightRig) entry.glbState.lightRig.visible = shouldShowGlb;
+          if (entry.plane) entry.plane.visible = !shouldShowGlb;
+          if (shouldShowGlb) {
+            updateBossGlbVisual(entry.glbState, e, state.elapsed, dt);
+          }
         }
         // Sync Boss 3D Energy Halo, SCP-001 Holy Pillar & 3D Weakpoint Orbs!
         if (e.isBoss) {
@@ -1836,6 +2116,10 @@ const GAME_ASSETS = {
             entry.bossHalo.rotation.x = Math.sin(state.elapsed * 2.2) * 0.35;
           }
           if (entry.holyPillar) {
+            if (!entry.holyPillar.hasTex && T.vfxPack && T.vfxPack.getCachedTexture) {
+              const ht = T.vfxPack.getCachedTexture('vfx_s19_holy_pillar');
+              if (ht) applyScp001HolyPillarTexture(entry.holyPillar, ht);
+            }
             updateScp001HolyPillar(entry.holyPillar, e, state.elapsed, dt, T.qualityMode === 'eco');
           }
           const bs = e.bullseyes || [];
@@ -1849,10 +2133,23 @@ const GAME_ASSETS = {
               new THREE.TorusGeometry(0.64, 0.06, 8, 20),
               new THREE.MeshBasicMaterial({ color: 0xf43f5e })
             );
+            const lockTex = T.vfxPack && T.vfxPack.getCachedTexture ? T.vfxPack.getCachedTexture('vfx_s19_weakpoint_lock') : null;
+            const lockMat = new THREE.MeshBasicMaterial({
+              color: lockTex ? 0xffffff : 0xf43f5e,
+              map: lockTex || null,
+              transparent: true,
+              opacity: lockTex ? 0.92 : 0.0,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.DoubleSide
+            });
+            const lockPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), lockMat);
+            lockPlane.position.z = 0.25;
             orbGrp.add(core);
             orbGrp.add(ring);
+            orbGrp.add(lockPlane);
             entry.grp.add(orbGrp);
-            entry.bullOrbs.push({ orbGrp, core, ring });
+            entry.bullOrbs.push({ orbGrp, core, ring, lockPlane, lockMat });
           }
           for (let b = 0; b < entry.bullOrbs.length; b++) {
             const item = entry.bullOrbs[b];
@@ -1862,6 +2159,16 @@ const GAME_ASSETS = {
               item.orbGrp.position.set(be.offX * wMeters, hMeters * (0.56 - be.offY), 0.45);
               item.ring.rotation.z += dt * 4.5;
               item.ring.rotation.x += dt * 2.2;
+              if (item.lockMat && !item.lockMat.map && T.vfxPack && T.vfxPack.getCachedTexture) {
+                const lt = T.vfxPack.getCachedTexture('vfx_s19_weakpoint_lock');
+                if (lt) {
+                  item.lockMat.map = lt;
+                  item.lockMat.color.setHex(0xffffff);
+                  item.lockMat.opacity = 0.92;
+                  item.lockMat.needsUpdate = true;
+                }
+              }
+              if (item.lockPlane) item.lockPlane.rotation.z -= dt * 2.4;
               const psc = 0.92 + 0.16 * Math.sin(state.elapsed * 9 + b);
               item.orbGrp.scale.setScalar(psc);
               item.core.userData = { type: 'bullseye', uid: e.uid, bullIdx: b };
@@ -1879,33 +2186,55 @@ const GAME_ASSETS = {
         }
       }
 
-      // 2. Sync 3D Explosive Barrels
+      // 2. Sync 3D Explosive / Cryo Barrels (#54 tripo_prop_barrel_red / barrel_cryo)
       const activeBarrels = new Set();
       for (let i = 0; i < state.barrels.length; i++) {
         const br = state.barrels[i];
         activeBarrels.add(br.uid);
         let bm = T.barrelMeshes.get(br.uid);
         if (!bm) {
+          const isCryo = br.kind === 'cryo';
           const grp = new THREE.Group();
           const cyl = new THREE.Mesh(
             new THREE.CylinderGeometry(0.56, 0.58, 1.55, 16),
             new THREE.MeshStandardMaterial({
-              map: T.procTex.barrel, roughness: 0.45, metalness: 0.55,
-              emissive: 0x7c2d12, emissiveIntensity: 0.25
+              map: T.procTex.barrel,
+              color: isCryo ? 0x38bdf8 : 0xffffff,
+              roughness: 0.45,
+              metalness: 0.55,
+              emissive: isCryo ? 0x0369a1 : 0x7c2d12,
+              emissiveIntensity: 0.28
             })
           );
           cyl.position.y = 0.78;
           cyl.userData = { type: 'barrel', uid: br.uid };
           const ring = new THREE.Mesh(
             new THREE.RingGeometry(0.68, 0.86, 20),
-            new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+            new THREE.MeshBasicMaterial({ color: isCryo ? 0x38bdf8 : 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
           );
           ring.rotation.x = -Math.PI / 2;
           ring.position.y = 0.04;
+          const propKey = isCryo ? TRIPO_PROP_KEYS.barrelCryo : TRIPO_PROP_KEYS.barrelRed;
+          const refMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+          const refPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.85), refMat);
+          refPlane.position.set(0, 0.92, 0.02);
+          refPlane.visible = false;
+          refPlane.userData = { type: 'barrel', uid: br.uid };
           grp.add(cyl);
+          grp.add(refPlane);
           grp.add(ring);
+          if (T.tripoPack && T.tripoPack.ready && T.tripoPack.assets && T.tripoPack.assets[propKey]) {
+            T.tripoPack.getRefTexture(propKey).then((tex) => {
+              if (tex && refMat) {
+                refMat.map = tex;
+                refMat.needsUpdate = true;
+                refPlane.visible = true;
+                cyl.visible = false;
+              }
+            });
+          }
           T.dynamicGroup.add(grp);
-          bm = { grp, cyl, ring };
+          bm = { grp, cyl, refPlane, ring };
           T.barrelMeshes.set(br.uid, bm);
         }
         const wp = toWorldPos(br.nx, br.z, 0);
@@ -1913,6 +2242,7 @@ const GAME_ASSETS = {
         bm.cyl.material.emissiveIntensity = br.hitFlash > 0 ? 1.4 : (0.25 + 0.2 * Math.sin(state.elapsed * 7 + br.uid));
         bm.ring.rotation.z += dt * 1.6;
         T.rayTargets.push(bm.cyl);
+        if (bm.refPlane && bm.refPlane.visible) T.rayTargets.push(bm.refPlane);
       }
       for (const [uid, bm] of T.barrelMeshes.entries()) {
         if (!activeBarrels.has(uid)) {
@@ -1921,7 +2251,7 @@ const GAME_ASSETS = {
         }
       }
 
-      // 3. Sync 3D Supply Crates
+      // 3. Sync 3D Supply Crates (#54 tripo_prop_hanging_crate)
       const activeCrates = new Set();
       for (let i = 0; i < state.crates.length; i++) {
         const c = state.crates[i];
@@ -1940,16 +2270,33 @@ const GAME_ASSETS = {
             new THREE.BoxGeometry(1.06, 1.06, 1.06),
             new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.5 })
           );
+          const crateRefMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+          const crateRefPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), crateRefMat);
+          crateRefPlane.visible = false;
+          crateRefPlane.userData = { type: 'crate', uid: c.uid };
           grp.add(box);
           grp.add(wire);
+          grp.add(crateRefPlane);
+          if (T.tripoPack && T.tripoPack.ready && T.tripoPack.assets && T.tripoPack.assets[TRIPO_PROP_KEYS.hangingCrate]) {
+            T.tripoPack.getRefTexture(TRIPO_PROP_KEYS.hangingCrate).then((tex) => {
+              if (tex && crateRefMat) {
+                crateRefMat.map = tex;
+                crateRefMat.needsUpdate = true;
+                crateRefPlane.visible = true;
+                box.visible = false;
+                wire.visible = false;
+              }
+            });
+          }
           T.dynamicGroup.add(grp);
-          cm = { grp, box };
+          cm = { grp, box, crateRefPlane };
           T.crateMeshes.set(c.uid, cm);
         }
         const wp = toWorldPos(c.nx, c.z, 1.15 + Math.sin(state.elapsed * 5 + c.uid) * 0.22);
         cm.grp.position.set(wp.x, wp.y, wp.z);
         cm.grp.rotation.y += dt * 1.8;
         T.rayTargets.push(cm.box);
+        if (cm.crateRefPlane && cm.crateRefPlane.visible) T.rayTargets.push(cm.crateRefPlane);
       }
       for (const [uid, cm] of T.crateMeshes.entries()) {
         if (!activeCrates.has(uid)) {
@@ -2078,6 +2425,7 @@ const GAME_ASSETS = {
           cb.boltLine.visible = false;
           cb.boltLine2.visible = false;
           cb.flareMesh.visible = false;
+          if (cb.vfxBeamPlane) cb.vfxBeamPlane.visible = false;
           continue;
         }
         const wDef = (typeof WEAPONS !== 'undefined' && WEAPONS[pl.weapon]) ? WEAPONS[pl.weapon] : { color: '#38bdf8' };
@@ -2117,6 +2465,30 @@ const GAME_ASSETS = {
         cb.haloMesh.lookAt(endWorld);
         cb.haloMesh.scale.set((isOd ? 2.2 : pulse) * haloThick, (isOd ? 2.2 : pulse) * haloThick, len);
         cb.haloMesh.visible = true;
+
+        // #56 Additive textured beam ribbon overlay
+        if (cb.vfxBeamPlane && T.vfxPack && T.vfxPack.getCachedTexture) {
+          const vfxKey = bMode === 1 ? 'vfx_s19_plasma_wave' : (bMode === 2 ? 'vfx_s19_beam_laser' : 'vfx_s19_chain_lightning');
+          const bTex = T.vfxPack.getCachedTexture(vfxKey);
+          if (bTex) {
+            if (cb.vfxBeamMat.map !== bTex) {
+              cb.vfxBeamMat.map = bTex;
+              cb.vfxBeamMat.needsUpdate = true;
+            }
+            cb.vfxBeamPlane.position.copy(mid);
+            cb.vfxBeamPlane.lookAt(endWorld);
+            cb.vfxBeamPlane.rotateY(Math.PI * 0.5);
+            const ribbonH = bMode === 1 ? 1.65 : (bMode === 2 ? 0.95 : 1.35);
+            cb.vfxBeamPlane.scale.set(len, ribbonH * (isOd ? 1.45 : pulse), 1);
+            cb.vfxBeamMat.opacity = isOd ? 0.95 : 0.72;
+            cb.vfxBeamPlane.visible = true;
+          } else {
+            cb.vfxBeamPlane.visible = false;
+            T.vfxPack.getVfxTexture(vfxKey);
+          }
+        } else if (cb.vfxBeamPlane) {
+          cb.vfxBeamPlane.visible = false;
+        }
 
         // Style-specific 3D arc / helix / laser beam rendering!
         if (bMode === 2) {
@@ -2246,6 +2618,52 @@ const GAME_ASSETS = {
         sw.mesh.scale.setScalar(0.4 + prog * sw.maxScale);
         sw.mesh.material.opacity = (1 - prog) * 0.85;
       }
+
+      // #56 Additive 3D VFX Billboard Pool (barrel blast / cryo mist / lava eruption)
+      for (let i = 0; i < T.vfxPlanes.length; i++) {
+        const vp = T.vfxPlanes[i];
+        if (vp.life <= 0) continue;
+        vp.life -= dt;
+        if (vp.life <= 0) { vp.mesh.visible = false; continue; }
+        const prog = 1 - (vp.life / vp.maxLife);
+        if (T.camera) vp.mesh.lookAt(T.camera.position);
+        vp.mesh.scale.setScalar(vp.startScale + (vp.endScale - vp.startScale) * prog);
+        vp.mat.opacity = Math.max(0, (1 - prog) * 0.92);
+      }
+
+      // #56 Corridor env VFX pulse (Tesla Arc & Lava Eruption)
+      for (let i = 0; i < T.envVfxMeshes.length; i++) {
+        const ev = T.envVfxMeshes[i];
+        const pulse = 0.5 + 0.5 * Math.sin(t * (ev.kind === 'teslaArc' ? 9.5 : 3.2) + (ev.phase || 0));
+        if (ev.mat) ev.mat.opacity = (ev.kind === 'teslaArc' ? 0.35 + pulse * 0.52 : 0.45 + pulse * 0.4) * (T.qualityMode === 'eco' ? 0.65 : 1.0);
+        if (ev.kind === 'lava' && ev.mesh) {
+          ev.mesh.scale.set(0.95 + pulse * 0.14, 0.9 + pulse * 0.22, 1);
+        }
+      }
+
+      // #56 Camera-front Shield Pulse Ring
+      if (T.shieldPulseMesh && T.camera) {
+        const shieldOn = (typeof state !== 'undefined' && state.phase === 'playing') &&
+          (state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0 || state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0);
+        if (shieldOn) {
+          if (!T.shieldPulseMesh.material.map && T.vfxPack && T.vfxPack.getCachedTexture) {
+            const stex = T.vfxPack.getCachedTexture('vfx_s19_shield_pulse');
+            if (stex) {
+              T.shieldPulseMesh.material.map = stex;
+              T.shieldPulseMesh.material.color.setHex(0xffffff);
+              T.shieldPulseMesh.material.needsUpdate = true;
+            }
+          }
+          const forward = new THREE.Vector3(0, 0, -3.2).applyQuaternion(T.camera.quaternion);
+          T.shieldPulseMesh.position.copy(T.camera.position).add(forward);
+          T.shieldPulseMesh.quaternion.copy(T.camera.quaternion);
+          T.shieldPulseMesh.rotation.z += dt * 1.1;
+          T.shieldPulseMesh.material.opacity = 0.24 + 0.14 * Math.sin(t * 7.5);
+          T.shieldPulseMesh.visible = true;
+        } else {
+          T.shieldPulseMesh.visible = false;
+        }
+      }
     }
 
     function raycastAt(screenX, screenY) {
@@ -2371,20 +2789,49 @@ const GAME_ASSETS = {
         }
       },
       hasBossGlb(bossKey) {
-        return !!(bossKey && T.glbModels[bossKey] && T.glbModels[bossKey].scene && !T.glbUnsafe[bossKey]);
+        return !!(bossKey && T.glbModels[bossKey] && T.glbModels[bossKey].scene && !T.glbUnsafe[bossKey] && T.qualityMode !== 'eco');
       },
-      registerBossGlb(bossKey, url) {
-        if (!T.ready || !bossKey || !url) return false;
-        loadBossGlbSafe(url).then((gltf) => {
-          if (gltf && gltf.scene) {
-            T.glbModels[bossKey] = gltf;
-            T.glbStatus = 'OK';
-            if (typeof updateHudDom === 'function') updateHudDom(true);
-            if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+      registerBossGlb(bossKey, urlOrFilename) {
+        if (!T.ready || !bossKey) return false;
+        const candidates = urlOrFilename ? resolveModelUrls(urlOrFilename) : resolveModelUrls(bossKey);
+        if (!candidates.length) return false;
+        (async () => {
+          for (let i = 0; i < candidates.length; i++) {
+            const gltf = await loadBossGlbSafe(candidates[i]);
+            if (gltf && gltf.scene) {
+              T.glbModels[bossKey] = gltf;
+              T.glbStatus = 'OK';
+              if (typeof updateHudDom === 'function') updateHudDom(true);
+              if (typeof updateDiagStatus === 'function') updateDiagStatus(true);
+              return true;
+            }
           }
-        });
+          return false;
+        })();
         return true;
-      }
+      },
+      setPbrPack(pack) {
+        T.pbrPack = pack || null;
+        if (T.currentTheme) applyRemotePbrToEnv(T.currentTheme);
+      },
+      setVfxPack(pack) {
+        T.vfxPack = pack || null;
+        syncEnvVfxTextures();
+        if (T.vfxPack && T.vfxPack.getVfxTexture) {
+          ['vfx_s19_beam_laser', 'vfx_s19_chain_lightning', 'vfx_s19_plasma_wave', 'vfx_s19_holy_pillar', 'vfx_s19_weakpoint_lock', 'vfx_s19_shield_pulse', 'vfx_s19_barrel_blast', 'vfx_s19_cryo_mist', 'vfx_s19_lava_eruption'].forEach((k) => {
+            T.vfxPack.getVfxTexture(k);
+          });
+        }
+      },
+      setTripoPack(pack) {
+        T.tripoPack = pack || null;
+        syncEnvVfxTextures();
+      },
+      spawnVfx3D,
+      BOSS_GLB_FILES,
+      AVAILABLE_BOSS_GLBS,
+      EXP_BOSS_3D_MAP,
+      loadExpBossesPack: loadRemoteExpBossesPack
     };
   })();
   window.ThreeEngine = ThreeEngine;
@@ -2510,6 +2957,7 @@ const GAME_ASSETS = {
     rail.walkTimer = duration || 2.1;
     rail.turnDir = dir;
     rail.navLabel = label;
+    AudioEngine.sfxBlastDoor();
     showRadio('小隊自動推進：' + label + '！', 2.0);
     updateHudDom(true);
   }
@@ -2544,7 +2992,10 @@ const GAME_ASSETS = {
     state.cutsceneTimer = 3.0;
     dom.cutsceneBar.classList.add('show');
     dom.emptyReloadPrompt.style.display = 'none';
-    AudioEngine.startBgm('combat');
+    AudioEngine.setStageIdx(idx);
+    AudioEngine.sfxBreachSiren();
+    if (idx === 6) AudioEngine.sfxAnchorHum();
+    AudioEngine.startBgm('combat', idx);
     updateHudDom(true);
   }
 
@@ -2833,15 +3284,17 @@ const GAME_ASSETS = {
     showRadio('💡 戰術提示：' + text, 3.0);
   }
 
-  // Fix #1: Shootable Environmental Explosive Barrel (Scarlet Dawn style!)
+  // Fix #1: Shootable Environmental Explosive / Cryo Barrel (Scarlet Dawn style!)
   function spawnBarrel() {
+    const kind = Math.random() < 0.35 ? 'cryo' : 'red';
     state.barrels.push({
       uid: nextUid++,
+      kind,
       nx: (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.42),
       z: 0.44 + Math.random() * 0.24,
       hp: 30, life: 13.0, hitFlash: 0
     });
-    showTipOnce('barrel', '發現「☢ 高爆燃料桶」！點爆可大範圍炸飛周圍怪獸！');
+    showTipOnce('barrel', kind === 'cryo' ? '發現「❄ 液氮冷凍桶」！點爆可大範圍凍結周圍怪獸！' : '發現「☢ 高爆燃料桶」！點爆可大範圍炸飛周圍怪獸！');
   }
 
   // Fix #3: Time-Crisis Style Tactical Dodge / Guard (1.35s guard, 7s cooldown)
@@ -3016,6 +3469,7 @@ const GAME_ASSETS = {
       addFloat(W * 0.5, H * 0.32, '🛡 重裝火神【O5 機甲掃蕩】無敵護盾＋全場轟炸！', '#fb923c', 1.35);
       showRadio('重裝火神：O5 機甲火力支援到位！', 2.4);
     } else {
+      AudioEngine.sfxAnchorHum();
       p.critTimer = 6.0; state.flashTimer = 0.34;
       for (let i = 0; i < state.enemies.length; i++) {
         const e = state.enemies[i];
@@ -3257,7 +3711,16 @@ const GAME_ASSETS = {
           state.flashTimer = 0.28; state.hitstopTimer = 0.04;
           triggerShake(14, 0.34); AudioEngine.sfxBreak();
           addParticles(pos.x, pos.y - bh * 0.5, '#fb923c', 26);
-          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ThreeEngine.spawnBurst3D(br.nx, br.z, 1.1, '#fb923c', 28, 7.5);
+          const isCryoBarrel = br.kind === 'cryo';
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) {
+            ThreeEngine.spawnBurst3D(br.nx, br.z, 1.1, isCryoBarrel ? '#38bdf8' : '#fb923c', 28, 7.5);
+            if (ThreeEngine.spawnVfx3D) {
+              ThreeEngine.spawnVfx3D(
+                isCryoBarrel ? 'vfx_s19_cryo_mist' : 'vfx_s19_barrel_blast',
+                br.nx, br.z, 1.35, 4.6, 0.72, isCryoBarrel ? '#38bdf8' : '#fb923c'
+              );
+            }
+          }
           spawnVfxSprite('vfx_fire_explosion', pos.x, pos.y - bh * 0.45, 250 * pos.scale, 0.45, 0.6);
           const flameBoost = (w.burn || w.blast) ? (1.55 + state.perks.synergyBonus * 0.5) : 1.0;
           if (flameBoost > 1.0) state.synergyTriggers++;
@@ -3458,6 +3921,7 @@ const GAME_ASSETS = {
 
         if (e.ability === 'rage' && !e.raged && e.hp > 0) {
           e.raged = true; e.spriteKey = 'e_scp096_rage'; e.spd *= 1.75;
+          AudioEngine.sfxScp096Scream();
           AudioEngine.sfxBossRoar();
           addFloat(box.cx, box.y - 16, 'SCP-096 狂暴衝鋒！', '#f43f5e', 1.2);
         }
@@ -3549,7 +4013,8 @@ const GAME_ASSETS = {
     activePointers.clear();
     dom.emptyReloadPrompt.style.display = 'none';
     dom.cutsceneBar.classList.remove('show');
-    AudioEngine.stopBgm();
+    if (victory) AudioEngine.startBgm('victory', state.stageIdx);
+    else AudioEngine.stopBgm();
     saveBestScore(state.score);
     const meritGain = Math.max(25, Math.round((state.score / 85 + state.kills * 2 + (victory ? 180 : 0)) * state.perks.scoreMult));
     metaData.merit += meritGain;
@@ -3835,7 +4300,7 @@ const GAME_ASSETS = {
           e.abilityCd -= esdt;
           if (e.abilityCd <= 0) {
             e.z += 0.16; e.baseNx = Math.max(-0.78, Math.min(0.78, e.baseNx + (Math.random() - 0.5) * 0.45));
-            e.nx = e.baseNx; e.abilityCd = 2.25; AudioEngine.sfxBlink();
+            e.nx = e.baseNx; e.abilityCd = 2.25; AudioEngine.sfxScp173Scrape(); AudioEngine.sfxBlink();
           }
         } else {
           e.z += e.spd * esdt;
@@ -5359,6 +5824,8 @@ const GAME_ASSETS = {
       dom.cutsceneBar.classList.remove('show');
       const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; };
       fill(state.p1); fill(state.p2);
+      AudioEngine.setStageIdx(targetIdx);
+      AudioEngine.startBgm('boss', targetIdx);
       spawnBossForCurrentStage();
       updateHudDom(true);
       showRadio('🧪 驗收模式：已直達 ' + getStageData().zone + ' 魔王戰（全彈補滿）！', 3.2);
@@ -6184,6 +6651,7 @@ const GAME_ASSETS = {
           const isEco = ThreeEngine.getQualityMode() === 'eco';
           qualityBtn.textContent = ThreeEngine.getQualityLabel();
           qualityBtn.classList.toggle('eco-mode', isEco);
+          if (AudioEngine.setEcoMode) AudioEngine.setEcoMode(isEco);
         };
         syncQualityBtn();
         qualityBtn.addEventListener('click', (ev) => {
@@ -6194,16 +6662,82 @@ const GAME_ASSETS = {
           if (typeof showRadio === 'function') {
             showRadio(
               ThreeEngine.getQualityMode() === 'eco'
-                ? '已切換為【省電模式】：降低粒子密度與渲染倍率'
+                ? '已切換為【省電模式】：降低粒子密度、改用立牌與合成音訊'
                 : '已切換為【標準畫質】：完整粒子密度（DPR ≤ 1.5）',
               1.8
             );
           }
         });
       }
+
+      // v9.6 Staggered background remote asset packs (never block startup or compete with boss_610.glb)
+      setTimeout(() => {
+        loadRemoteBadgesPack().then((pack) => {
+          if (pack && pack.ready && pack.assets) {
+            Object.assign(REMOTE_BADGES, pack.assets);
+            if (typeof renderArmoryUi === 'function') renderArmoryUi();
+          }
+        });
+      }, 450);
+      setTimeout(() => {
+        loadRemotePbrPacks().then((pack) => {
+          if (pack && pack.ready && ThreeEngine.setPbrPack) {
+            ThreeEngine.setPbrPack(pack);
+          }
+        });
+      }, 650);
+      setTimeout(() => {
+        loadRemoteTripoRefsPack().then((pack) => {
+          if (pack && pack.ready && ThreeEngine.setTripoPack) {
+            ThreeEngine.setTripoPack(pack);
+          }
+        });
+      }, 850);
+      setTimeout(() => {
+        loadRemoteVfxPack().then((pack) => {
+          if (pack && pack.ready && ThreeEngine.setVfxPack) {
+            ThreeEngine.setVfxPack(pack);
+          }
+        });
+      }, 1050);
     } else {
       resizeCanvas();
     }
+
+    // v9.6 Dual-track Audio Source toggle (MP3 <-> Synth v3.2) in top HUD and Pause menu
+    const audioSrcBtn = document.getElementById('audioSrcBtn');
+    const pauseAudioSrcBtn = document.getElementById('pauseAudioSrcBtn');
+    const syncAudioSrcBtns = () => {
+      const label = AudioEngine.getAudioSourceLabel ? AudioEngine.getAudioSourceLabel() : '🎵 音源：MP3';
+      if (audioSrcBtn) audioSrcBtn.textContent = label;
+      if (pauseAudioSrcBtn) pauseAudioSrcBtn.textContent = label;
+    };
+    const onToggleAudioSrc = (ev) => {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      AudioEngine.init();
+      AudioEngine.sfxKeycardBeep();
+      AudioEngine.toggleAudioSource();
+      syncAudioSrcBtns();
+      if (!AudioEngine.muted) {
+        const mode = state.phase === 'lobby'
+          ? (dom.tabPane0 && dom.tabPane0.classList.contains('active') ? 'lobby' : 'weapons')
+          : (state.bossEntity ? 'boss' : 'combat');
+        AudioEngine.stopBgm();
+        AudioEngine.startBgm(mode, state.stageIdx);
+      }
+      if (typeof showRadio === 'function') {
+        showRadio(
+          AudioEngine.getAudioSource() === 'mp3'
+            ? '已切換【真實 MP3 雙軌音訊】（0.8s 淡入淡出）'
+            : '已切換【Web Audio v3.2 合成音訊】（21 曲低通搖滾）',
+          1.8
+        );
+      }
+    };
+    syncAudioSrcBtns();
+    if (audioSrcBtn) audioSrcBtn.addEventListener('click', onToggleAudioSrc);
+    if (pauseAudioSrcBtn) pauseAudioSrcBtn.addEventListener('click', onToggleAudioSrc);
+
     updateDiagStatus(true);
     rafId = requestAnimationFrame(loop);
   }

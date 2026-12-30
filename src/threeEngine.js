@@ -1,18 +1,40 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+export {
+  TRIPO_REF_BOSS_MAP,
+  TRIPO_REF_ELITE_MAP,
+  TRIPO_PROP_KEYS,
+  EXP_BOSS_3D_PACK,
+  EXP_BOSS_3D_MAP
+} from './packLoader.js';
 
 export const BOSS_GLB_FILES = {
+  e_scp682: ['boss_682.glb', 'e_scp682.glb'],
   e_scp610_boss: ['boss_610.glb', 'e_scp610_boss.glb'],
-  e_scp682: ['e_scp682.glb'],
-  e_scp3000: ['e_scp3000.glb'],
-  e_scp001: ['e_scp001.glb']
+  e_scp3000: ['boss_3000.glb', 'e_scp3000.glb'],
+  e_scp001: ['boss_001.glb', 'e_scp001.glb']
+};
+
+// Strictly ONLY GLB files physically present under public/models/ (prevents startup 404s)
+export const AVAILABLE_BOSS_GLBS = {
+  e_scp610_boss: ['boss_610.glb']
 };
 
 /**
- * Resolves deduplicated candidate URLs for a model under public/models/,
- * ensuring GitHub Pages subpaths (e.g. /site19-3d/) always hit.
+ * Resolves deduplicated candidate URLs for a bossKey, filename under public/models/,
+ * or absolute URL (http/https/data/blob), ensuring GitHub Pages subpaths always hit.
  */
-export function resolveModelUrls(filename) {
+export function resolveModelUrls(filenameOrBossKey) {
+  if (!filenameOrBossKey) return [];
+  const raw = String(filenameOrBossKey).trim();
+  if (/^(https?:|data:|blob:)/i.test(raw)) {
+    return [raw];
+  }
+
+  const fileList = Array.isArray(BOSS_GLB_FILES[raw])
+    ? BOSS_GLB_FILES[raw]
+    : [raw];
+
   const urls = [];
   const docBase =
     typeof document !== 'undefined' && document.baseURI
@@ -30,21 +52,24 @@ export function resolveModelUrls(filename) {
     if (!urls.includes(normalized)) urls.push(normalized);
   };
 
-  try {
-    pushUnique(new URL('../models/' + filename, import.meta.url).href);
-  } catch (_e) {}
+  for (let i = 0; i < fileList.length; i++) {
+    const filename = fileList[i];
+    try {
+      pushUnique(new URL('../models/' + filename, import.meta.url).href);
+    } catch (_e) {}
 
-  try {
-    const base =
-      typeof import.meta !== 'undefined' &&
-      import.meta.env &&
-      import.meta.env.BASE_URL
-        ? import.meta.env.BASE_URL
-        : './';
-    pushUnique(base.replace(/\/?$/, '/') + 'models/' + filename);
-  } catch (_e) {}
+    try {
+      const base =
+        typeof import.meta !== 'undefined' &&
+        import.meta.env &&
+        import.meta.env.BASE_URL
+          ? import.meta.env.BASE_URL
+          : './';
+      pushUnique(base.replace(/\/?$/, '/') + 'models/' + filename);
+    } catch (_e) {}
 
-  pushUnique('./models/' + filename);
+    pushUnique('./models/' + filename);
+  }
   return urls;
 }
 
@@ -243,7 +268,7 @@ export async function autoLoadBossGlbs(onLoaded, onStatus) {
     return false;
   };
 
-  const entries = Object.entries(BOSS_GLB_FILES);
+  const entries = Object.entries(AVAILABLE_BOSS_GLBS);
   const primary = entries.find(([k]) => k === 'e_scp610_boss');
   const others = entries.filter(([k]) => k !== 'e_scp610_boss');
 
@@ -251,10 +276,10 @@ export async function autoLoadBossGlbs(onLoaded, onStatus) {
     await loadSingleBoss(primary[0], primary[1], 25000);
   }
 
-  // Probe optional bosses only after boss_610.glb has settled, with a short timeout
+  // Only load additional GLBs if explicitly registered in AVAILABLE_BOSS_GLBS
   for (let i = 0; i < others.length; i++) {
     const [bossKey, files] = others[i];
-    await loadSingleBoss(bossKey, files, 5000);
+    await loadSingleBoss(bossKey, files, 12000);
   }
 }
 
@@ -465,14 +490,15 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
  * Lightweight 3D holy light pillar for Sector H final boss SCP-001.
  * Uses only 3 low-poly additive meshes (zero extra dynamic point lights).
  */
-export function createScp001HolyPillar() {
+export function createScp001HolyPillar(holyTex = null) {
   try {
     const grp = new THREE.Group();
 
     const innerMat = new THREE.MeshBasicMaterial({
       color: 0xfef08a,
+      map: holyTex || null,
       transparent: true,
-      opacity: 0.28,
+      opacity: holyTex ? 0.52 : 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
@@ -486,8 +512,9 @@ export function createScp001HolyPillar() {
 
     const outerMat = new THREE.MeshBasicMaterial({
       color: 0xf59e0b,
+      map: holyTex || null,
       transparent: true,
-      opacity: 0.14,
+      opacity: holyTex ? 0.3 : 0.14,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
@@ -512,9 +539,27 @@ export function createScp001HolyPillar() {
     ring.position.set(0, 0.06, 0);
     grp.add(ring);
 
-    return { grp, inner, innerMat, outer, outerMat, ring, ringMat };
+    return { grp, inner, innerMat, outer, outerMat, ring, ringMat, hasTex: !!holyTex };
   } catch (_err) {
     return null;
+  }
+}
+
+export function applyScp001HolyPillarTexture(pillar, holyTex) {
+  if (!pillar || !holyTex) return false;
+  try {
+    if (pillar.innerMat && pillar.innerMat.map !== holyTex) {
+      pillar.innerMat.map = holyTex;
+      pillar.innerMat.needsUpdate = true;
+    }
+    if (pillar.outerMat && pillar.outerMat.map !== holyTex) {
+      pillar.outerMat.map = holyTex;
+      pillar.outerMat.needsUpdate = true;
+    }
+    pillar.hasTex = true;
+    return true;
+  } catch (_err) {
+    return false;
   }
 }
 
