@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 export const LOCAL_PACK_BASE_URL = './assets/packs/';
+export const PACK_CACHE_TAG = 'site19-v10.0';
 
 export function isMobileDevice() {
   if (typeof window === 'undefined') return false;

@@ -1,8 +1,16 @@
-# 《SITE-19 廊道突圍》v9.5.3 — Three.js 全 3D 重製版
+# 《SITE-19 廊道突圍》v10.0 — Three.js 全 3D 重製版
 
 - **公開遊玩網址**：https://deathknight12344-collab.github.io/site19-3d/
-- **基準版本**：完整繼承 v8.7（89 張高畫質 WebP 素材、Web Audio v3.0 16 首搖滾樂譜與 16 組 SFX、8 大關卡與 4 隻巨型魔王、DOOM 三分頁整備、肉鴿三選一強化、冰火屬性連鎖、本機軍功強化與 PeerJS 雙機連線）。
+- **基準版本**：完整繼承 v9.9（Boss Rush 雙路線 + #58 擴充十巨獸懶載入 + 2P 雙極共鳴超載）與 v9.5.x 穩定性防護（`bootApp()`、`webglcontextlost` 降級 2D、Adreno 620 顯存防護、零 `shadowBlur`、`dpr<=1.5`、立繪 `fetchPriority='high'` 與防平行 404）。
 - **全 3D 改造**：Three.js WebGL 8 大區域 3D 模組化場景、90 度轉角 Spline 運鏡、3D 防爆門、動態警示燈與體積霧、3D 敵人／魔王能量環與 3D 旋轉弱點靶心球、3D 高爆油桶／補給箱／分歧門牌，以及 `THREE.Raycaster` 精準 3D 射擊判定。
+
+## v10.0「狂暴獵殺與高速壓迫改版」
+- **小怪與菁英 AI 全面激進化**：非魔王 Z 軸推進速度 +55%、左右閃避與蛇行橫移頻率 +70%、進場待機延遲減半；一般怪到達射程主動發射紅色能量彈幕或舉爪撲擊，菁英（SCP-173 / 096 / 049 / 079 等）冷卻與打斷圈節奏大幅加快。
+- **魔王高速壓迫與高頻紅光攻勢**：主線與深淵十巨獸魔王左右繞行速度 +60%、攻擊冷卻 -40%，高頻交替「紅光蓄力打斷圈（破防＋補副武彈）」與「全屏紅光突進／重擊（0.35s 完美掩護 Just Guard 觸發子彈時間震退）」；Phase 2（50% 血量）後攻速與彈幕齊射密度再提升 35%+。
+- **強化被攻擊與危險預警回饋**：新增畫面邊緣紅色危險方向指示箭頭（含 Just Guard 盾牌提示與紅光突進橫幅）及敵方彈幕高速拖尾光跡（3D 輕量錐形尾跡＋2D 加色漸層光跡，全程零 `shadowBlur`）。
+- **修正 `#diagStatus` 誤報逾時與版面貼底**：僅於實際載入 `AVAILABLE_BOSS_GLBS` 模型（如 `e_scp610_boss`）時啟動 25s 逾時計時，其餘關卡顯示 `GLB:2D待機`；`#versionWatermark` / `#diagStatus` 固定貼齊螢幕最底緣並縮小至 `10px`，不遮擋槍身。
+- **手機直向武器切換鈕防裁切**：加寬右下角 `#thumbDock`（含 `.swap-fab`）與 `#bottomPods` 武器切換鈕寬度及內距，避免文字裁切。
+- **版號與快取標籤同步**：全站（`package.json`、`index.html`、`src/main.js`、`src/packLoader.js`）同步更新為 `v10.0` / `site19-v10.0`。
 
 ## v9.5.3 手機實測修復
 - **整備大廳 3 位幹員立繪預載與雙層 fallback**：`<head>` preload 與 JS 高優先級預載 `hero_mtf` / `hero_heavy` / `hero_sniper`，切換角色時加上防競態 `heroImgReqId`、載入中遮罩避免殘留上一張圖，並於 `onerror` 自動退回 `u_*` 備用圖與代表色 SVG 卡片，絕不留黑框。
