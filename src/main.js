@@ -245,7 +245,39 @@ const GAME_ASSETS = {
     e_scp682:      { tier: 'boss', name: '巨型魔王 · SCP-682 不滅孽蜥', hp: 2650, spd: 0.024, dmg: 27, score: 4200, size: 2.38, sway: 0.045, ability: 'boss', dmgSprite: 'boss_682_dmg', breakText: '裝甲骨板碎裂！', ringHp: 165, ringTime: 3.4, throwLabel: '防爆鐵門', throwColor: '#f59e0b', bullseyeLabel: '巨顎核心' },
     e_scp610_boss: { tier: 'boss', name: '血肉巨獸 · SCP-610 血肉巨像', spriteKey: 'boss_610_colossus', hp: 3200, spd: 0.022, dmg: 30, score: 5400, size: 2.46, sway: 0.05, ability: 'boss', dmgSprite: 'boss_610_dmg', breakText: '血肉腫瘤核心炸裂！', ringHp: 185, ringTime: 3.3, throwLabel: '腐蝕血肉球', throwColor: '#ef4444', bullseyeLabel: '血肉腫瘤核' },
     e_scp3000:     { tier: 'boss', name: '深海魔王 · SCP-3000 阿難陀舍沙', hp: 3750, spd: 0.021, dmg: 31, score: 6800, size: 2.52, sway: 0.075, ability: 'boss', dmgSprite: 'boss_3000_dmg', breakText: '深淵巨顎重創！', ringHp: 195, ringTime: 3.2, throwLabel: '深淵精神球', throwColor: '#a855f7', bullseyeLabel: '深淵咽喉' },
-    e_scp001:      { tier: 'boss', name: '終極巨獸 · SCP-001 守門人', hp: 4800, spd: 0.019, dmg: 34, score: 10800, size: 2.65, sway: 0.055, ability: 'boss', dmgSprite: 'boss_001_dmg', breakText: '熾翼聖鎧崩解！', ringHp: 225, ringTime: 3.0, throwLabel: '烈焰聖劍波', throwColor: '#fb7185', bullseyeLabel: '熾翼聖核' }
+    e_scp001:      { tier: 'boss', name: '終極巨獸 · SCP-001 守門人', hp: 4800, spd: 0.019, dmg: 34, score: 10800, size: 2.65, sway: 0.055, ability: 'boss', dmgSprite: 'boss_001_dmg', breakText: '熾翼聖鎧崩解！', ringHp: 225, ringTime: 3.0, throwLabel: '烈焰聖劍波', throwColor: '#fb7185', bullseyeLabel: '熾翼聖核' },
+    // v9.9 #58 Expansion 10 Bosses for Abyss Boss Rush (on-demand lazy pack + local standee fallback)
+    boss_exp_scp939:       { tier: 'boss', name: '深淵魔王 1 · SCP-939 深紅獵首', spriteKey: 'e_scp939_alpha', expRefKey: 'tripo_boss_scp939', hp: 2300, spd: 0.025, dmg: 24, score: 4000, size: 2.34, sway: 0.068, ability: 'boss', breakText: '獵首聲囊破裂！', ringHp: 150, ringTime: 3.4, throwLabel: '擬聲血刃波', throwColor: '#ef4444', bullseyeLabel: '深紅咽喉核' },
+    boss_exp_scp106:       { tier: 'boss', name: '深淵魔王 2 · SCP-106 腐蝕君主', spriteKey: 'e_scp106', expRefKey: 'tripo_boss_scp106', hp: 2600, spd: 0.021, dmg: 26, score: 4500, size: 2.38, sway: 0.052, ability: 'boss', breakText: '口袋空間裂開！', ringHp: 160, ringTime: 3.3, throwLabel: '腐蝕黑泥彈', throwColor: '#a855f7', bullseyeLabel: '腐蝕核心' },
+    boss_exp_scp076:       { tier: 'boss', name: '深淵魔王 3 · SCP-076 猩紅戰神', spriteKey: 'e_scp076', expRefKey: 'tripo_boss_scp076', hp: 2900, spd: 0.026, dmg: 28, score: 5000, size: 2.40, sway: 0.072, ability: 'boss', breakText: '黑曜巨刃崩毀！', ringHp: 170, ringTime: 3.1, throwLabel: '猩紅斬波', throwColor: '#f43f5e', bullseyeLabel: '戰意紋章' },
+    boss_exp_scp035:       { tier: 'boss', name: '深淵魔王 4 · SCP-035 劇院災厄', spriteKey: 'e_scp035', expRefKey: 'tripo_boss_scp035', hp: 3100, spd: 0.022, dmg: 27, score: 5400, size: 2.36, sway: 0.058, ability: 'boss', breakText: '悲喜面具龜裂！', ringHp: 175, ringTime: 3.2, throwLabel: '酸液悲鳴球', throwColor: '#84cc16', bullseyeLabel: '假面雙瞳' },
+    boss_exp_scp079:       { tier: 'boss', name: '深淵魔王 5 · SCP-079 終端機甲', spriteKey: 'e_scp079', expRefKey: 'tripo_boss_scp079_mech', hp: 3400, spd: 0.020, dmg: 29, score: 6000, size: 2.46, sway: 0.042, ability: 'boss', breakText: '主機甲電源過載！', ringHp: 185, ringTime: 3.1, throwLabel: '電磁脈衝彈', throwColor: '#38bdf8', bullseyeLabel: '機甲演算核' },
+    boss_exp_scp2845:      { tier: 'boss', name: '深淵魔王 6 · SCP-2845 牡鹿使徒', spriteKey: 'e_scp3000', expRefKey: 'tripo_boss_scp2845', hp: 3700, spd: 0.020, dmg: 30, score: 6600, size: 2.50, sway: 0.050, ability: 'boss', breakText: '元素環冕瓦解！', ringHp: 195, ringTime: 3.0, throwLabel: '物質轉化球', throwColor: '#22d3ee', bullseyeLabel: '神性鹿角核' },
+    boss_exp_scp4975:      { tier: 'boss', name: '深淵魔王 7 · SCP-4975 終焉巨禽', spriteKey: 'e_scp096_rage', expRefKey: 'tripo_boss_scp4975', hp: 4000, spd: 0.024, dmg: 31, score: 7200, size: 2.48, sway: 0.075, ability: 'boss', breakText: '終焉骨翼折斷！', ringHp: 200, ringTime: 2.9, throwLabel: '滴答音爆羽', throwColor: '#f59e0b', bullseyeLabel: '頸鐘弱點' },
+    boss_exp_scp3199:      { tier: 'boss', name: '深淵魔王 8 · SCP-3199 母巢暴君', spriteKey: 'e_scp3199', expRefKey: 'tripo_boss_scp3199', hp: 4300, spd: 0.023, dmg: 32, score: 7800, size: 2.52, sway: 0.062, ability: 'boss', breakText: '母巢腺體爆碎！', ringHp: 210, ringTime: 2.9, throwLabel: '酸性卵囊', throwColor: '#facc15', bullseyeLabel: '母巢核心' },
+    boss_exp_scp058:       { tier: 'boss', name: '深淵魔王 9 · SCP-058 黑暗之心', spriteKey: 'e_scp058', expRefKey: 'tripo_boss_scp058', hp: 4700, spd: 0.024, dmg: 34, score: 8800, size: 2.54, sway: 0.066, ability: 'boss', breakText: '心室裝甲撕裂！', ringHp: 220, ringTime: 2.8, throwLabel: '黑血觸鬚波', throwColor: '#fb7185', bullseyeLabel: '跳動心核' },
+    boss_exp_scarlet_king: { tier: 'boss', name: '深淵終極 · 深紅之王', spriteKey: 'e_scp001', expRefKey: 'tripo_boss_scarlet_king', hp: 5600, spd: 0.020, dmg: 36, score: 12800, size: 2.68, sway: 0.055, ability: 'boss', breakText: '七重封印王冠崩裂！', ringHp: 240, ringTime: 2.7, throwLabel: '深紅終末波', throwColor: '#e11d48', bullseyeLabel: '深紅王冠核', dualBullseye: true }
+  };
+
+  const BOSS_RUSH_ROUTES = {
+    standard: [
+      { bossKey: 'e_scp682',      stageIdx: 1 },
+      { bossKey: 'e_scp610_boss', stageIdx: 3 },
+      { bossKey: 'e_scp3000',     stageIdx: 4 },
+      { bossKey: 'e_scp001',      stageIdx: 7 }
+    ],
+    abyss: [
+      { bossKey: 'boss_exp_scp939',       stageIdx: 0 },
+      { bossKey: 'boss_exp_scp106',       stageIdx: 1 },
+      { bossKey: 'boss_exp_scp076',       stageIdx: 2 },
+      { bossKey: 'boss_exp_scp035',       stageIdx: 3 },
+      { bossKey: 'boss_exp_scp079',       stageIdx: 4 },
+      { bossKey: 'boss_exp_scp2845',      stageIdx: 5 },
+      { bossKey: 'boss_exp_scp4975',      stageIdx: 6 },
+      { bossKey: 'boss_exp_scp3199',      stageIdx: 7 },
+      { bossKey: 'boss_exp_scp058',       stageIdx: 3 },
+      { bossKey: 'boss_exp_scarlet_king', stageIdx: 7 }
+    ]
   };
 
   const COMMON_POOL = ['e_infected', 'e_scp0492', 'e_scp3008', 'e_scp1048', 'e_scp053'];
@@ -493,9 +525,17 @@ const GAME_ASSETS = {
     devSkillBtn: document.getElementById('devSkillBtn'),
     devAmmoBtn: document.getElementById('devAmmoBtn'),
     devTrapBtn: document.getElementById('devTrapBtn'),
+    devDualOverdriveBtn: document.getElementById('devDualOverdriveBtn'),
     devBossDBtn: document.getElementById('devBossDBtn'),
     lobbyQuickBossDBtn: document.getElementById('lobbyQuickBossDBtn'),
     deployBossDBtn: document.getElementById('deployBossDBtn'),
+    lobbyBossRushStdBtn: document.getElementById('lobbyBossRushStdBtn'),
+    lobbyBossRushAbyssBtn: document.getElementById('lobbyBossRushAbyssBtn'),
+    pauseBossRushStdBtn: document.getElementById('pauseBossRushStdBtn'),
+    pauseBossRushAbyssBtn: document.getElementById('pauseBossRushAbyssBtn'),
+    lobbyBossRushBadge: document.getElementById('lobbyBossRushBadge'),
+    pauseBossRushBadge: document.getElementById('pauseBossRushBadge'),
+    bossRushBestLine: document.getElementById('bossRushBestLine'),
     resultTitle: document.getElementById('resultTitle'),
     resultRank: document.getElementById('resultRank'),
     resultSub: document.getElementById('resultSub'),
@@ -557,6 +597,7 @@ const GAME_ASSETS = {
     op2: 'heavy',
     secLoadout: ['sg', 'rpg'],
     mode: 'campaign',
+    bossRushRoute: 'standard',
     players: 1,
     speedMult: 1,
     difficulty: 'normal',
@@ -584,7 +625,7 @@ const GAME_ASSETS = {
     hp: 0, mag: 0, ammo: 0, reload: 0,
     beam_widen: 0, chain_jump: 0, ammo_regen: 0, headshot_exec: 0, scp500_revive: 0
   };
-  let metaData = { merit: 0, lv: Object.assign({}, DEFAULT_META_LV) };
+  let metaData = { merit: 0, lv: Object.assign({}, DEFAULT_META_LV), bossRushBest: { standard: 0, abyss: 0 } };
 
   // ---------- v8.6 Dual-Track 2-Phone Online Co-op State (Hoisted above makePlayerState) ----------
   const net = {
@@ -654,7 +695,7 @@ const GAME_ASSETS = {
       reloading: 0, reloadMode: 'manual', lastSecondary: sec[0], fireCd: 0, skillCharge: Math.min(80, relLv * 8), dodgeTimer: 0, dodgeCd: 0, justGuardWindow: 0, justGuardInvuln: 0, chainJumpCd: 0, secRegenTimer: regenLv > 0 ? [0, 8, 6, 4][Math.min(3, regenLv)] : 0, hitMarkerTimer: 0, hitMarkerCol: '#ffffff',
       odTimer: 0, shieldTimer: 0, critTimer: 0,
       score: 0, aimX: settings.players === 2 ? (id === 1 ? W * 0.36 : W * 0.64) : W * 0.50, aimY: H * 0.45,
-      firing: false, recoil: 0, hitPulse: 0
+      firing: false, recoil: 0, hitPulse: 0, recentFireTimer: 0
     };
   }
 
@@ -686,7 +727,9 @@ const GAME_ASSETS = {
     enemies: [], projectiles: [], crates: [], barrels: [], traps: [], allies: [], particles: [], floats: [], beams: [], deathGhosts: [], vfxSprites: [], shockwaves: [], shells: [], edgePulse: { timer: 0, maxTimer: 0.4, color: '#38bdf8' }, bossStrobeTimer: 0,
     perks: { dmgMult: 1.0, hsBonus: 0, reloadMult: 1.0, ammoDropBonus: 0, vampHeal: 0, synergyBonus: 0, skillMult: 1.0, dodgeShock: false, scoreMult: 1.0 }, pickedPerks: [], synergyTriggers: 0,
     branchChoice: null, barrelTimer: 6.5, trapTimer: 10.0, hitstopTimer: 0, medalTimer: 0, hsStreak: 0, barrelKills: 0, perfectDodges: 0, routeLog: [], seenTips: {},
-    slowMoTimer: 0, slowMoScale: 1.0, slowMoMode: '', bossRageZoomTimer: 0, bossRageBannerTimer: 0, lightningScreenFlash: 0, justGuardBannerTimer: 0, scp500Used: false
+    slowMoTimer: 0, slowMoScale: 1.0, slowMoMode: '', bossRageZoomTimer: 0, bossRageBannerTimer: 0, lightningScreenFlash: 0, justGuardBannerTimer: 0, scp500Used: false,
+    bossRush: { active: false, route: 'standard', idx: 0, total: 4, defeated: 0, meritEarned: 0 },
+    dualResonance: { charge: 0, maxCharge: 1.5, activeTimer: 0, maxActive: 1.6, cooldown: 0, bannerTimer: 0, triggers: 0, targetNx: 0, targetZ: 0.48, p1Locked: false, p2Locked: false }
   };
 
 
@@ -729,11 +772,31 @@ const GAME_ASSETS = {
           });
           metaData.lv = merged;
         }
+        const br = (parsed && parsed.bossRushBest && typeof parsed.bossRushBest === 'object') ? parsed.bossRushBest : {};
+        metaData.bossRushBest = {
+          standard: Math.max(0, Math.min(4, Math.floor(Number(br.standard) || 0))),
+          abyss: Math.max(0, Math.min(10, Math.floor(Number(br.abyss) || 0)))
+        };
       }
     } catch (e) {}
   }
   function saveMeta() {
     try { localStorage.setItem(META_KEY, JSON.stringify(metaData)); } catch (e) {}
+  }
+  function updateBossRushBestUi() {
+    const best = metaData.bossRushBest || { standard: 0, abyss: 0 };
+    if (dom.bossRushBestLine) {
+      dom.bossRushBestLine.textContent = '最佳：標準 ' + (best.standard || 0) + '/4｜深淵 ' + (best.abyss || 0) + '/10';
+    }
+    const badgeSrc = REMOTE_BADGES['ico_s19_boss_rush'] || '';
+    [dom.lobbyBossRushBadge, dom.pauseBossRushBadge].forEach((el) => {
+      if (!el) return;
+      if (badgeSrc) {
+        el.innerHTML = '<img class="boss-rush-badge-img" src="' + badgeSrc + '" alt="" />';
+      } else {
+        el.textContent = '🔥';
+      }
+    });
   }
   function renderArmoryUi() {
     dom.lobbyMeritTxt.textContent = '🏆 基金會軍功：' + metaData.merit.toLocaleString();
@@ -816,7 +879,10 @@ const GAME_ASSETS = {
     AudioEngine.sfxSkill();
     showRadio('⚡ 全隊已裝備戰術強化【' + pk.name + '】！', 2.4);
     if (isOnlineHost()) netSend({ t: 'perk_done', id: pk.id, name: pk.name });
-    if (!isOnlineGuest()) enterStageWithCutscene(pendingNextStageIdx);
+    if (!isOnlineGuest()) {
+      if (settings.mode === 'boss_rush' && state.bossRush.active) enterBossRushEncounter(pendingNextStageIdx);
+      else enterStageWithCutscene(pendingNextStageIdx);
+    }
   }
   let selectedPerkChoice = null;
   function confirmSelectedPerk() {
@@ -845,7 +911,9 @@ const GAME_ASSETS = {
       ? forcedIds.map((id) => RUN_PERKS.find((x) => x.id === id)).filter(Boolean)
       : RUN_PERKS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
     if (isOnlineHost()) netSend({ t: 'perk_open', nextIdx, ids: pool.map((p) => p.id) });
-    dom.perkTitle.textContent = '⚡ 區域 ' + (state.stageIdx + 1) + ' 突破！挑選 1 張戰術強化卡' + (isOnlineCoop() ? '（雙人共享）' : '');
+    dom.perkTitle.textContent = (settings.mode === 'boss_rush' && state.bossRush.active)
+      ? ('🔥 連戰擊破 ' + state.bossRush.defeated + '/' + state.bossRush.total + '！挑選 1 張戰術強化卡' + (isOnlineCoop() ? '（雙人共享）' : ''))
+      : ('⚡ 區域 ' + (state.stageIdx + 1) + ' 突破！挑選 1 張戰術強化卡' + (isOnlineCoop() ? '（雙人共享）' : ''));
     dom.perkGrid.innerHTML = '';
     if (dom.perkSelectedHint) {
       dom.perkSelectedHint.textContent = '👆 請先點選上方 1 張戰術強化卡，確認後再繼續';
@@ -933,6 +1001,8 @@ const GAME_ASSETS = {
       lightningFlashTimer: 0,
       bossRageFountainCd: 0,
       justGuardPulseTimer: 0,
+      expBossPack: null,
+      dualOverdriveFx: null,
       particles: [],
       softParticles: [],
       impactSparkPool: [],
@@ -1915,6 +1985,65 @@ const GAME_ASSETS = {
       T.shieldPulseMesh.visible = false;
       T.fxGroup.add(T.shieldPulseMesh);
 
+      // v9.9 2P Dual Resonance Overdrive 3D Gold-Blue Double-Helix Beam (AdditiveBlending, zero shadowBlur)
+      {
+        const odGroup = new THREE.Group();
+        odGroup.visible = false;
+        const hPts1 = []; const hPts2 = [];
+        for (let k = 0; k < 20; k++) {
+          hPts1.push(new THREE.Vector3(0, 0, 0));
+          hPts2.push(new THREE.Vector3(0, 0, 0));
+        }
+        const helixGeoGold = new THREE.BufferGeometry().setFromPoints(hPts1);
+        const helixMatGold = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+        const helixGold = new THREE.Line(helixGeoGold, helixMatGold);
+
+        const helixGeoCyan = new THREE.BufferGeometry().setFromPoints(hPts2);
+        const helixMatCyan = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+        const helixCyan = new THREE.Line(helixGeoCyan, helixMatCyan);
+
+        const ribbonPlasmaMat = new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const ribbonPlasma = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), ribbonPlasmaMat);
+
+        const ribbonLaserMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const ribbonLaser = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), ribbonLaserMat);
+
+        const coreOrbMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const coreOrb = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), coreOrbMat);
+
+        odGroup.add(helixGold, helixCyan, ribbonPlasma, ribbonLaser, coreOrb);
+        T.fxGroup.add(odGroup);
+        T.dualOverdriveFx = {
+          grp: odGroup,
+          helixGold, helixGeoGold, helixMatGold,
+          helixCyan, helixGeoCyan, helixMatCyan,
+          ribbonPlasma, ribbonPlasmaMat,
+          ribbonLaser, ribbonLaserMat,
+          coreOrb, coreOrbMat,
+          timer: 0, maxTimer: 2.5, targetNx: 0, targetZ: 0.48, sparkCd: 0
+        };
+      }
+
       // v9.8 Reusable 56-slot Soft-Glow 3D Particle Pool (boss rage fountain, blast door steam, crate dust)
       T.softParticles = [];
       const softGeo = new THREE.PlaneGeometry(1.0, 1.0);
@@ -2474,9 +2603,13 @@ const GAME_ASSETS = {
           T.enemyMeshes.set(e.uid, entry);
         }
 
-        // Resolve standee texture: prefer #54 Tripo3D fallback standees when intact & loaded
+        // Resolve standee texture: prefer #58 lazy exp boss pack or #54 Tripo3D fallback standees
         let desiredRefKey = null;
-        if (T.tripoPack && T.tripoPack.ready) {
+        let useExpPack = false;
+        if (e.isBoss && e.expRefKey && T.expBossPack && T.expBossPack.ready && T.expBossPack.assets && T.expBossPack.assets[e.expRefKey]) {
+          desiredRefKey = e.expRefKey;
+          useExpPack = true;
+        } else if (T.tripoPack && T.tripoPack.ready) {
           if (e.isBoss && !e.partBroken && TRIPO_REF_BOSS_MAP[e.key]) {
             desiredRefKey = TRIPO_REF_BOSS_MAP[e.key];
           } else if (!e.isBoss && TRIPO_REF_ELITE_MAP[e.key] && !(e.key === 'e_scp096' && e.raged)) {
@@ -2485,7 +2618,29 @@ const GAME_ASSETS = {
         }
         const activeTexKey = desiredRefKey || sprKey;
         if (entry.sprKey !== activeTexKey || !entry.mat.map) {
-          if (desiredRefKey && T.tripoPack.assets && T.tripoPack.assets[desiredRefKey]) {
+          if (useExpPack && desiredRefKey) {
+            const cachedExp = T.expBossPack.getCachedTexture ? T.expBossPack.getCachedTexture(desiredRefKey) : null;
+            if (cachedExp) {
+              entry.mat.map = cachedExp;
+              entry.mat.needsUpdate = true;
+              entry.sprKey = desiredRefKey;
+            } else {
+              const fallbackTex = getSpriteTexture(sprKey);
+              if (fallbackTex && !entry.mat.map) {
+                entry.mat.map = fallbackTex;
+                entry.mat.needsUpdate = true;
+              }
+              if (T.expBossPack.getExpTexture) {
+                T.expBossPack.getExpTexture(desiredRefKey).then((expTex) => {
+                  if (expTex && entry.mat && T.enemyMeshes.get(e.uid) === entry) {
+                    entry.mat.map = expTex;
+                    entry.mat.needsUpdate = true;
+                    entry.sprKey = desiredRefKey;
+                  }
+                });
+              }
+            }
+          } else if (desiredRefKey && T.tripoPack && T.tripoPack.assets && T.tripoPack.assets[desiredRefKey]) {
             const cachedRef = T.tripoPack.getCachedTexture(desiredRefKey);
             if (cachedRef) {
               entry.mat.map = cachedRef;
@@ -3396,6 +3551,81 @@ const GAME_ASSETS = {
         vp.mat.opacity = Math.max(0, (1 - prog) * 0.92);
       }
 
+      // v9.9 2P Dual Resonance Overdrive 3D Gold-Blue Double-Helix Beam
+      if (T.dualOverdriveFx && T.dualOverdriveFx.timer > 0) {
+        const fx = T.dualOverdriveFx;
+        fx.timer -= rDt;
+        if (fx.timer <= 0) {
+          fx.grp.visible = false;
+        } else {
+          fx.grp.visible = true;
+          const fade = Math.min(1, fx.timer / 0.45);
+          const targetWp = toWorldPos(fx.targetNx, Math.min(0.65, fx.targetZ), 2.55);
+          const p1Start = new THREE.Vector3(T.camera ? T.camera.position.x - 1.55 : -1.55, T.camera ? T.camera.position.y - 0.55 : 1.25, T.camera ? T.camera.position.z - 1.4 : 10);
+          const p2Start = new THREE.Vector3(T.camera ? T.camera.position.x + 1.55 : 1.55, T.camera ? T.camera.position.y - 0.55 : 1.25, T.camera ? T.camera.position.z - 1.4 : 10);
+          const midStart = p1Start.clone().add(p2Start).multiplyScalar(0.5);
+          const centerMid = midStart.clone().add(targetWp).multiplyScalar(0.5);
+          const len = Math.max(1, midStart.distanceTo(targetWp));
+          const tOd = state.elapsed || 0;
+
+          const pArr = fx.helixGeoGold.attributes.position;
+          const cArr = fx.helixGeoCyan.attributes.position;
+          for (let k = 0; k < 20; k++) {
+            const f = k / 19;
+            const env = Math.sin(f * Math.PI);
+            const sx = midStart.x + (targetWp.x - midStart.x) * f;
+            const sy = midStart.y + (targetWp.y - midStart.y) * f;
+            const sz = midStart.z + (targetWp.z - midStart.z) * f;
+            const blend1 = (1 - f) * (p1Start.x - midStart.x);
+            const blend2 = (1 - f) * (p2Start.x - midStart.x);
+            const ang = f * Math.PI * 8 - tOd * 24;
+            const amp = 0.65 * env + 0.08;
+            pArr.setXYZ(k, sx + blend1 + Math.cos(ang) * amp, sy + Math.sin(ang) * amp, sz);
+            cArr.setXYZ(k, sx + blend2 - Math.cos(ang) * amp, sy - Math.sin(ang) * amp, sz);
+          }
+          pArr.needsUpdate = true;
+          cArr.needsUpdate = true;
+          fx.helixMatGold.opacity = fade * 0.96;
+          fx.helixMatCyan.opacity = fade * 0.96;
+
+          if (T.vfxPack && T.vfxPack.getCachedTexture) {
+            const plasmaTex = T.vfxPack.getCachedTexture('vfx_s19_plasma_wave');
+            if (plasmaTex && fx.ribbonPlasmaMat.map !== plasmaTex) {
+              fx.ribbonPlasmaMat.map = plasmaTex;
+              fx.ribbonPlasmaMat.needsUpdate = true;
+            }
+            const laserTex = T.vfxPack.getCachedTexture('vfx_s19_beam_laser');
+            if (laserTex && fx.ribbonLaserMat.map !== laserTex) {
+              fx.ribbonLaserMat.map = laserTex;
+              fx.ribbonLaserMat.needsUpdate = true;
+            }
+          }
+
+          fx.ribbonPlasma.position.copy(centerMid);
+          fx.ribbonPlasma.lookAt(targetWp);
+          fx.ribbonPlasma.rotateY(Math.PI * 0.5);
+          fx.ribbonPlasma.scale.set(len, (1.55 + Math.sin(tOd * 26) * 0.28) * (0.65 + fade * 0.45), 1);
+          fx.ribbonPlasmaMat.opacity = fade * 0.85;
+
+          fx.ribbonLaser.position.copy(centerMid);
+          fx.ribbonLaser.lookAt(targetWp);
+          fx.ribbonLaser.rotateY(Math.PI * 0.5);
+          fx.ribbonLaser.rotateX(Math.PI * 0.35);
+          fx.ribbonLaser.scale.set(len, (1.15 + Math.cos(tOd * 22) * 0.22) * (0.65 + fade * 0.45), 1);
+          fx.ribbonLaserMat.opacity = fade * 0.82;
+
+          fx.coreOrb.position.copy(targetWp);
+          fx.coreOrb.scale.setScalar((0.85 + Math.sin(tOd * 32) * 0.25) * (0.6 + fade * 0.7));
+          fx.coreOrbMat.opacity = fade * 0.88;
+
+          fx.sparkCd -= rDt;
+          if (fx.sparkCd <= 0) {
+            fx.sparkCd = T.qualityMode === 'eco' ? 0.14 : 0.06;
+            spawnSoftParticle(targetWp.x, targetWp.y, targetWp.z, (Math.random() - 0.5) * 4.5, (Math.random() - 0.2) * 4.0, (Math.random() - 0.5) * 3.0, Math.random() < 0.5 ? 0xfde047 : 0x38bdf8, 0.4, 1.35, 0.45, 0.9, 0.95);
+          }
+        }
+      }
+
       // #56 Corridor env VFX pulse (Tesla Arc & Lava Eruption)
       for (let i = 0; i < T.envVfxMeshes.length; i++) {
         const ev = T.envVfxMeshes[i];
@@ -3602,6 +3832,19 @@ const GAME_ASSETS = {
         T.tripoPack = pack || null;
         syncEnvVfxTextures();
       },
+      setExpBossPack(pack) {
+        T.expBossPack = pack || null;
+      },
+      triggerDualOverdriveBeam(nx = 0, z = 0.48, duration = 2.5) {
+        if (!T.dualOverdriveFx) return false;
+        T.dualOverdriveFx.targetNx = nx;
+        T.dualOverdriveFx.targetZ = z;
+        T.dualOverdriveFx.maxTimer = Math.max(0.6, duration);
+        T.dualOverdriveFx.timer = Math.max(0.6, duration);
+        T.dualOverdriveFx.sparkCd = 0;
+        T.dualOverdriveFx.grp.visible = true;
+        return true;
+      },
       spawnVfx3D,
       spawnSoftParticle,
       spawnBossRageFountain,
@@ -3609,13 +3852,16 @@ const GAME_ASSETS = {
       triggerJustGuardPulse,
       getV98Diagnostics() {
         return {
-          version: '9.8.0',
+          version: '9.9.0',
           impactSparkPoolSize: T.impactSparkPool ? T.impactSparkPool.length : 0,
           softParticlePoolSize: T.softParticles ? T.softParticles.length : 0,
           activeTraps: (typeof state !== 'undefined' && state.traps) ? state.traps.length : 0,
           slowMoTimer: (typeof state !== 'undefined') ? +(state.slowMoTimer || 0).toFixed(3) : 0,
           slowMoScale: (typeof state !== 'undefined') ? (state.slowMoScale || 1.0) : 1.0,
           bossPhase2: !!(typeof state !== 'undefined' && state.bossEntity && state.bossEntity.phase2Triggered),
+          bossRushActive: !!(typeof state !== 'undefined' && state.bossRush && state.bossRush.active),
+          dualResonanceTriggers: (typeof state !== 'undefined' && state.dualResonance) ? state.dualResonance.triggers : 0,
+          expBossPackLoaded: !!(T.expBossPack && T.expBossPack.ready),
           highPolyGlbActive: T.highPolyGlbActive,
           dpr: getEffectiveDpr()
         };
@@ -3878,6 +4124,10 @@ const GAME_ASSETS = {
     state.branchChoice = null; state.barrelTimer = 6.2; state.trapTimer = 10.0; state.hitstopTimer = 0; state.medalTimer = 0;
     state.slowMoTimer = 0; state.slowMoScale = 1.0; state.slowMoMode = ''; state.bossRageZoomTimer = 0; state.bossRageBannerTimer = 0; state.lightningScreenFlash = 0; state.justGuardBannerTimer = 0; state.scp500Used = false;
     state.hsStreak = 0; state.barrelKills = 0; state.perfectDodges = 0; state.routeLog = []; state.seenTips = {};
+    const rushRoute = (settings.bossRushRoute === 'abyss') ? 'abyss' : 'standard';
+    const rushList = BOSS_RUSH_ROUTES[rushRoute] || BOSS_RUSH_ROUTES.standard;
+    state.bossRush = { active: settings.mode === 'boss_rush', route: rushRoute, idx: 0, total: rushList.length, defeated: 0, meritEarned: 0 };
+    state.dualResonance = { charge: 0, maxCharge: 1.5, activeTimer: 0, maxActive: 1.6, cooldown: 0, bannerTimer: 0, triggers: 0, targetNx: 0, targetZ: 0.48, p1Locked: false, p2Locked: false };
     rail.vanishOffset = 0; rail.rollAngle = 0; rail.depthScroll = 0; rail.stepClock = 0;
 
     dom.lobbyModal.classList.add('hidden');
@@ -3894,6 +4144,7 @@ const GAME_ASSETS = {
       netSend({
         t: 'start',
         mode: settings.mode,
+        bossRushRoute: rushRoute,
         difficulty: settings.difficulty,
         op1: settings.op1,
         op2: settings.op2,
@@ -3902,7 +4153,74 @@ const GAME_ASSETS = {
         maxHp: state.maxHp
       });
     }
-    enterStageWithCutscene(0);
+    if (settings.mode === 'boss_rush') {
+      enterBossRushEncounter(0);
+    } else {
+      enterStageWithCutscene(0);
+    }
+  }
+
+  // v9.9 Boss Rush Dual-Route Controller (Standard 4 / Abyss 10 with lazy #58 pack load)
+  let _expPackRequested = false;
+  function enterBossRushEncounter(idx) {
+    const route = state.bossRush.route === 'abyss' ? 'abyss' : 'standard';
+    const list = BOSS_RUSH_ROUTES[route] || BOSS_RUSH_ROUTES.standard;
+    const safeIdx = Math.max(0, Math.min(list.length - 1, idx));
+    const entry = list[safeIdx];
+    state.bossRush.active = true;
+    state.bossRush.idx = safeIdx;
+    state.bossRush.total = list.length;
+    state.stageIdx = entry.stageIdx;
+    state.segIdx = 2;
+    state.segKills = 0;
+    state.bossSpawned = false;
+    state.bossEntity = null;
+    state.firstCounterSpawned = true;
+    state.enemies = []; state.projectiles = []; state.crates = []; state.traps = []; state.allies = [];
+    activePointers.clear();
+    state.p1.firing = false; state.p2.firing = false;
+    rail.walking = false;
+    rail.turnDir = 0;
+    rail.navLabel = '🔥 連戰 ' + (safeIdx + 1) + '/' + list.length;
+    state.phase = 'playing';
+    dom.cutsceneBar.classList.remove('show');
+    dom.emptyReloadPrompt.style.display = 'none';
+    AudioEngine.setStageIdx(entry.stageIdx);
+    AudioEngine.startBgm('boss', entry.stageIdx);
+    const spawned = spawnEnemy(entry.bossKey, 0, 0.10);
+    if (spawned) {
+      showRadio((route === 'abyss' ? '👁 深淵十巨獸 ' : '🔥 標準四巨獸 ') + (safeIdx + 1) + '/' + list.length + '：' + spawned.name + ' 降臨！', 3.4);
+    }
+    updateHudDom(true);
+  }
+
+  function startBossRush(route) {
+    const r = route === 'abyss' ? 'abyss' : 'standard';
+    settings.mode = 'boss_rush';
+    settings.bossRushRoute = r;
+    if (r === 'abyss' && !_expPackRequested) {
+      _expPackRequested = true;
+      showRadio('👁 正在懶載入 #58 擴充 10 魔王立牌資源包...', 2.4);
+      loadRemoteExpBossesPack().then((pack) => {
+        if (pack && pack.ready && typeof ThreeEngine !== 'undefined' && ThreeEngine.setExpBossPack) {
+          ThreeEngine.setExpBossPack(pack);
+          showRadio('✔ 已載入 #58 擴充 10 魔王高清立牌！', 2.0);
+        }
+      }).catch(() => {});
+    }
+    startGame();
+    const fill = (pl) => {
+      pl.mgMag = pl.maxMag;
+      pl.ammo.sg = Math.max(pl.ammo.sg, 12);
+      pl.ammo.rail = Math.max(pl.ammo.rail, 6);
+      pl.ammo.flame = Math.max(pl.ammo.flame, 18);
+      pl.ammo.cryo = Math.max(pl.ammo.cryo, 8);
+      pl.ammo.rpg = Math.max(pl.ammo.rpg, 4);
+      pl.ammo.magnum = Math.max(pl.ammo.magnum, 12);
+    };
+    fill(state.p1);
+    if (settings.players === 2) fill(state.p2);
+    updateHudDom(true);
   }
 
   // ---------- Spawners ----------
@@ -3921,7 +4239,7 @@ const GAME_ASSETS = {
     const tier = def.tier || (isBoss ? 'boss' : 'common');
     const isCounterUnit = !isBoss && (tier === 'elite' || tier === 'epic');
     const e = {
-      uid: nextUid++, key, spriteKey: def.spriteKey || key, dmgSprite: def.dmgSprite || null, breakText: def.breakText || '裝甲部位破壞！',
+      uid: nextUid++, key, spriteKey: def.spriteKey || key, expRefKey: def.expRefKey || null, dualBullseye: !!def.dualBullseye, dmgSprite: def.dmgSprite || null, breakText: def.breakText || '裝甲部位破壞！',
       partBroken: false, name: def.name, tier,
       hp: maxHp, maxHp, displayHp: maxHp, phase2Triggered: false, spd: def.spd * diffSpd, dmg: def.dmg, score: def.score,
       size: def.size, sway: def.sway, ability: def.ability, isBoss,
@@ -3994,7 +4312,7 @@ const GAME_ASSETS = {
   }
 
   function spawnBossBullseyes(boss) {
-    const count = boss.key === 'e_scp001' ? 2 : 1;
+    const count = (boss.key === 'e_scp001' || boss.dualBullseye) ? 2 : 1;
     boss.bullseyes = [];
     for (let i = 0; i < count; i++) {
       const offX = count === 2 ? (i === 0 ? -0.19 : 0.19) : ((Math.random() - 0.5) * 0.26);
@@ -4065,10 +4383,15 @@ const GAME_ASSETS = {
     if (settings.players === 2) drop(state.p2);
   }
 
-  function showMedal(text) {
-    dom.medalBanner.textContent = text;
+  function showMedal(text, badgeKey) {
+    const src = badgeKey ? REMOTE_BADGES[badgeKey] : '';
+    if (src) {
+      dom.medalBanner.innerHTML = '<img class="medal-badge-img" src="' + src + '" alt="" />' + text;
+    } else {
+      dom.medalBanner.textContent = text;
+    }
     dom.medalBanner.style.display = 'block';
-    state.medalTimer = 2.4;
+    state.medalTimer = 2.6;
   }
 
   function showTipOnce(id, text) {
@@ -4543,6 +4866,7 @@ const GAME_ASSETS = {
     }
 
     state.shotsFired++;
+    player.recentFireTimer = 0.30;
     player.fireCd = isOd ? 0.08 : w.fireRate;
     player.recoil = 1.0;
     player.gunVib = (wId === 'rpg' || wId === 'sg' || wId === 'magnum') ? 1.38 : ((wId === 'rail' || wId === 'p_autosg' || isOd) ? 1.12 : 0.88);
@@ -5079,7 +5403,32 @@ const GAME_ASSETS = {
           state.projectiles = [];
           AudioEngine.sfxBreak();
           triggerShake(14, 0.4);
-          advanceSegmentOrStage();
+          if (settings.mode === 'boss_rush' && state.bossRush.active) {
+            const br = state.bossRush;
+            br.defeated = Math.min(br.total, br.defeated + 1);
+            const healAmt = Math.round(state.maxHp * 0.35);
+            state.hp = Math.min(state.maxHp, state.hp + healAmt);
+            [state.p1, state.p2].forEach((pl) => { pl.mgMag = pl.maxMag; pl.reloading = 0; });
+            const bossMerit = Math.round(Math.max(80, Math.round(e.score / 30)) * 2 * state.perks.scoreMult);
+            br.meritEarned += bossMerit;
+            metaData.merit += bossMerit;
+            if (!metaData.bossRushBest) metaData.bossRushBest = { standard: 0, abyss: 0 };
+            if (br.defeated > (metaData.bossRushBest[br.route] || 0)) {
+              metaData.bossRushBest[br.route] = br.defeated;
+            }
+            saveMeta();
+            updateBossRushBestUi();
+            renderArmoryUi();
+            showMedal('🔥 連戰擊破 ' + br.defeated + '/' + br.total + '｜+' + healAmt + 'HP・2×軍功 +' + bossMerit, 'ico_s19_boss_rush');
+            addFloat(W * 0.5, H * 0.32, '🏆 2×軍功 +' + bossMerit + '｜HP +' + healAmt + '｜彈匣補滿', '#fde047', 1.32);
+            if (br.defeated >= br.total) {
+              endGame(true);
+            } else {
+              openPerkChoice(br.idx + 1);
+            }
+          } else {
+            advanceSegmentOrStage();
+          }
         }
       }
     }
@@ -5096,11 +5445,20 @@ const GAME_ASSETS = {
     if (victory) AudioEngine.startBgm('victory', state.stageIdx);
     else AudioEngine.stopBgm();
     saveBestScore(state.score);
-    const meritGain = Math.max(25, Math.round((state.score / 85 + state.kills * 2 + (victory ? 180 : 0)) * state.perks.scoreMult));
+    const isRush = settings.mode === 'boss_rush' && state.bossRush.active;
+    const meritBase = Math.max(25, Math.round((state.score / 85 + state.kills * 2 + (victory ? 180 : 0)) * state.perks.scoreMult));
+    const meritGain = isRush ? meritBase * 2 : meritBase;
     metaData.merit += meritGain;
+    if (isRush && metaData.bossRushBest) {
+      const rKey = state.bossRush.route === 'abyss' ? 'abyss' : 'standard';
+      if (state.bossRush.defeated > (metaData.bossRushBest[rKey] || 0)) {
+        metaData.bossRushBest[rKey] = state.bossRush.defeated;
+      }
+    }
     saveMeta();
+    updateBossRushBestUi();
     renderArmoryUi();
-    dom.resMeritLine.textContent = '🏆 本局獲得軍功：+' + meritGain + '（累計：' + metaData.merit.toLocaleString() + '）｜屬性連鎖 ' + state.synergyTriggers + ' 次';
+    dom.resMeritLine.textContent = '🏆 本局獲得軍功：+' + meritGain + (isRush ? ' (連戰 2×)' : '') + '（累計：' + metaData.merit.toLocaleString() + '）｜雙極共鳴 ' + state.dualResonance.triggers + ' 次｜屬性連鎖 ' + state.synergyTriggers + ' 次';
 
     const acc = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 0;
     let rank = 'C';
@@ -5108,10 +5466,15 @@ const GAME_ASSETS = {
     else if (victory || state.score >= 12000) rank = 'A';
     else if (state.score >= 5000) rank = 'B';
 
-    dom.resultTitle.textContent = victory ? 'SITE-19 突圍成功！' : '收容防線失守';
+    dom.resultTitle.textContent = isRush
+      ? (victory ? (state.bossRush.route === 'abyss' ? '深淵十巨獸連戰全制霸！' : '標準四巨獸連戰全制霸！') : '巨獸連戰挑戰結束')
+      : (victory ? 'SITE-19 突圍成功！' : '收容防線失守');
     dom.resultRank.textContent = 'RANK ' + rank;
     dom.resultRank.style.color = rank === 'S' ? '#fde047' : (rank === 'A' ? '#38bdf8' : '#f472b6');
-    dom.resultSub.textContent = (victory ? '全 8 大區域劇情突圍成功，擊敗 4 大魔王安全撤離！' : ('止步於 ' + getStageData().zone)) + '｜反擊破防 ' + state.eliteBreaks + '・攔截 ' + state.intercepts + '・爆桶擊殺 ' + state.barrelKills + '・完美掩護 ' + state.perfectDodges;
+    dom.resultSub.textContent = (isRush
+      ? ('BOSS RUSH 戰果：擊破 ' + state.bossRush.defeated + '/' + state.bossRush.total + ' 隻巨獸')
+      : (victory ? '全 8 大區域劇情突圍成功，擊敗 4 大魔王安全撤離！' : ('止步於 ' + getStageData().zone)))
+      + '｜反擊破防 ' + state.eliteBreaks + '・攔截 ' + state.intercepts + '・爆桶擊殺 ' + state.barrelKills + '・完美掩護 ' + state.perfectDodges;
     dom.resScore.textContent = state.score.toLocaleString();
     dom.resKills.textContent = String(state.kills);
     dom.resHeadshots.textContent = state.headshots + ' / ' + state.bullseyeBreaks;
@@ -5139,6 +5502,7 @@ const GAME_ASSETS = {
     if (p.justGuardInvuln > 0) p.justGuardInvuln = Math.max(0, p.justGuardInvuln - dt);
     if (p.chainJumpCd > 0) p.chainJumpCd = Math.max(0, p.chainJumpCd - dt);
     if (p.hitMarkerTimer > 0) p.hitMarkerTimer = Math.max(0, p.hitMarkerTimer - dt);
+    if (p.recentFireTimer > 0) p.recentFireTimer = Math.max(0, p.recentFireTimer - dt);
 
     // v9.8 Weapon Workshop: Secondary Ammo Auto-Regen (Lv.1/2/3 => 8/6/4s)
     const regenLv = metaData.lv.ammo_regen || 0;
@@ -5197,6 +5561,130 @@ const GAME_ASSETS = {
     }
   }
 
+  // ---------- v9.9 2P Dual Resonance Overdrive (Local Multi-Touch & PeerJS Co-op) ----------
+  function isPlayerAimingBossWeakpoint(pl, boss) {
+    if (!pl || !boss || boss.hp <= 0) return false;
+    const firingNow = !!(pl.firing || pl.recentFireTimer > 0 || pl.odTimer > 0);
+    if (!firingNow) return false;
+    const box = getEnemyBox(boss);
+    if (boss.bullseyes && boss.bullseyes.length > 0) {
+      for (let i = 0; i < boss.bullseyes.length; i++) {
+        const be = boss.bullseyes[i];
+        const rx = box.cx + be.offX * box.w;
+        const ry = box.y + box.h * (0.44 + be.offY);
+        const rr = Math.max(54, box.w * 0.24);
+        if (Math.hypot(pl.aimX - rx, pl.aimY - ry) <= rr) return true;
+      }
+    }
+    const coreX = box.cx;
+    const coreY = box.y + box.h * 0.34;
+    const coreR = Math.max(66, Math.min(box.w * 0.42, box.h * 0.32));
+    return Math.hypot(pl.aimX - coreX, pl.aimY - coreY) <= coreR;
+  }
+
+  function triggerDualResonanceOverdrive(boss, isTest) {
+    let target = (boss && boss.hp > 0) ? boss : state.bossEntity;
+    if ((!target || target.hp <= 0) && isTest) {
+      spawnBossForCurrentStage();
+      target = state.bossEntity;
+    }
+    const dr = state.dualResonance;
+    dr.charge = 0;
+    dr.activeTimer = dr.maxActive;
+    dr.bannerTimer = 2.6;
+    dr.cooldown = 4.5;
+    dr.triggers += 1;
+
+    const nx = target ? target.nx : 0;
+    const z = target ? target.z : 0.48;
+    dr.targetNx = nx;
+    dr.targetZ = z;
+
+    if (target && target.hp > 0) {
+      const burstDmg = Math.max(650, Math.round(target.maxHp * 0.22));
+      target.hp = Math.max(0, target.hp - burstDmg);
+      target.hitFlash = 0.24;
+      target.bullseyes = [];
+      target.bossAnim = 'stagger';
+      target.animTimer = 2.5;
+      target.stunTimer = Math.max(target.stunTimer || 0, 2.5);
+      target.lungeOffset = -0.08;
+      const box = getEnemyBox(target);
+      addParticles(box.cx, box.y + box.h * 0.38, '#fde047', 22);
+      addParticles(box.cx, box.y + box.h * 0.38, '#38bdf8', 22);
+      addShockwave(box.cx, box.y + box.h * 0.40, Math.min(W, H) * 0.50, '#fde047', 0.65, 11);
+      addShockwave(box.cx, box.y + box.h * 0.40, Math.min(W, H) * 0.38, '#38bdf8', 0.55, 8);
+      addFloat(box.cx, box.y + box.h * 0.20, '⚡ DUAL OVERDRIVE -' + burstDmg + '！（暈眩 2.5s）', '#fde047', 1.48);
+    }
+
+    // Refill partial ammo for both players
+    [state.p1, state.p2].forEach((pl) => {
+      if (!pl) return;
+      pl.mgMag = Math.min(pl.maxMag, pl.mgMag + Math.ceil(pl.maxMag * 0.4));
+      pl.reloading = 0;
+      for (let s = 1; s < pl.loadout.length; s++) {
+        const sw = pl.loadout[s];
+        if (WEAPONS[sw]) pl.ammo[sw] = (pl.ammo[sw] || 0) + 2;
+      }
+      pl.skillCharge = Math.min(100, pl.skillCharge + 15);
+    });
+
+    // Co-op bonus merit & score
+    const bonusMerit = 80;
+    metaData.merit += bonusMerit;
+    saveMeta();
+    renderArmoryUi();
+    state.score += 1800;
+    state.p1.score += 900;
+    if (settings.players === 2) state.p2.score += 900;
+
+    state.flashTimer = 0.32;
+    state.slowMoTimer = 0.28;
+    state.slowMoScale = 0.35;
+    state.slowMoMode = 'dual_overdrive';
+    triggerShake(16, 0.45);
+    triggerEdgePulse('#38bdf8', 0.65);
+    AudioEngine.sfxDualOverdrive();
+    netPushSfx('dual_overdrive');
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerDualOverdriveBeam) {
+      ThreeEngine.triggerDualOverdriveBeam(nx, z, 2.5);
+    }
+    showMedal('⚡ 雙極共鳴超載！軍功 +' + bonusMerit + '・雙人回彈・暈眩 2.5s', 'ico_s19_dual_overload');
+    showRadio('⚡ 雙極共鳴超載 DUAL OVERDRIVE！金藍雙螺旋光束打斷魔王蓄力！', 3.2);
+    cleanupDeadEnemies(state.p1);
+    updateHudDom(true);
+  }
+
+  function updateDualResonance(dt) {
+    const dr = state.dualResonance;
+    if (!dr) return;
+    if (dr.activeTimer > 0) dr.activeTimer = Math.max(0, dr.activeTimer - dt);
+    if (dr.bannerTimer > 0) dr.bannerTimer = Math.max(0, dr.bannerTimer - dt);
+    if (dr.cooldown > 0) dr.cooldown = Math.max(0, dr.cooldown - dt);
+
+    const boss = (state.bossEntity && state.bossEntity.hp > 0) ? state.bossEntity : null;
+    if (settings.players !== 2 || !boss || dr.cooldown > 0) {
+      dr.p1Locked = false;
+      dr.p2Locked = false;
+      dr.charge = Math.max(0, dr.charge - dt * 0.8);
+      return;
+    }
+
+    dr.p1Locked = isPlayerAimingBossWeakpoint(state.p1, boss);
+    dr.p2Locked = isPlayerAimingBossWeakpoint(state.p2, boss);
+    dr.targetNx = boss.nx;
+    dr.targetZ = boss.z;
+
+    if (dr.p1Locked && dr.p2Locked) {
+      dr.charge = Math.min(dr.maxCharge, dr.charge + dt);
+      if (dr.charge >= dr.maxCharge) {
+        triggerDualResonanceOverdrive(boss, false);
+      }
+    } else {
+      dr.charge = Math.max(0, dr.charge - dt * 0.45);
+    }
+  }
+
   function update(dt) {
     if (isOnlineGuest()) {
       updateOnlineGuestVisuals(dt);
@@ -5241,20 +5729,22 @@ const GAME_ASSETS = {
 
     updatePlayer(state.p1, dt);
     if (settings.players === 2) updatePlayer(state.p2, dt);
+    updateDualResonance(dt);
 
-    // Segment / Ambush Progression
+    // Segment / Ambush Progression (skipped in Boss Rush mode)
+    const isBossRush = settings.mode === 'boss_rush' && state.bossRush.active;
     const seg = getSegData();
-    const isBossSeg = !!seg.spawnBoss || (settings.mode === 'endless' && state.waveNum % 3 === 0 && state.segIdx === 2);
+    const isBossSeg = isBossRush || !!seg.spawnBoss || (settings.mode === 'endless' && state.waveNum % 3 === 0 && state.segIdx === 2);
 
-    if (!rail.walking && state.segKills >= state.segQuota && !isBossSeg && state.enemies.length === 0) {
+    if (!isBossRush && !rail.walking && state.segKills >= state.segQuota && !isBossSeg && state.enemies.length === 0) {
       advanceSegmentOrStage();
     }
 
-    // v8.7 Intensified AI Director Horde Spawner (denser waves + higher Elite/Epic ratios; 3x horde in 2P online co-op)
+    // v8.7 Intensified AI Director Horde Spawner (suppressed in Boss Rush)
     const onlineCoop = isOnlineCoop();
     const maxOnScreen = onlineCoop ? 60 : (settings.players === 2 ? 40 : 32);
     state.spawnTimer -= sdt;
-    if (!rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
+    if (!isBossRush && !rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
       const bossMinionCap = onlineCoop ? 6 : 3;
       const stillNeed = state.segKills < state.segQuota || (state.bossEntity && state.enemies.length < bossMinionCap);
       if (stillNeed) {
@@ -5670,9 +6160,12 @@ const GAME_ASSETS = {
       setCached('p2sc', p2Sc, () => { dom.plateP2.textContent = state.p2.op.name + ' · ' + p2Sc; });
     }
 
-    const stStr = settings.mode === 'campaign'
-      ? '區域 ' + (state.stageIdx + 1) + '/' + STAGES.length + ' (' + (state.segIdx + 1) + '/3)'
-      : 'WAVE ' + state.waveNum + ' (' + (state.segIdx + 1) + '/3)';
+    const isBossRush = settings.mode === 'boss_rush' && state.bossRush.active;
+    const stStr = isBossRush
+      ? ('BOSS RUSH ' + (state.bossRush.idx + 1) + '/' + state.bossRush.total)
+      : (settings.mode === 'campaign'
+        ? '區域 ' + (state.stageIdx + 1) + '/' + STAGES.length + ' (' + (state.segIdx + 1) + '/3)'
+        : 'WAVE ' + state.waveNum + ' (' + (state.segIdx + 1) + '/3)');
     setCached('st', stStr, () => { dom.plateStage.textContent = stStr; });
     setCached('nav', rail.navLabel, () => { dom.plateNav.textContent = rail.navLabel; });
 
@@ -5682,8 +6175,8 @@ const GAME_ASSETS = {
       dom.plateCombo.classList.toggle('fever', state.combo >= 15);
       dom.plateCombo.textContent = state.combo >= 15 ? ('🔥 FEVER ' + state.combo + '擊 ×' + multVal) : ('連擊 ' + state.combo + '擊 ×' + multVal);
     });
-    setCached('routeTrack', state.phase + '|' + state.segIdx, () => {
-      dom.routeTrack.style.display = state.phase === 'playing' ? 'flex' : 'none';
+    setCached('routeTrack', state.phase + '|' + state.segIdx + '|' + (isBossRush ? 1 : 0), () => {
+      dom.routeTrack.style.display = (!isBossRush && state.phase === 'playing') ? 'flex' : 'none';
       const nodes = [dom.rt0, dom.rt1, dom.rt2];
       for (let idx = 0; idx < 3; idx++) {
         nodes[idx].className = 'rt-node' + (idx < state.segIdx ? ' done' : (idx === state.segIdx ? (idx === 2 ? ' boss-now' : ' now') : ''));
@@ -6419,6 +6912,36 @@ const GAME_ASSETS = {
       }
     }
 
+    // 4b. v9.9 Dual Resonance Overdrive cyan-gold charge ring (zero shadowBlur)
+    const dr = state.dualResonance;
+    if (dr && (dr.charge > 0.02 || dr.activeTimer > 0)) {
+      const drPct = dr.activeTimer > 0 ? 1 : Math.min(1, dr.charge / (dr.maxCharge || 1.5));
+      const drR = r + 10;
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.72)';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, drR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * drPct);
+      ctx.stroke();
+      ctx.strokeStyle = dr.activeTimer > 0 ? '#fde047' : '#38bdf8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, drR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * drPct);
+      ctx.stroke();
+      if (drPct > 0.1) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, drR + 2.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * drPct);
+        ctx.stroke();
+      }
+      ctx.font = '900 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = dr.activeTimer > 0 ? '#fef08a' : '#7dd3fc';
+      ctx.fillText(dr.activeTimer > 0 ? 'OVERDRIVE' : ('⚡' + Math.round(drPct * 100) + '%'), 0, -drR - 4);
+    }
+
     // 5. Slim live micro ammo / reload bar underneath reticle
     if (p.odTimer <= 0) {
       ctx.globalAlpha = hasBoss ? 0.5 : 0.72;
@@ -6688,6 +7211,29 @@ const GAME_ASSETS = {
       ctx.fillText('⚡ 完美掩護 JUST GUARD！', W * 0.5, by + bh * 0.5 + 1);
       ctx.restore();
     }
+    // v9.9 2P Dual Resonance Overdrive Banner (zero shadowBlur)
+    if (state.dualResonance && state.dualResonance.bannerTimer > 0) {
+      const a = Math.min(1, state.dualResonance.bannerTimer / 0.45);
+      const bw = Math.min(W * 0.92, 460);
+      const bh = 48;
+      const bx = (W - bw) * 0.5;
+      const by = H * 0.17;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(12, 24, 54, 0.94)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(bx + 4, by + 4, bw - 8, bh - 8);
+      ctx.font = '900 ' + (W < 500 ? 15 : 21) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('⚡ 雙極共鳴超載 DUAL OVERDRIVE！', W * 0.5, by + bh * 0.5 + 1);
+      ctx.restore();
+    }
   }
 
   function drawTrapPrompts() {
@@ -6841,7 +7387,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v9.8 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v9.9 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -7239,6 +7785,18 @@ const GAME_ASSETS = {
       spawnTestInteractiveTraps();
     });
   }
+  if (dom.devDualOverdriveBtn) {
+    dom.devDualOverdriveBtn.addEventListener('click', function () {
+      closePause();
+      if (state.phase !== 'playing') startGame();
+      triggerDualResonanceOverdrive(state.bossEntity, true);
+    });
+  }
+  if (dom.lobbyBossRushStdBtn) dom.lobbyBossRushStdBtn.addEventListener('click', function () { startBossRush('standard'); });
+  if (dom.lobbyBossRushAbyssBtn) dom.lobbyBossRushAbyssBtn.addEventListener('click', function () { startBossRush('abyss'); });
+  if (dom.pauseBossRushStdBtn) dom.pauseBossRushStdBtn.addEventListener('click', function () { closePause(); startBossRush('standard'); });
+  if (dom.pauseBossRushAbyssBtn) dom.pauseBossRushAbyssBtn.addEventListener('click', function () { closePause(); startBossRush('abyss'); });
+  updateBossRushBestUi();
 
   dom.playAgainBtn.addEventListener('click', startGame);
   dom.resultLobbyBtn.addEventListener('click', function () {
@@ -7521,7 +8079,9 @@ const GAME_ASSETS = {
       fl: net.pendingFloats.length ? net.pendingFloats.splice(0) : null,
       sx: net.pendingSfx.length ? net.pendingSfx.splice(0) : null,
       rad: state.radioTimer > 0 ? dom.radioSub.textContent : '',
-      cbIdx: state.cutsceneBeatIdx
+      cbIdx: state.cutsceneBeatIdx,
+      dr: [+(state.dualResonance.charge || 0).toFixed(2), +(state.dualResonance.activeTimer || 0).toFixed(2), +(state.dualResonance.bannerTimer || 0).toFixed(2), state.dualResonance.triggers || 0],
+      br: [state.bossRush.active ? 1 : 0, state.bossRush.route === 'abyss' ? 1 : 0, state.bossRush.idx || 0, state.bossRush.total || 4]
     };
     netSend(snap);
   }
@@ -7637,6 +8197,27 @@ const GAME_ASSETS = {
     if (snap.rad && snap.rad !== dom.radioSub.textContent) {
       showRadio(snap.rad, 2.2);
     }
+    if (Array.isArray(snap.dr)) {
+      const prevTrig = state.dualResonance.triggers || 0;
+      state.dualResonance.charge = snap.dr[0] || 0;
+      state.dualResonance.activeTimer = snap.dr[1] || 0;
+      state.dualResonance.bannerTimer = snap.dr[2] || 0;
+      state.dualResonance.triggers = snap.dr[3] || 0;
+      const sxHasDual = Array.isArray(snap.sx) && snap.sx.includes('dual_overdrive');
+      if (state.dualResonance.triggers > prevTrig || sxHasDual) {
+        AudioEngine.sfxDualOverdrive();
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerDualOverdriveBeam) {
+          ThreeEngine.triggerDualOverdriveBeam(bossRef ? bossRef.nx : 0, bossRef ? bossRef.z : 0.48, 2.5);
+        }
+      }
+    }
+    if (Array.isArray(snap.br)) {
+      state.bossRush.active = !!snap.br[0];
+      state.bossRush.route = snap.br[1] ? 'abyss' : 'standard';
+      state.bossRush.idx = snap.br[2] || 0;
+      state.bossRush.total = snap.br[3] || (state.bossRush.route === 'abyss' ? 10 : 4);
+      if (state.bossRush.active) settings.mode = 'boss_rush';
+    }
     updateHudDom(false);
   }
 
@@ -7687,6 +8268,7 @@ const GAME_ASSETS = {
       net.active = true;
       settings.players = 2;
       settings.mode = msg.mode || 'campaign';
+      settings.bossRushRoute = msg.bossRushRoute === 'abyss' ? 'abyss' : 'standard';
       settings.difficulty = msg.difficulty || 'normal';
       settings.op1 = msg.op1 || 'mtf';
       settings.op2 = msg.op2 || settings.op1;
@@ -8058,6 +8640,7 @@ const GAME_ASSETS = {
           if (pack && pack.ready && pack.assets) {
             Object.assign(REMOTE_BADGES, pack.assets);
             if (typeof renderArmoryUi === 'function') renderArmoryUi();
+            if (typeof updateBossRushBestUi === 'function') updateBossRushBestUi();
           }
         });
       }, 450);

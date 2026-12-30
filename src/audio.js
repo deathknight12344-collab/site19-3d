@@ -387,6 +387,16 @@ const AudioEngine = {
     this.playTone(68, 32, 0.42, 'sine', 0.18, 0.08);
   },
 
+  // v9.9 2P Dual Resonance Overdrive SFX
+  sfxDualOverdrive() {
+    this.playV3Sfx('sfx_plasma_cannon');
+    this.playV3Sfx('sfx_shield_charge');
+    this.playTone(280, 1120, 0.36, 'sawtooth', 0.24, 0);
+    this.playTone(420, 1680, 0.44, 'triangle', 0.22, 0.06);
+    this.playTone(140, 36, 0.52, 'sine', 0.34, 0.14);
+    this.playNoise(0.42, 2400, 0.30, 0.14, 'bandpass', 1.4);
+  },
+
   _clearMp3Fade() {
     if (this._mp3FadeTimer) {
       clearInterval(this._mp3FadeTimer);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
+export const LOCAL_PACK_BASE_URL = './assets/packs/';
 
 export function isMobileDevice() {
   if (typeof window === 'undefined') return false;
@@ -368,13 +369,93 @@ export function loadRemoteTripoRefsPack() {
   return _tripoLoaderPromise;
 }
 
+const _seqPackCache = new Map();
+
 /**
- * On-demand loader for #58 expansion bosses (NOT invoked at startup).
+ * Sequentially fetch a JSON asset pack from candidate base URLs (no parallel 404s).
+ * Returns { assets: { key: dataUrl } } content or {} on failure. NEVER rejects.
+ */
+export function fetchPackJsonSequential(filename, baseUrls = [LOCAL_PACK_BASE_URL, PACK_BASE_URL], timeoutMs = 12000) {
+  if (!filename) return Promise.resolve({});
+  const cacheKey = `${filename}|${(baseUrls || []).join(',')}`;
+  if (_seqPackCache.has(cacheKey)) return _seqPackCache.get(cacheKey);
+
+  const p = (async () => {
+    if (typeof fetch !== 'function') return {};
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return {};
+    const bases = Array.isArray(baseUrls) && baseUrls.length > 0 ? baseUrls : [LOCAL_PACK_BASE_URL, PACK_BASE_URL];
+
+    for (let i = 0; i < bases.length; i++) {
+      const base = String(bases[i] || '').replace(/\/?$/, '/');
+      const url = base + filename;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller
+        ? setTimeout(() => {
+            try { controller.abort(); } catch (_e) {}
+          }, Math.max(2000, timeoutMs))
+        : null;
+      try {
+        const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+        if (!res || !res.ok) continue;
+        const ct = (res.headers && res.headers.get('content-type')) || '';
+        if (ct.toLowerCase().includes('text/html')) continue;
+        const json = await res.json();
+        if (json && json.assets && typeof json.assets === 'object' && Object.keys(json.assets).length > 0) {
+          return json.assets;
+        }
+        if (json && typeof json === 'object' && !Array.isArray(json) && Object.keys(json).length > 0) {
+          return json;
+        }
+      } catch (_err) {
+        // Sequential fallback to next candidate URL
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    return {};
+  })();
+
+  _seqPackCache.set(cacheKey, p);
+  return p;
+}
+
+let _expBossesLoaderPromise = null;
+/**
+ * On-demand lazy loader for #58 expansion bosses (STRICTLY NEVER invoked at startup).
+ * Tries local ./assets/packs/ first, then taojinke-assets GitHub Pages sequentially.
  */
 export function loadRemoteExpBossesPack() {
-  return fetchPackJson(EXP_BOSS_3D_PACK).then((assets) => ({
-    ready: Object.keys(assets).length > 0,
-    assets,
-    map: EXP_BOSS_3D_MAP
-  }));
+  if (_expBossesLoaderPromise) return _expBossesLoaderPromise;
+  _expBossesLoaderPromise = (async () => {
+    const assets = await fetchPackJsonSequential(EXP_BOSS_3D_PACK, [LOCAL_PACK_BASE_URL, PACK_BASE_URL]);
+    const texCache = new Map();
+    const pending = new Map();
+
+    const getExpTexture = (key) => {
+      if (!key || !assets[key]) return Promise.resolve(null);
+      if (texCache.has(key)) return Promise.resolve(texCache.get(key));
+      if (pending.has(key)) return pending.get(key);
+      const req = createTextureFromDataUrl(assets[key], {
+        wrap: false,
+        isMobile: isMobileDevice(),
+        maxMobileSize: 256,
+        maxDesktopSize: 512
+      }).then((tex) => {
+        pending.delete(key);
+        if (tex) texCache.set(key, tex);
+        return tex;
+      });
+      pending.set(key, req);
+      return req;
+    };
+
+    return {
+      ready: Object.keys(assets).length > 0,
+      assets,
+      map: EXP_BOSS_3D_MAP,
+      getExpTexture,
+      getCachedTexture: (key) => texCache.get(key) || null
+    };
+  })();
+  return _expBossesLoaderPromise;
 }

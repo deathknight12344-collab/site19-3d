@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SITE-19 廊道突圍 v9.8 — Three.js 全 3D WebGL</title>
+  <title>SITE-19 廊道突圍 v9.9 — Three.js 全 3D WebGL</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%2338bdf8'%3E19%3C/text%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="./assets/hero_mtf.webp" />
   <link rel="preload" as="image" href="./assets/hero_heavy.webp" />
@@ -15,7 +15,7 @@
   <div id="debugErrorBanner" role="alert"></div>
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v9.8 | GL:INIT | GLB:載入中 | 2D:0</span></div>
+  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v9.9 | GL:INIT | GLB:載入中 | 2D:0</span></div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -118,8 +118,8 @@
   <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
   <div id="lobbyModal" class="overlay">
     <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 9.8 3D <span class="lobby-ver-badge">BUILD v9.8</span></h1>
-      <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 3A 戰鬥演出 × 戰術機關 × 武器改造工坊</p>
+      <h1 class="card-title">SITE-19 廊道突圍 9.9 3D <span class="lobby-ver-badge">BUILD v9.9</span></h1>
+      <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 巨獸連戰 Boss Rush × 2P 雙極共鳴超載</p>
 
       <div class="armory-bar">
         <div id="lobbyMeritTxt" class="armory-pts">🏆 基金會軍功：0</div>
@@ -261,6 +261,23 @@
           </button>
         </div>
 
+        <div class="boss-rush-box">
+          <div class="boss-rush-head">
+            <span class="boss-rush-title"><span id="lobbyBossRushBadge">🔥</span> 巨獸連戰 Boss Rush</span>
+            <span id="bossRushBestLine" class="boss-rush-best">最佳：標準 0/4｜深淵 0/10</span>
+          </div>
+          <div class="boss-rush-row">
+            <button id="lobbyBossRushStdBtn" class="boss-rush-btn std" type="button">
+              🔥 標準四巨獸連戰
+              <small>682 ➜ 610(3D) ➜ 3000 ➜ 001</small>
+            </button>
+            <button id="lobbyBossRushAbyssBtn" class="boss-rush-btn abyss" type="button">
+              👁 深淵十巨獸連戰
+              <small>懶載入 #58 擴充 10 魔王輪戰</small>
+            </button>
+          </div>
+        </div>
+
         <div class="opt-row">
           <button id="players1Btn" class="seg-btn selected" type="button">
             單人出擊 (1P)
@@ -284,7 +301,7 @@
         <div class="stage-jump-box">
           <div class="stage-jump-head">
             <span>🧪 選關測試鈕（直接跳轉指定區域開打）</span>
-            <span style="color:#fde047;">v9.8 驗收專用</span>
+            <span style="color:#fde047;">v9.9 驗收專用</span>
           </div>
           <div class="stage-jump-grid">
             <button class="stage-jump-btn" data-lobby-stage="0" type="button">A區 廊道</button>
@@ -423,13 +440,24 @@
           <button id="devSkillBtn" class="seg-btn" type="button">立即滿能量（大招）</button>
           <button id="devAmmoBtn" class="seg-btn" type="button">補滿全 5 種副武器</button>
           <button id="devTrapBtn" class="seg-btn" type="button">🧪 測試生成互動陷阱</button>
+          <button id="devDualOverdriveBtn" class="seg-btn" type="button" style="border-color:rgba(253,224,71,0.75);color:#fef08a;">⚡ 測試雙極共鳴</button>
           <button id="devHandBtn" class="seg-btn" type="button">切換快切區：左／右</button>
           <button id="pauseAudioSrcBtn" class="seg-btn" type="button">🎵 音源：MP3</button>
+        </div>
+        <div class="boss-rush-box" style="margin-top:8px;">
+          <div class="boss-rush-head">
+            <span class="boss-rush-title"><span id="pauseBossRushBadge">🔥</span> 巨獸連戰 Boss Rush</span>
+            <span style="color:#fde047;font-size:10px;font-weight:800;">v9.9</span>
+          </div>
+          <div class="boss-rush-row">
+            <button id="pauseBossRushStdBtn" class="boss-rush-btn std" type="button">🔥 標準四巨獸連戰 (4)</button>
+            <button id="pauseBossRushAbyssBtn" class="boss-rush-btn abyss" type="button">👁 深淵十巨獸連戰 (10)</button>
+          </div>
         </div>
         <div class="stage-jump-box" style="margin-top:8px;">
           <div class="stage-jump-head">
             <span>🧪 選關測試（立即切換場景）</span>
-            <span style="color:#fde047;">v9.8</span>
+            <span style="color:#fde047;">v9.9</span>
           </div>
           <div class="stage-jump-grid">
             <button class="stage-jump-btn" data-pause-stage="0" type="button">A區</button>
