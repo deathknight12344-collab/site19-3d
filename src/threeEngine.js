@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { isMobileDevice, applyTextureQuality } from './packLoader.js';
 export {
+  isMobileDevice,
   TRIPO_REF_BOSS_MAP,
   TRIPO_REF_ELITE_MAP,
   TRIPO_PROP_KEYS,
@@ -314,7 +316,7 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
           mat.metalness = Math.min(mat.metalness, 0.25);
         }
         if (typeof mat.roughness === 'number') {
-          mat.roughness = Math.max(mat.roughness, 0.48);
+          mat.roughness = Math.max(mat.roughness, 0.42);
         }
         if (mat.emissive && (!mat.emissiveIntensity || mat.emissiveIntensity < 0.12)) {
           mat.emissive.setRGB(0.08, 0.04, 0.04);
@@ -360,11 +362,22 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
     entry.grp.add(pivot);
     if (entry.plane) entry.plane.visible = false;
 
-    // Single lightweight Boss key light (avoids Adreno shader recompilation spike with 7 PointLights)
+    // 3-point zero-shadowMap Boss lighting rig: warm key + cool rear-side rim + floor bounce fill
     const lightRig = new THREE.Group();
-    const keyLight = new THREE.PointLight(0xf8fafc, 3.6, 18, 1.3);
-    keyLight.position.set(0.8, 6.2, 4.6);
+    const keyLight = new THREE.PointLight(0xfff7ed, 3.8, 18, 1.25);
+    keyLight.position.set(1.2, 6.0, 4.5);
+    keyLight.castShadow = false;
     lightRig.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 5.8, 16, 1.15);
+    rimLight.position.set(-3.4, 5.0, -3.2);
+    rimLight.castShadow = false;
+    lightRig.add(rimLight);
+
+    const bounceLight = new THREE.PointLight(0xfb923c, 2.8, 12, 1.35);
+    bounceLight.position.set(0.0, 0.55, 2.4);
+    bounceLight.castShadow = false;
+    lightRig.add(bounceLight);
 
     entry.grp.add(lightRig);
 
@@ -376,7 +389,16 @@ export function mountBossGlb(gltf, entry, targetHeight = 5.5) {
       hasAnimation = true;
     }
 
-    return { pivot, model, lightRig, mixer, hasAnimation, materials, triCount };
+    return {
+      pivot,
+      model,
+      lightRig,
+      lights: { keyLight, rimLight, bounceLight },
+      mixer,
+      hasAnimation,
+      materials,
+      triCount
+    };
   } catch (_err) {
     if (entry && entry.plane) entry.plane.visible = true;
     return null;
@@ -445,6 +467,15 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
   glbState.pivot.rotation.z = isHit
     ? (uid % 2 === 0 ? 1 : -1) * 0.065
     : 0;
+
+  if (glbState.lights) {
+    if (glbState.lights.bounceLight) {
+      glbState.lights.bounceLight.intensity = 2.4 + 0.55 * Math.sin(elapsed * 3.1);
+    }
+    if (glbState.lights.rimLight) {
+      glbState.lights.rimLight.intensity = isHit ? 7.2 : 5.8;
+    }
+  }
 
   const mats = glbState.materials || [];
   for (let i = 0; i < mats.length; i++) {
@@ -590,8 +621,274 @@ export function updateScp001HolyPillar(pillar, enemy, elapsed, dt, isEco) {
 // =========================================================================
 
 let _pbrTexScale = 1;
+let _pbrTexIsMobile = false;
+let _pbrTexIsEco = false;
+let _softEmberTex = null;
 
-function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1, logicalW = 0, logicalH = 0) {
+/**
+ * Generates a cached 64x64 radial-gradient soft-glow ember CanvasTexture.
+ * Strictly zero shadowBlur for Pixel 5 stability.
+ */
+export function createSoftEmberTexture() {
+  if (_softEmberTex) return _softEmberTex;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  rg.addColorStop(0.22, 'rgba(255, 248, 225, 0.92)');
+  rg.addColorStop(0.55, 'rgba(255, 210, 160, 0.36)');
+  rg.addColorStop(1.0, 'rgba(255, 180, 120, 0.0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  _softEmberTex = tex;
+  return tex;
+}
+
+export function clonePbrTextureWithRepeat(srcTex, repeatX = 1, repeatY = 1, isSRGB = true) {
+  if (!srcTex || typeof srcTex.clone !== 'function') return null;
+  const t = srcTex.clone();
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeatX, repeatY);
+  t.anisotropy = srcTex.anisotropy;
+  t.generateMipmaps = srcTex.generateMipmaps;
+  t.minFilter = srcTex.minFilter;
+  t.magFilter = srcTex.magFilter;
+  if (isSRGB && THREE.SRGBColorSpace) {
+    t.colorSpace = THREE.SRGBColorSpace;
+  } else if (srcTex.colorSpace) {
+    t.colorSpace = srcTex.colorSpace;
+  }
+  t.needsUpdate = true;
+  return t;
+}
+
+export function createPbrPillarMaterials(wallSet, cfg, { isMobile = isMobileDevice(), isEco = false } = {}) {
+  const useHighPbr = !isMobile && !isEco;
+  const safeWallMap = wallSet && wallSet.map ? wallSet.map : null;
+  const safeWallBump = wallSet && wallSet.bumpMap ? wallSet.bumpMap : null;
+  const safeWallRough = wallSet && wallSet.roughnessMap ? wallSet.roughnessMap : null;
+
+  const ribMap = clonePbrTextureWithRepeat(safeWallMap, 0.5, 2.0, true);
+  const procRibBump = clonePbrTextureWithRepeat(safeWallBump, 0.5, 2.0, false);
+  const procRibRough = clonePbrTextureWithRepeat(safeWallRough, 0.5, 2.0, false);
+
+  const pillarMap = clonePbrTextureWithRepeat(safeWallMap, 1.5, 2.0, true);
+  const procPillarBump = clonePbrTextureWithRepeat(safeWallBump, 1.5, 2.0, false);
+  const procPillarRough = clonePbrTextureWithRepeat(safeWallRough, 1.5, 2.0, false);
+
+  const ribMat = new THREE.MeshStandardMaterial({
+    color: 0xb8c4d4,
+    map: ribMap,
+    bumpMap: useHighPbr ? procRibBump : null,
+    bumpScale: useHighPbr ? 0.06 : 0,
+    roughnessMap: useHighPbr ? procRibRough : null,
+    roughness: 0.48,
+    metalness: 0.62
+  });
+
+  const isFlesh = cfg && cfg.style === 'flesh';
+  const isReactor = cfg && cfg.style === 'reactor';
+  const pillarMat = new THREE.MeshStandardMaterial({
+    color: isFlesh ? 0xdca5ac : (isReactor ? 0xb9a89d : 0xcbd5e1),
+    emissive: isFlesh ? 0x3b0811 : 0x000000,
+    emissiveIntensity: isFlesh ? 0.34 : 0,
+    map: pillarMap,
+    bumpMap: useHighPbr ? procPillarBump : null,
+    bumpScale: useHighPbr ? 0.06 : 0,
+    roughnessMap: useHighPbr ? procPillarRough : null,
+    roughness: isFlesh ? 0.46 : (isReactor ? 0.64 : 0.46),
+    metalness: isFlesh ? 0.24 : (isReactor ? 0.38 : 0.56)
+  });
+
+  const metalTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.30,
+    metalness: 0.84
+  });
+
+  const warnColor = (cfg && cfg.alert) || 0xef4444;
+  const accentColor = (cfg && cfg.accent) || 0x38bdf8;
+  const warnBandMat = new THREE.MeshStandardMaterial({
+    color: warnColor,
+    emissive: warnColor,
+    emissiveIntensity: 1.35,
+    roughness: 0.24,
+    metalness: 0.32
+  });
+
+  const accentBandMat = new THREE.MeshStandardMaterial({
+    color: accentColor,
+    emissive: accentColor,
+    emissiveIntensity: 1.15,
+    roughness: 0.22,
+    metalness: 0.28
+  });
+
+  return {
+    ribMat,
+    pillarMat,
+    metalTrimMat,
+    warnBandMat,
+    accentBandMat,
+    procRibBump,
+    procRibRough,
+    procPillarBump,
+    procPillarRough,
+    remoteWallTex: null,
+    remoteRibTex: null,
+    remotePillarTex: null
+  };
+}
+
+export function syncPbrPillarTextures(pillarMats, wallTex, useHighPbr) {
+  if (!pillarMats || !wallTex) return;
+  const ribTex = clonePbrTextureWithRepeat(wallTex, 0.5, 2.0, true);
+  const pillarTex = clonePbrTextureWithRepeat(wallTex, 1.5, 2.0, true);
+  pillarMats.remoteWallTex = wallTex;
+  pillarMats.remoteRibTex = ribTex;
+  pillarMats.remotePillarTex = pillarTex;
+
+  if (pillarMats.ribMat && ribTex) {
+    pillarMats.ribMat.map = ribTex;
+    pillarMats.ribMat.bumpMap = useHighPbr ? ribTex : null;
+    pillarMats.ribMat.bumpScale = useHighPbr ? 0.06 : 0;
+    pillarMats.ribMat.roughnessMap = null;
+    pillarMats.ribMat.needsUpdate = true;
+  }
+  if (pillarMats.pillarMat && pillarTex) {
+    pillarMats.pillarMat.map = pillarTex;
+    pillarMats.pillarMat.bumpMap = useHighPbr ? pillarTex : null;
+    pillarMats.pillarMat.bumpScale = useHighPbr ? 0.06 : 0;
+    pillarMats.pillarMat.roughnessMap = null;
+    pillarMats.pillarMat.needsUpdate = true;
+  }
+}
+
+export function createFramedWarningRing(radius, tubeRadius, metalTrimMat, bandMat, radialSegs = 18) {
+  const grp = new THREE.Group();
+  const outerBezel = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, tubeRadius * 1.4, 8, radialSegs),
+    metalTrimMat
+  );
+  grp.add(outerBezel);
+
+  const innerLip = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.94, tubeRadius * 0.95, 6, radialSegs),
+    metalTrimMat
+  );
+  grp.add(innerLip);
+
+  const glowBand = new THREE.Mesh(
+    new THREE.TorusGeometry(radius + tubeRadius * 0.65, tubeRadius * 0.55, 8, radialSegs),
+    bandMat
+  );
+  grp.add(glowBand);
+  return grp;
+}
+
+export function applyPbrQualityProfile(envMats, procTex, pbrPack, { isMobile = isMobileDevice(), isEco = false } = {}) {
+  const useHighPbr = !isMobile && !isEco;
+  if (pbrPack && typeof pbrPack.applyQuality === 'function') {
+    pbrPack.applyQuality(isEco ? 'eco' : 'standard');
+  }
+
+  if (procTex && typeof procTex === 'object') {
+    const sets = ['containmentFloor', 'containmentWall', 'obsidianFloor', 'obsidianWall', 'underwaterFloor', 'wetAsphaltFloor'];
+    for (let i = 0; i < sets.length; i++) {
+      const s = procTex[sets[i]];
+      if (!s) continue;
+      if (s.map) applyTextureQuality(s.map, { isMobile, isEco, isSRGB: true });
+      if (s.emissiveMap) applyTextureQuality(s.emissiveMap, { isMobile, isEco, isSRGB: true });
+      if (s.bumpMap) applyTextureQuality(s.bumpMap, { isMobile, isEco, isSRGB: false });
+      if (s.roughnessMap) applyTextureQuality(s.roughnessMap, { isMobile, isEco, isSRGB: false });
+    }
+    if (procTex.barrel) applyTextureQuality(procTex.barrel, { isMobile, isEco, isSRGB: true });
+    if (procTex.door) applyTextureQuality(procTex.door, { isMobile, isEco, isSRGB: true });
+  }
+
+  if (!envMats) return;
+
+  if (envMats.wallMat) {
+    const m = envMats.wallMat;
+    if (m.map) applyTextureQuality(m.map, { isMobile, isEco, isSRGB: true });
+    if (useHighPbr) {
+      if (envMats.hasRemoteWall && m.map) {
+        m.bumpMap = m.map;
+        m.bumpScale = 0.06;
+      } else if (envMats.procWallSet && envMats.procWallSet.bumpMap) {
+        m.bumpMap = envMats.procWallSet.bumpMap;
+        m.bumpScale = 0.08;
+      }
+      if (!envMats.hasRemoteWall && envMats.procWallSet && envMats.procWallSet.roughnessMap) {
+        m.roughnessMap = envMats.procWallSet.roughnessMap;
+      }
+    } else {
+      m.bumpMap = null;
+      m.bumpScale = 0;
+    }
+    m.needsUpdate = true;
+  }
+
+  if (envMats.floorMat) {
+    const m = envMats.floorMat;
+    if (m.map) applyTextureQuality(m.map, { isMobile, isEco, isSRGB: true });
+    if (useHighPbr) {
+      if (envMats.hasRemoteFloor && m.map) {
+        m.bumpMap = m.map;
+        m.bumpScale = 0.06;
+      } else if (envMats.procFloorSet && envMats.procFloorSet.bumpMap) {
+        m.bumpMap = envMats.procFloorSet.bumpMap;
+        m.bumpScale = 0.08;
+      }
+      if (!envMats.hasRemoteFloor && envMats.procFloorSet && envMats.procFloorSet.roughnessMap) {
+        m.roughnessMap = envMats.procFloorSet.roughnessMap;
+      }
+    } else {
+      m.bumpMap = null;
+      m.bumpScale = 0;
+    }
+    m.needsUpdate = true;
+  }
+
+  if (envMats.ceilMat && envMats.ceilMat.map) {
+    applyTextureQuality(envMats.ceilMat.map, { isMobile, isEco, isSRGB: true });
+    envMats.ceilMat.needsUpdate = true;
+  }
+  if (envMats.doorMat && envMats.doorMat.map) {
+    applyTextureQuality(envMats.doorMat.map, { isMobile, isEco, isSRGB: true });
+    envMats.doorMat.needsUpdate = true;
+  }
+
+  if (envMats.pillarMats) {
+    const pm = envMats.pillarMats;
+    if (pm.ribMat) {
+      if (pm.ribMat.map) applyTextureQuality(pm.ribMat.map, { isMobile, isEco, isSRGB: true });
+      pm.ribMat.bumpMap = useHighPbr ? (pm.remoteRibTex || pm.procRibBump || null) : null;
+      pm.ribMat.bumpScale = useHighPbr ? 0.06 : 0;
+      pm.ribMat.roughnessMap = (useHighPbr && !pm.remoteRibTex) ? (pm.procRibRough || null) : null;
+      pm.ribMat.needsUpdate = true;
+    }
+    if (pm.pillarMat) {
+      if (pm.pillarMat.map) applyTextureQuality(pm.pillarMat.map, { isMobile, isEco, isSRGB: true });
+      pm.pillarMat.bumpMap = useHighPbr ? (pm.remotePillarTex || pm.procPillarBump || null) : null;
+      pm.pillarMat.bumpScale = useHighPbr ? 0.06 : 0;
+      pm.pillarMat.roughnessMap = (useHighPbr && !pm.remotePillarTex) ? (pm.procPillarRough || null) : null;
+      pm.pillarMat.needsUpdate = true;
+    }
+  }
+}
+
+function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1, logicalW = 0, logicalH = 0, isSRGB = false) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -608,15 +905,14 @@ function makeTex(w, h, drawFn, repeatX = 1, repeatY = 1, logicalW = 0, logicalH 
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = _pbrTexScale < 1 ? 1 : 2;
-  tex.needsUpdate = true;
+  applyTextureQuality(tex, { isMobile: _pbrTexIsMobile, isEco: _pbrTexIsEco, isSRGB });
   return tex;
 }
 
-function makePbrTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+function makePbrTex(w, h, drawFn, repeatX = 1, repeatY = 1, isSRGB = false) {
   const tw = Math.max(64, Math.round(w * _pbrTexScale));
   const th = Math.max(64, Math.round(h * _pbrTexScale));
-  return makeTex(tw, th, drawFn, repeatX, repeatY, w, h);
+  return makeTex(tw, th, drawFn, repeatX, repeatY, w, h, isSRGB);
 }
 
 function seededRand(seed) {
@@ -1137,9 +1433,9 @@ function buildWetAsphaltFloorPbr() {
 
 export function createProceduralPbrTextures(options = {}) {
   try {
-    const isMobile =
-      typeof window !== 'undefined' &&
-      (window.innerWidth <= 900 || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
+    const isMobile = typeof options.isMobile === 'boolean' ? options.isMobile : isMobileDevice();
+    _pbrTexIsMobile = isMobile;
+    _pbrTexIsEco = !!options.isEco;
     const texSize = options && options.texSize ? options.texSize : (isMobile ? 256 : 512);
     _pbrTexScale = Math.max(0.25, Math.min(1, texSize / 512));
     const containmentFloor = buildContainmentFloorPbr();
@@ -1148,6 +1444,12 @@ export function createProceduralPbrTextures(options = {}) {
     const obsidianWall = buildObsidianWallPbr();
     const underwaterFloor = buildUnderwaterFloorPbr();
     const wetAsphaltFloor = buildWetAsphaltFloorPbr();
+
+    // Ensure diffuse/emissive maps use sRGB while bump/roughness remain linear
+    for (const set of [containmentFloor, containmentWall, obsidianFloor, obsidianWall, underwaterFloor, wetAsphaltFloor]) {
+      if (set.map && THREE.SRGBColorSpace) set.map.colorSpace = THREE.SRGBColorSpace;
+      if (set.emissiveMap && THREE.SRGBColorSpace) set.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    }
 
     // Upgraded hazard barrel & blast door textures
     const barrel = makeTex(256, 256, (g, w, h) => {
@@ -1159,7 +1461,7 @@ export function createProceduralPbrTextures(options = {}) {
       g.fillRect(0, h - 24, w, 24);
       drawHazardStripe(g, 0, h * 0.36, w, h * 0.26, 24);
       drawNoiseDots(g, w, h, rand, 450, 0.22, 0.08, 4);
-    }, 1, 1);
+    }, 1, 1, 0, 0, true);
 
     const door = makePbrTex(512, 512, (g, w, h) => {
       const rand = seededRand(702);
@@ -1175,7 +1477,7 @@ export function createProceduralPbrTextures(options = {}) {
       drawHazardStripe(g, 24, h * 0.78, w - 48, 34, 24);
       g.fillStyle = '#dc2626';
       g.fillRect(w * 0.24, h * 0.42, w * 0.52, h * 0.1);
-    }, 1, 1);
+    }, 1, 1, true);
 
     const shadow = makeTex(64, 64, (g, w, h) => {
       const rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
@@ -1183,7 +1485,9 @@ export function createProceduralPbrTextures(options = {}) {
       rg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = rg;
       g.fillRect(0, 0, w, h);
-    }, 1, 1);
+    }, 1, 1, 0, 0, false);
+
+    const emberGlow = createSoftEmberTexture();
 
     return {
       containmentFloor,
@@ -1198,7 +1502,8 @@ export function createProceduralPbrTextures(options = {}) {
       lava: obsidianFloor.map,
       barrel,
       door,
-      shadow
+      shadow,
+      emberGlow
     };
   } catch (_err) {
     return {};

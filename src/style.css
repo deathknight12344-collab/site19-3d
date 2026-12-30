@@ -70,7 +70,21 @@
     }
     @media (max-width: 720px) {
       #bossBarWrap {
-        top: calc(env(safe-area-inset-top, 0px) + 122px) !important;
+        top: calc(env(safe-area-inset-top, 0px) + 104px) !important;
+        width: min(580px, 92vw);
+      }
+      #plateCombo {
+        position: fixed;
+        left: 8px;
+        top: calc(env(safe-area-inset-top, 0px) + 150px);
+        z-index: 18;
+        font-size: 10px;
+        padding: 2px 9px;
+      }
+      #medalBanner {
+        top: calc(env(safe-area-inset-top, 0px) + 174px);
+        font-size: 11.5px;
+        padding: 4px 12px;
       }
     }
     #gameCanvas {
@@ -141,6 +155,8 @@
   }
   @media (max-width: 640px) {
     #topHud { padding: max(4px, env(safe-area-inset-top)) 6px 2px; align-items: flex-start; gap: 4px; }
+    .arcade-plates { gap: 3px; max-width: 44vw; }
+    .hex-plate { padding: 2px 8px; font-size: 10.5px; }
     .top-btns { gap: 4px; max-width: 56vw; }
     .icon-btn { padding: 4px 7px; font-size: 10.5px; border-radius: 8px; }
   }
@@ -963,7 +979,7 @@
     }
 
 
-    /* v9.6 Version Watermark (bottom edge in lobby, raised during gameplay) */
+    /* v9.7 Version Watermark (bottom edge in lobby, raised during gameplay, hidden in pause) */
     #versionWatermark {
       position: fixed;
       left: 50%;
@@ -992,6 +1008,16 @@
       bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
       font-size: 10.5px;
       background: rgba(2, 6, 23, 0.6);
+    }
+    body.pause-open #versionWatermark,
+    body:has(#pauseModal:not(.hidden)) #versionWatermark {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      z-index: 10 !important;
+      pointer-events: none !important;
+    }
+    #pauseModal .card {
+      padding-bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 18px));
     }
     #diagStatus {
       font-family: ui-monospace, SFMono-Regular, monospace;

@@ -3,11 +3,33 @@ import * as THREE from 'three';
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 
 export function isMobileDevice() {
-  return (
-    typeof window !== 'undefined' &&
-    (window.innerWidth <= 900 ||
-      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0))
-  );
+  if (typeof window === 'undefined') return false;
+  const w = window.innerWidth || 0;
+  const h = window.innerHeight || 0;
+  const minSide = Math.min(w, h);
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  const isPhoneUa = /Android.*Mobile|iPhone|iPod|Mobile/i.test(ua);
+  return w <= 900 || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && (minSide <= 600 || isPhoneUa));
+}
+
+export function applyTextureQuality(tex, { isMobile = isMobileDevice(), isEco = false, isSRGB = true } = {}) {
+  if (!tex) return tex;
+  if (isMobile || isEco) {
+    tex.anisotropy = 1;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+  } else {
+    tex.anisotropy = 4;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+  }
+  if (isSRGB && THREE.SRGBColorSpace) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  tex.needsUpdate = true;
+  return tex;
 }
 
 // #55 + #59: Sector A~H 1:1 PBR Corridor Walls & Floors mapping
@@ -148,6 +170,7 @@ export function createTextureFromDataUrl(
     repeatY = 1,
     wrap = true,
     isMobile = isMobileDevice(),
+    isEco = false,
     maxMobileSize = 256,
     maxDesktopSize = 512
   } = {}
@@ -196,18 +219,7 @@ export function createTextureFromDataUrl(
           tex.wrapT = THREE.ClampToEdgeWrapping;
         }
 
-        if (isMobile) {
-          tex.anisotropy = 1;
-          tex.generateMipmaps = false;
-          tex.minFilter = THREE.LinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-        } else {
-          tex.anisotropy = 2;
-        }
-        if (THREE.SRGBColorSpace) {
-          tex.colorSpace = THREE.SRGBColorSpace;
-        }
-        tex.needsUpdate = true;
+        applyTextureQuality(tex, { isMobile, isEco, isSRGB: true });
         resolve(tex);
       } catch (_err) {
         resolve(null);
@@ -229,6 +241,7 @@ export function loadRemotePbrPacks() {
     const assets = Object.assign({}, corridorAssets, floorAssets);
     const texCache = new Map();
     const pending = new Map();
+    let currentEco = false;
 
     const getPbrTexture = (key, repeatX = 1, repeatY = 1) => {
       if (!key || !assets[key]) return Promise.resolve(null);
@@ -240,6 +253,7 @@ export function loadRemotePbrPacks() {
         repeatY,
         wrap: true,
         isMobile: isMobileDevice(),
+        isEco: currentEco,
         maxMobileSize: 256,
         maxDesktopSize: 512
       }).then((tex) => {
@@ -251,10 +265,19 @@ export function loadRemotePbrPacks() {
       return req;
     };
 
+    const applyQuality = (mode) => {
+      currentEco = mode === 'eco';
+      const mobile = isMobileDevice();
+      texCache.forEach((tex) => {
+        applyTextureQuality(tex, { isMobile: mobile, isEco: currentEco, isSRGB: true });
+      });
+    };
+
     return {
       ready: Object.keys(assets).length > 0,
       assets,
-      getPbrTexture
+      getPbrTexture,
+      applyQuality
     };
   })();
   return _pbrLoaderPromise;

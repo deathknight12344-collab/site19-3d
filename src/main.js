@@ -11,6 +11,11 @@ import {
   applyScp001HolyPillarTexture,
   updateScp001HolyPillar,
   createProceduralPbrTextures,
+  createSoftEmberTexture,
+  createPbrPillarMaterials,
+  syncPbrPillarTextures,
+  createFramedWarningRing,
+  applyPbrQualityProfile,
   resolveModelUrls,
   BOSS_GLB_FILES,
   AVAILABLE_BOSS_GLBS,
@@ -20,6 +25,7 @@ import {
   EXP_BOSS_3D_MAP
 } from './threeEngine.js';
 import {
+  isMobileDevice,
   SECTOR_PBR_KEYS,
   SHARED_PBR_KEYS,
   loadRemotePbrPacks,
@@ -919,6 +925,7 @@ const GAME_ASSETS = {
       vfxPlanes: [],
       shieldPulseMesh: null,
       envVfxMeshes: [],
+      highPolyGlbActive: false,
       qualityMode: (() => {
         try {
           return localStorage.getItem('site19_quality_mode') === 'eco' ? 'eco' : 'standard';
@@ -930,7 +937,9 @@ const GAME_ASSETS = {
 
     function getEffectiveDpr() {
       const raw = window.devicePixelRatio || 1;
-      return T.qualityMode === 'eco' ? Math.min(raw, 0.9) : Math.min(raw, 1.5);
+      if (T.qualityMode === 'eco') return Math.min(raw, 0.9);
+      if (isMobileDevice() && T.highPolyGlbActive) return Math.min(raw, 1.0);
+      return Math.min(raw, 1.5);
     }
 
     function getParticleScale() {
@@ -944,31 +953,47 @@ const GAME_ASSETS = {
       T.rainPoints.geometry.setDrawRange(0, count);
     }
 
+    function applyEmberDrawRange() {
+      if (!T.emberPoints || !T.emberPoints.geometry) return;
+      const total = (T.emberPoints.userData && T.emberPoints.userData.totalCount) || 75;
+      const count = T.qualityMode === 'eco' ? Math.max(24, Math.round(total * 0.35)) : total;
+      T.emberPoints.geometry.setDrawRange(0, count);
+    }
+
     function setQualityMode(mode) {
       T.qualityMode = mode === 'eco' ? 'eco' : 'standard';
       try { localStorage.setItem('site19_quality_mode', T.qualityMode); } catch (_e) {}
+      if (T.qualityMode === 'eco' && T.muzzleLight) {
+        T.muzzleLight.intensity = 0;
+        T.muzzleFlashTimer = 0;
+      }
       if (T.renderer) {
         T.renderer.setPixelRatio(getEffectiveDpr());
         T.renderer.setSize(window.innerWidth, window.innerHeight, false);
       }
       applyRainDrawRange();
+      applyEmberDrawRange();
+      applyPbrQualityProfile(T.liveEnvMats, T.procTex, T.pbrPack, {
+        isMobile: isMobileDevice(),
+        isEco: T.qualityMode === 'eco'
+      });
       return T.qualityMode;
     }
 
     const SECTOR_THEMES = {
-      re_corridor:     { fog: 0x07111e, fogDen: 0.028, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
-      corridor:        { fog: 0x07111e, fogDen: 0.028, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
-      reactor:         { fog: 0x1c0b05, fogDen: 0.026, wall: 0x3b241c, floor: 0x241713, ceil: 0x1a0e0a, accent: 0xf97316, alert: 0xfbbf24, style: 'reactor' },
-      horror_hospital: { fog: 0x051a14, fogDen: 0.030, wall: 0x1f3a32, floor: 0x162924, ceil: 0x0d1c18, accent: 0x10b981, alert: 0x34d399, style: 'biolab' },
-      biolab:          { fog: 0x051a14, fogDen: 0.030, wall: 0x1f3a32, floor: 0x162924, ceil: 0x0d1c18, accent: 0x10b981, alert: 0x34d399, style: 'biolab' },
-      catacomb_vault:  { fog: 0x1e0509, fogDen: 0.031, wall: 0x42161e, floor: 0x290e13, ceil: 0x1a070b, accent: 0xef4444, alert: 0xf43f5e, style: 'flesh' },
-      flesh:           { fog: 0x1e0509, fogDen: 0.031, wall: 0x42161e, floor: 0x290e13, ceil: 0x1a070b, accent: 0xef4444, alert: 0xf43f5e, style: 'flesh' },
-      underwater:      { fog: 0x05122b, fogDen: 0.025, wall: 0x162c4f, floor: 0x10203a, ceil: 0x081a38, accent: 0x38bdf8, alert: 0xa855f7, style: 'underwater' },
-      re_mansion:      { fog: 0x17120a, fogDen: 0.027, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
-      armory:          { fog: 0x17120a, fogDen: 0.027, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
-      sra_core:        { fog: 0x041824, fogDen: 0.024, wall: 0x133247, floor: 0x0d2233, ceil: 0x06131f, accent: 0x22d3ee, alert: 0x67e8f9, style: 'sra' },
-      zombie_street:   { fog: 0x120b18, fogDen: 0.020, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
-      helipad:         { fog: 0x120b18, fogDen: 0.020, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' }
+      re_corridor:     { fog: 0x091626, fogDen: 0.032, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
+      corridor:        { fog: 0x091626, fogDen: 0.032, wall: 0x263547, floor: 0x1a2533, ceil: 0x111a26, accent: 0x38bdf8, alert: 0xef4444, style: 'corridor' },
+      reactor:         { fog: 0x240e07, fogDen: 0.030, wall: 0x3b241c, floor: 0x241713, ceil: 0x1a0e0a, accent: 0xf97316, alert: 0xfbbf24, style: 'reactor' },
+      horror_hospital: { fog: 0x06201a, fogDen: 0.034, wall: 0x1f3a32, floor: 0x162924, ceil: 0x0d1c18, accent: 0x10b981, alert: 0x34d399, style: 'biolab' },
+      biolab:          { fog: 0x06201a, fogDen: 0.034, wall: 0x1f3a32, floor: 0x162924, ceil: 0x0d1c18, accent: 0x10b981, alert: 0x34d399, style: 'biolab' },
+      catacomb_vault:  { fog: 0x22070d, fogDen: 0.034, wall: 0x42161e, floor: 0x290e13, ceil: 0x1a070b, accent: 0xef4444, alert: 0xf43f5e, style: 'flesh' },
+      flesh:           { fog: 0x22070d, fogDen: 0.034, wall: 0x42161e, floor: 0x290e13, ceil: 0x1a070b, accent: 0xef4444, alert: 0xf43f5e, style: 'flesh' },
+      underwater:      { fog: 0x061936, fogDen: 0.029, wall: 0x162c4f, floor: 0x10203a, ceil: 0x081a38, accent: 0x38bdf8, alert: 0xa855f7, style: 'underwater' },
+      re_mansion:      { fog: 0x1d160d, fogDen: 0.031, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
+      armory:          { fog: 0x1d160d, fogDen: 0.031, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
+      sra_core:        { fog: 0x051e2e, fogDen: 0.028, wall: 0x133247, floor: 0x0d2233, ceil: 0x06131f, accent: 0x22d3ee, alert: 0x67e8f9, style: 'sra' },
+      zombie_street:   { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
+      helipad:         { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' }
     };
 
     function makeCanvasTex(w, h, drawFn, repeatX, repeatY) {
@@ -985,7 +1010,10 @@ const GAME_ASSETS = {
     }
 
     function buildProceduralTextures() {
-      T.procTex = createProceduralPbrTextures();
+      T.procTex = createProceduralPbrTextures({
+        isMobile: isMobileDevice(),
+        isEco: T.qualityMode === 'eco'
+      });
       T.activeFloorSet = T.procTex ? T.procTex.containmentFloor : null;
       T.activeFloorTex = T.activeFloorSet ? T.activeFloorSet.map : null;
     }
@@ -998,6 +1026,7 @@ const GAME_ASSETS = {
         tex.needsUpdate = true;
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
         T.textures[key] = tex;
         return tex;
       }
@@ -1018,18 +1047,32 @@ const GAME_ASSETS = {
       if (pair && pair.wall && mats.wallMat) {
         T.pbrPack.getPbrTexture(pair.wall, 8, 1).then((tex) => {
           if (tex && T.liveEnvMats === mats && mats.wallMat) {
+            const useHighPbr = !isMobileDevice() && T.qualityMode !== 'eco';
             mats.wallMat.map = tex;
             mats.wallMat.color.setHex(0xe2e8f0);
+            mats.hasRemoteWall = true;
+            mats.wallMat.bumpMap = useHighPbr ? tex : null;
+            mats.wallMat.bumpScale = useHighPbr ? 0.06 : 0;
+            mats.wallMat.roughnessMap = null;
             mats.wallMat.needsUpdate = true;
+            syncPbrPillarTextures(mats.pillarMats, tex, useHighPbr);
           }
         });
       }
       if (pair && pair.floor && mats.floorMat) {
         T.pbrPack.getPbrTexture(pair.floor, 2, 8).then((tex) => {
           if (tex && T.liveEnvMats === mats && mats.floorMat) {
+            const useHighPbr = !isMobileDevice() && T.qualityMode !== 'eco';
             mats.floorMat.map = tex;
+            mats.hasRemoteFloor = true;
+            mats.floorMat.bumpMap = useHighPbr ? tex : null;
+            mats.floorMat.bumpScale = useHighPbr ? 0.06 : 0;
+            mats.floorMat.roughnessMap = null;
             mats.floorMat.needsUpdate = true;
-            T.activeFloorSet = Object.assign({}, T.activeFloorSet || {}, { map: tex });
+            T.activeFloorSet = Object.assign({}, T.activeFloorSet || {}, {
+              map: tex,
+              bumpMap: useHighPbr ? tex : null
+            });
             T.activeFloorTex = tex;
           }
         });
@@ -1216,8 +1259,9 @@ const GAME_ASSETS = {
       floorMesh.position.set(0, 0, -22);
       T.corridorGroup.add(floorMesh);
 
-      // Rising 3D Volcanic Embers / Atmospheric Dust
-      const emberCount = isVolcanic ? 180 : 75;
+      // Rising 3D Volcanic Embers / Atmospheric Dust / Spores (64x64 soft radial glow, zero shadowBlur)
+      const emberTex = createSoftEmberTexture();
+      const emberCount = isVolcanic ? 180 : 85;
       const eGeo = new THREE.BufferGeometry();
       const ePos = new Float32Array(emberCount * 3);
       for (let i = 0; i < emberCount; i++) {
@@ -1227,18 +1271,28 @@ const GAME_ASSETS = {
       }
       eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
       const eMat = new THREE.PointsMaterial({
-        color: isVolcanic ? 0xfb923c : cfg.accent, size: isVolcanic ? 0.16 : 0.1, transparent: true, opacity: 0.8
+        color: isVolcanic ? 0xfb923c : (cfg.style === 'biolab' ? 0x34d399 : cfg.accent),
+        map: emberTex,
+        size: isVolcanic ? 0.36 : 0.24,
+        transparent: true,
+        opacity: isVolcanic ? 0.92 : 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true
       });
       T.emberPoints = new THREE.Points(eGeo, eMat);
+      T.emberPoints.userData = { totalCount: emberCount };
+      applyEmberDrawRange();
       T.corridorGroup.add(T.emberPoints);
 
       // Left & Right 3D PBR Walls
+      const useHighPbr = !isMobileDevice() && T.qualityMode !== 'eco';
       const wallMat = new THREE.MeshStandardMaterial({
         color: isVolcanic ? 0xd6c7c7 : cfg.wall,
         map: wallSet.map,
-        bumpMap: wallSet.bumpMap,
-        bumpScale: 0.14,
-        roughnessMap: wallSet.roughnessMap,
+        bumpMap: useHighPbr ? wallSet.bumpMap : null,
+        bumpScale: useHighPbr ? 0.14 : 0,
+        roughnessMap: useHighPbr ? wallSet.roughnessMap : null,
         roughness: isVolcanic ? 0.88 : 0.82,
         metalness: isVolcanic ? 0.18 : 0.34
       });
@@ -1270,7 +1324,7 @@ const GAME_ASSETS = {
         ceilMesh.position.set(0, corridorH, -22);
         T.corridorGroup.add(ceilMesh);
       } else {
-        // Stormy sky rain particles for Sector 08 wet asphalt street
+        // Stormy sky rain particles for Sector 08 wet asphalt street (soft glow texture, zero square points)
         const rainGeo = new THREE.BufferGeometry();
         const rainCount = 320;
         const posArr = new Float32Array(rainCount * 3);
@@ -1280,7 +1334,16 @@ const GAME_ASSETS = {
           posArr[i * 3 + 2] = -Math.random() * 38;
         }
         rainGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-        const rainMat = new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.14, transparent: true, opacity: 0.65 });
+        const rainMat = new THREE.PointsMaterial({
+          color: 0x93c5fd,
+          map: emberTex,
+          size: 0.22,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          sizeAttenuation: true
+        });
         T.rainPoints = new THREE.Points(rainGeo, rainMat);
         T.rainPoints.userData = { totalCount: rainCount };
         applyRainDrawRange();
@@ -1317,45 +1380,61 @@ const GAME_ASSETS = {
       T.doorRight.position.set(corridorW * 0.26, corridorH * 0.5, -42.5);
       T.corridorGroup.add(T.doorRight);
 
-      // Repeating 3D Architectural Ribs, Light Strips, Rotating Beacons & Sector Props
-      const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.68 });
-      const lightStripMat = new THREE.MeshBasicMaterial({ color: cfg.accent });
-      const alertStripMat = new THREE.MeshBasicMaterial({ color: cfg.alert });
+      // Repeating 3D Architectural Ribs, PBR Pillars, Metallic Frames & Pulsing Warning Bands
+      const pillarMats = createPbrPillarMaterials(wallSet, cfg, {
+        isMobile: isMobileDevice(),
+        isEco: T.qualityMode === 'eco'
+      });
+      const ribMat = pillarMats.ribMat;
+      const metalTrimMat = pillarMats.metalTrimMat;
+      const lightStripMat = pillarMats.accentBandMat;
+      const alertStripMat = pillarMats.warnBandMat;
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35,
         transparent: true, opacity: 0.22, roughness: 0.12, metalness: 0.2, side: THREE.DoubleSide
-      });
-      const basaltMat = new THREE.MeshStandardMaterial({
-        color: 0x292524, bumpMap: T.procTex.obsidianWall.bumpMap, bumpScale: 0.18,
-        roughness: 0.85, metalness: 0.22
-      });
-      const fleshMat = new THREE.MeshStandardMaterial({
-        color: 0x7f1d1d, emissive: 0x450a0a, emissiveIntensity: 0.5,
-        bumpMap: T.procTex.obsidianWall.bumpMap, bumpScale: 0.22, roughness: 0.42, metalness: 0.12
       });
       const coneMat = new THREE.MeshBasicMaterial({
         color: cfg.alert, transparent: true, opacity: 0.16,
         blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
       });
+      const colGeo = new THREE.BoxGeometry(0.75, wallH, 0.75);
+      const collarGeo = new THREE.BoxGeometry(0.86, 0.28, 0.86);
+      const colBandGeo = new THREE.BoxGeometry(0.88, 0.11, 0.48);
+      const beamGeo = new THREE.BoxGeometry(corridorW, 0.55, 0.75);
+      const stripHousingGeo = new THREE.BoxGeometry(corridorW * 0.40, 0.08, 0.32);
+      const stripGeo = new THREE.BoxGeometry(corridorW * 0.38, 0.11, 0.22);
 
       for (let z = -2; z >= -38; z -= 6.5) {
-        // Side columns / bulkhead ribs
-        const colL = new THREE.Mesh(new THREE.BoxGeometry(0.75, wallH, 0.75), ribMat);
+        // Side PBR columns / bulkhead ribs with metallic collar & pulsing warning band
+        const colL = new THREE.Mesh(colGeo, ribMat);
         colL.position.set(-corridorW * 0.5 + 0.35, wallH * 0.5, z);
         T.corridorGroup.add(colL);
 
-        const colR = new THREE.Mesh(new THREE.BoxGeometry(0.75, wallH, 0.75), ribMat);
+        const colR = new THREE.Mesh(colGeo, ribMat);
         colR.position.set(corridorW * 0.5 - 0.35, wallH * 0.5, z);
         T.corridorGroup.add(colR);
 
+        const collarY = isOpenAir ? 1.8 : 2.6;
+        for (const side of [-1, 1]) {
+          const collar = new THREE.Mesh(collarGeo, metalTrimMat);
+          collar.position.set(side * (corridorW * 0.5 - 0.35), collarY, z);
+          T.corridorGroup.add(collar);
+          const warnStrip = new THREE.Mesh(colBandGeo, alertStripMat);
+          warnStrip.position.set(side * (corridorW * 0.5 - 0.35), collarY, z);
+          T.corridorGroup.add(warnStrip);
+        }
+
         if (!isOpenAir) {
           // Overhead bulkhead truss beam
-          const beam = new THREE.Mesh(new THREE.BoxGeometry(corridorW, 0.55, 0.75), ribMat);
+          const beam = new THREE.Mesh(beamGeo, ribMat);
           beam.position.set(0, corridorH - 0.25, z);
           T.corridorGroup.add(beam);
 
-          // Glowing ceiling fluorescent strip
-          const strip = new THREE.Mesh(new THREE.BoxGeometry(corridorW * 0.38, 0.11, 0.22), lightStripMat);
+          // Metallic housing + glowing ceiling fluorescent strip
+          const stripHousing = new THREE.Mesh(stripHousingGeo, metalTrimMat);
+          stripHousing.position.set(0, corridorH - 0.48, z);
+          T.corridorGroup.add(stripHousing);
+          const strip = new THREE.Mesh(stripGeo, lightStripMat);
           strip.position.set(0, corridorH - 0.55, z);
           T.corridorGroup.add(strip);
 
@@ -1387,36 +1466,47 @@ const GAME_ASSETS = {
           T.corridorGroup.add(lampL);
         }
 
-        // Sector-specific 3D set pieces (zero red dodecahedron spheres!)
+        // Sector-specific 3D set pieces (PBR textured + metallic framed warning rings!)
         if (cfg.style === 'biolab') {
           const tankMat = new THREE.MeshStandardMaterial({
             color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.48, transparent: true, opacity: 0.58, roughness: 0.14
           });
-          const tankL = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 3.4, 12), tankMat);
-          tankL.position.set(-corridorW * 0.5 + 1.15, 1.7, z - 3.2);
-          T.corridorGroup.add(tankL);
-          const tankR = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 3.4, 12), tankMat);
-          tankR.position.set(corridorW * 0.5 - 1.15, 1.7, z - 3.2);
-          T.corridorGroup.add(tankR);
+          for (const side of [-1, 1]) {
+            const tankGrp = new THREE.Group();
+            tankGrp.position.set(side * (corridorW * 0.5 - 1.15), 0, z - 3.2);
+            const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 3.4, 12), tankMat);
+            tank.position.y = 1.7;
+            tankGrp.add(tank);
+            const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.56, 0.24, 12), metalTrimMat);
+            capTop.position.y = 3.42;
+            tankGrp.add(capTop);
+            const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.24, 12), metalTrimMat);
+            capBot.position.y = 0.12;
+            tankGrp.add(capBot);
+            const tankRing = createFramedWarningRing(0.55, 0.04, metalTrimMat, lightStripMat, 16);
+            tankRing.rotation.x = Math.PI * 0.5;
+            tankRing.position.y = 1.7;
+            tankGrp.add(tankRing);
+            T.corridorGroup.add(tankGrp);
+          }
         } else if (cfg.style === 'reactor') {
-          // Sculpted jagged volcanic basalt columns along both sides
+          // Sculpted jagged volcanic columns reusing sector PBR wall texture + metallic framed warning band
           for (const side of [-1, 1]) {
             const pH = 4.6 + ((Math.abs(Math.round(z)) + (side > 0 ? 1 : 0)) % 3) * 1.1;
-            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.92, pH, 7), basaltMat);
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.92, pH, 9), pillarMats.pillarMat);
             col.position.set(side * (corridorW * 0.5 - 1.0), pH * 0.5, z - 3.0);
             col.rotation.z = side * -0.08;
             T.corridorGroup.add(col);
 
-            const vein = new THREE.Mesh(
-              new THREE.BoxGeometry(0.14, pH * 0.65, 0.18),
-              new THREE.MeshBasicMaterial({ color: 0xf97316 })
-            );
-            vein.position.set(side * (corridorW * 0.5 - 1.5), pH * 0.36, z - 2.8);
+            const frameBand = new THREE.Mesh(new THREE.BoxGeometry(0.22, pH * 0.68, 0.26), metalTrimMat);
+            frameBand.position.set(side * (corridorW * 0.5 - 1.48), pH * 0.36, z - 2.8);
+            T.corridorGroup.add(frameBand);
+            const vein = new THREE.Mesh(new THREE.BoxGeometry(0.11, pH * 0.62, 0.14), alertStripMat);
+            vein.position.set(side * (corridorW * 0.5 - 1.54), pH * 0.36, z - 2.8);
             T.corridorGroup.add(vein);
           }
         } else if (cfg.style === 'sra') {
-          const ringMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 });
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.12, 8, 28), ringMat);
+          const ring = createFramedWarningRing(4.35, 0.09, metalTrimMat, lightStripMat, 28);
           ring.position.set(0, 3.5, z - 3.2);
           T.corridorGroup.add(ring);
           T.propsAnimated.push({ mesh: ring, speed: (z % 2 === 0 ? 0.6 : -0.6) });
@@ -1449,7 +1539,7 @@ const GAME_ASSETS = {
           causticPatch.position.set((Math.sin(z) * 1.8), 0.04, z - 2.6);
           T.corridorGroup.add(causticPatch);
         } else if (cfg.style === 'flesh') {
-          // Organic pulsing flesh-tendril pillars replacing old red dodecahedron spheres
+          // Organic pulsing pillars reusing sector PBR wall texture + metallic framed pulsing warning rings
           for (const side of [-1, 1]) {
             const pGrp = new THREE.Group();
             pGrp.position.set(side * (corridorW * 0.5 - 1.05), 0, z - 3.2);
@@ -1459,16 +1549,13 @@ const GAME_ASSETS = {
               const rBot = 0.62 - s * 0.04;
               const segMesh = new THREE.Mesh(
                 new THREE.CylinderGeometry(rTop, rBot, 1.55, 10),
-                fleshMat
+                pillarMats.pillarMat
               );
               segMesh.position.set(Math.sin(s * 1.2) * 0.14 * side, 0.78 + s * 1.42, 0);
               segMesh.rotation.z = Math.cos(s * 1.1) * 0.09 * side;
               pGrp.add(segMesh);
             }
-            const veinRing = new THREE.Mesh(
-              new THREE.TorusGeometry(0.56, 0.07, 6, 14),
-              new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.7 })
-            );
+            const veinRing = createFramedWarningRing(0.60, 0.055, metalTrimMat, alertStripMat, 16);
             veinRing.rotation.x = Math.PI * 0.5;
             veinRing.position.y = 2.5;
             pGrp.add(veinRing);
@@ -1487,11 +1574,27 @@ const GAME_ASSETS = {
       for (let i = 0; i < 3; i++) {
         const pl = new THREE.PointLight(i === 1 ? cfg.alert : cfg.accent, 2.5, 26, 1.5);
         pl.position.set(i === 1 ? 0 : (i === 0 ? -3.5 : 3.5), 5.6, -7 - i * 13);
+        pl.castShadow = false;
         T.corridorGroup.add(pl);
         T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.4 });
       }
 
-      T.liveEnvMats = { floorMat, wallMat, ceilMat, doorMat, themeKey };
+      T.liveEnvMats = {
+        floorMat,
+        wallMat,
+        ceilMat,
+        doorMat,
+        pillarMats,
+        procFloorSet: floorSet,
+        procWallSet: wallSet,
+        hasRemoteFloor: false,
+        hasRemoteWall: false,
+        themeKey
+      };
+      applyPbrQualityProfile(T.liveEnvMats, T.procTex, T.pbrPack, {
+        isMobile: isMobileDevice(),
+        isEco: T.qualityMode === 'eco'
+      });
       applyRemotePbrToEnv(themeKey);
       applyEnvPropsAndVfx(cfg, corridorW, corridorH);
     }
@@ -1543,9 +1646,7 @@ const GAME_ASSETS = {
         webglCanvas.addEventListener('webglcontextrestored', handleWebglContextRestored, false);
         T.contextListenersBound = true;
       }
-      const isMobile =
-        window.innerWidth <= 900 ||
-        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+      const isMobile = isMobileDevice();
       try {
         T.renderer = new THREE.WebGLRenderer({
           canvas: webglCanvas,
@@ -1558,6 +1659,12 @@ const GAME_ASSETS = {
         webglCanvas.style.display = 'none';
         return false;
       }
+      T.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      T.renderer.toneMappingExposure = 1.15;
+      if (THREE.SRGBColorSpace) {
+        T.renderer.outputColorSpace = THREE.SRGBColorSpace;
+      }
+      T.renderer.shadowMap.enabled = false;
       T.renderer.setPixelRatio(getEffectiveDpr());
       T.renderer.setSize(window.innerWidth, window.innerHeight, false);
 
@@ -1571,18 +1678,20 @@ const GAME_ASSETS = {
       T.camTarget = new THREE.Vector3(0, 2.15, -24);
       T.tmpVec = new THREE.Vector3();
 
-      // Lighting Rig
+      // Lighting Rig (zero shadowMap for Pixel 5 stability)
       T.ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
       T.scene.add(T.ambientLight);
       T.hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 0.75);
       T.scene.add(T.hemiLight);
       T.dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
       T.dirLight.position.set(3, 10, 6);
+      T.dirLight.castShadow = false;
       T.scene.add(T.dirLight);
 
-      // Muzzle Flash Dynamic PointLight
-      T.muzzleLight = new THREE.PointLight(0xfde047, 0, 16, 1.8);
-      T.muzzleLight.position.set(0.4, 1.7, 1.8);
+      // Muzzle Flash Dynamic PointLight (60ms warm flash, eco mode off)
+      T.muzzleLight = new THREE.PointLight(0xffad33, 0, 22, 1.4);
+      T.muzzleLight.position.set(0.35, 1.7, 1.2);
+      T.muzzleLight.castShadow = false;
       T.scene.add(T.muzzleLight);
 
       T.worldGroup = new THREE.Group();
@@ -1789,9 +1898,18 @@ const GAME_ASSETS = {
 
     function triggerMuzzleFlash(colorHex, screenX, screenY) {
       if (!T.ready) return;
-      T.muzzleLight.color.set(colorHex || '#fde047');
-      T.muzzleLight.intensity = 4.2;
-      T.muzzleFlashTimer = 0.08;
+      if (T.qualityMode === 'eco') {
+        if (T.muzzleLight) T.muzzleLight.intensity = 0;
+        T.muzzleFlashTimer = 0;
+      } else if (T.muzzleLight) {
+        if (T.camera && T.tmpVec) {
+          T.tmpVec.set(0.35, -0.35, -2.5).applyMatrix4(T.camera.matrixWorld);
+          T.muzzleLight.position.copy(T.tmpVec);
+        }
+        T.muzzleLight.color.setHex(0xffae34);
+        T.muzzleLight.intensity = 7.5;
+        T.muzzleFlashTimer = 0.06;
+      }
       // Spawn 3D tracer bolt from gun into 3D ray destination
       const slot = T.tracers.find(tr => tr.life <= 0);
       if (slot && T.camera) {
@@ -2092,11 +2210,10 @@ const GAME_ASSETS = {
         if (shouldShowGlb && !entry.glbAttached) {
           entry.glbState = mountBossGlb(T.glbModels[e.key], entry, 5.5);
           entry.glbAttached = true;
-          const isMobile =
-            window.innerWidth <= 900 ||
-            (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+          const isMobile = isMobileDevice();
           if (isMobile && entry.glbState && entry.glbState.triCount > 100000 && T.renderer) {
-            T.renderer.setPixelRatio(Math.min(getEffectiveDpr(), 1.0));
+            T.highPolyGlbActive = true;
+            T.renderer.setPixelRatio(getEffectiveDpr());
             T.renderer.setSize(window.innerWidth, window.innerHeight, false);
           }
           if (typeof updateHudDom === 'function') updateHudDom(true);
@@ -2179,10 +2296,25 @@ const GAME_ASSETS = {
           }
         }
       }
+      let removedAny = false;
       for (const [uid, entry] of T.enemyMeshes.entries()) {
         if (!activeEnemyUids.has(uid)) {
           T.dynamicGroup.remove(entry.grp);
           T.enemyMeshes.delete(uid);
+          removedAny = true;
+        }
+      }
+      if (removedAny && T.highPolyGlbActive) {
+        let stillHigh = false;
+        T.enemyMeshes.forEach((en) => {
+          if (en && en.glbState && en.glbState.triCount > 100000) stillHigh = true;
+        });
+        if (!stillHigh) {
+          T.highPolyGlbActive = false;
+          if (T.renderer) {
+            T.renderer.setPixelRatio(getEffectiveDpr());
+            T.renderer.setSize(window.innerWidth, window.innerHeight, false);
+          }
         }
       }
 
@@ -2389,14 +2521,23 @@ const GAME_ASSETS = {
       if (!T.ready) return;
       const t = (typeof state !== 'undefined') ? state.elapsed : 0;
 
-      // Emergency pulsing lights
+      // Emergency pulsing lights & PBR metallic-framed warning light bands
       for (let i = 0; i < T.alertLights.length; i++) {
         const al = T.alertLights[i];
         al.light.intensity = al.baseInt * (0.65 + 0.45 * Math.sin(t * 4.5 + al.phase));
       }
-      if (T.muzzleFlashTimer > 0) {
-        T.muzzleFlashTimer -= dt;
-        T.muzzleLight.intensity = Math.max(0, (T.muzzleFlashTimer / 0.08) * 4.2);
+      if (T.liveEnvMats && T.liveEnvMats.pillarMats) {
+        const pm = T.liveEnvMats.pillarMats;
+        if (pm.warnBandMat) pm.warnBandMat.emissiveIntensity = 1.05 + 0.55 * Math.sin(t * 3.6);
+        if (pm.accentBandMat) pm.accentBandMat.emissiveIntensity = 0.95 + 0.35 * Math.sin(t * 2.4 + 1.0);
+      }
+      if (T.muzzleFlashTimer > 0 && T.qualityMode !== 'eco') {
+        T.muzzleFlashTimer = Math.max(0, T.muzzleFlashTimer - dt);
+        const mf = T.muzzleFlashTimer / 0.06;
+        T.muzzleLight.intensity = mf * mf * 7.5;
+      } else if (T.muzzleLight && T.muzzleLight.intensity > 0) {
+        T.muzzleLight.intensity = 0;
+        T.muzzleFlashTimer = 0;
       }
 
       // Rising 3D Volcanic Embers / Sparks
@@ -5089,11 +5230,14 @@ const GAME_ASSETS = {
     }
   }
 
-  // v9.5 Compact Semi-Transparent Tactical Crosshair (keeps Boss face clear)
+  // v9.7 Compact Semi-Transparent Tactical Crosshair + crisp hit feedback (zero shadowBlur)
   function drawReticle(p) {
     const x = Math.max(20, Math.min(W - 20, p.aimX || W * 0.5));
     const y = Math.max(20, Math.min(H - 20, p.aimY || H * 0.45));
     const w = WEAPONS[p.weapon] || WEAPONS.p_mg;
+    const hitFrac = p.hitMarkerTimer > 0 ? Math.min(1, p.hitMarkerTimer / 0.18) : 0;
+    const hitCol = p.hitMarkerCol || '#fde047';
+    const isCrit = hitFrac > 0 && (hitCol === '#fde047' || hitCol === '#fb7185');
     const col = p.odTimer > 0 ? '#f472b6' : (w.color || p.color || '#38bdf8');
     const spread = (p.firing ? 4 : 0) + p.hitPulse * 5;
     const r = (p.odTimer > 0 ? 24 : (w.fpStyle === 'sg' ? 22 : 17)) + spread;
@@ -5102,16 +5246,18 @@ const GAME_ASSETS = {
 
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = state.phase === 'cutscene' ? 0.35 : (hasBoss ? 0.55 : 0.72);
+    ctx.globalAlpha = state.phase === 'cutscene'
+      ? 0.35
+      : (hitFrac > 0 ? 0.96 : (hasBoss ? 0.55 : 0.72));
 
-    // 1. Rotating outer tactical bracket arcs (slimmer)
+    // 1. Rotating outer tactical bracket arcs (tinted on hit)
     ctx.save();
     ctx.rotate(rot);
     for (let k = 0; k < 4; k++) {
       const a0 = k * Math.PI * 0.5 + 0.25, a1 = (k + 1) * Math.PI * 0.5 - 0.25;
       ctx.strokeStyle = 'rgba(2, 6, 23, 0.7)'; ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
-      ctx.strokeStyle = col; ctx.lineWidth = 2;
+      ctx.strokeStyle = hitFrac > 0 ? hitCol : col; ctx.lineWidth = hitFrac > 0 ? 2.6 : 2;
       ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
     }
     ctx.restore();
@@ -5135,21 +5281,51 @@ const GAME_ASSETS = {
     ctx.moveTo(0, tIn);  ctx.lineTo(0, tOut);
     ctx.stroke();
 
-    // 3. Compact center dot
-    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = p.odTimer > 0 ? '#f472b6' : '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+    // 3. Compact center dot (expands slightly on hit)
+    const dotR = 2.2 + hitFrac * 1.4;
+    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(0, 0, dotR + 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = hitFrac > 0 ? hitCol : (p.odTimer > 0 ? '#f472b6' : '#fde047');
+    ctx.beginPath(); ctx.arc(0, 0, dotR, 0, Math.PI * 2); ctx.fill();
 
-    // 4. Hit marker X flash (kept crisp on hit)
-    if (p.hitMarkerTimer > 0) {
-      ctx.globalAlpha = 0.92;
-      const hm = 8 + (p.hitMarkerTimer / 0.18) * 6;
-      ctx.strokeStyle = p.hitMarkerCol || '#fde047'; ctx.lineWidth = 2.6;
+    // 4. Enhanced hit marker: expanding impact ring + outlined X + crit diamond flash
+    if (hitFrac > 0) {
+      const ringR = r * (0.72 + (1 - hitFrac) * 0.65);
+      ctx.globalAlpha = 0.85 * hitFrac;
+      ctx.strokeStyle = '#020617'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = hitCol; ctx.lineWidth = 2.1;
+      ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.globalAlpha = 0.96;
+      const hm = 9 + hitFrac * 8;
+      ctx.strokeStyle = '#020617'; ctx.lineWidth = 5.2;
       ctx.beginPath();
       ctx.moveTo(-hm, -hm); ctx.lineTo(-3, -3);
       ctx.moveTo(hm, -hm); ctx.lineTo(3, -3);
       ctx.moveTo(-hm, hm); ctx.lineTo(-3, 3);
       ctx.moveTo(hm, hm); ctx.lineTo(3, 3);
       ctx.stroke();
+
+      ctx.strokeStyle = hitCol; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-hm, -hm); ctx.lineTo(-3, -3);
+      ctx.moveTo(hm, -hm); ctx.lineTo(3, -3);
+      ctx.moveTo(-hm, hm); ctx.lineTo(-3, 3);
+      ctx.moveTo(hm, hm); ctx.lineTo(3, 3);
+      ctx.stroke();
+
+      if (isCrit) {
+        const dSize = 6 + hitFrac * 4;
+        ctx.save();
+        ctx.rotate(state.elapsed * 6.0);
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(0, -dSize); ctx.lineTo(dSize, 0);
+        ctx.lineTo(0, dSize); ctx.lineTo(-dSize, 0);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 5. Slim live micro ammo / reload bar underneath reticle
@@ -5460,6 +5636,8 @@ const GAME_ASSETS = {
     try {
       if (typeof document !== 'undefined' && document.body && typeof state !== 'undefined' && state) {
         document.body.classList.toggle('in-gameplay', state.phase !== 'lobby');
+        const isPauseVisible = !!(dom && dom.pauseModal && !dom.pauseModal.classList.contains('hidden'));
+        document.body.classList.toggle('pause-open', state.phase === 'paused' || isPauseVisible);
       }
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       if (!force && now - lastDiagUpdateTs < 250) return;
@@ -5469,7 +5647,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v9.7 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -5664,10 +5842,12 @@ const GAME_ASSETS = {
     state.phase = 'paused';
     activePointers.clear(); state.p1.firing = false; state.p2.firing = false;
     AudioEngine.stopBgm(); dom.pauseModal.classList.remove('hidden');
+    if (document.body) document.body.classList.add('pause-open');
   }
   function closePause() {
     if (state.phase !== 'paused') return;
     state.phase = 'playing'; dom.pauseModal.classList.add('hidden');
+    if (document.body) document.body.classList.remove('pause-open');
     AudioEngine.startBgm(state.bossEntity ? 'boss' : 'combat');
   }
 
