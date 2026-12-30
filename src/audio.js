@@ -363,6 +363,30 @@ const AudioEngine = {
   sfxAnchorHum() { this.playV3Sfx('sfx_anchor_hum'); },
   sfxKeycardBeep() { this.playV3Sfx('sfx_keycard_beep'); },
 
+  // v9.8 Combat & Dynamic Environment SFX
+  sfxBossPhase2() {
+    this.playV3Sfx('sfx_boss_horn');
+    this.playV3Sfx('sfx_breach_siren');
+    this.playTone(110, 38, 0.55, 'sawtooth', 0.30, 0);
+    this.playNoise(0.35, 420, 0.32, 0, 'lowpass', 0.8);
+  },
+  sfxTeslaArc() {
+    this.playV3Sfx('sfx_railgun');
+    this.playNoise(0.28, 2600, 0.28, 0, 'bandpass', 2.4);
+    this.playTone(620, 220, 0.22, 'sawtooth', 0.18, 0.04);
+    this.playNoise(0.22, 3400, 0.22, 0.12, 'highpass', 1.6);
+  },
+  sfxJustGuard() {
+    this.playV3Sfx('sfx_shield_charge');
+    this.playTone(880, 1480, 0.16, 'triangle', 0.26, 0);
+    this.playTone(1320, 1760, 0.22, 'sine', 0.20, 0.05);
+    this.playNoise(0.14, 900, 0.22, 0, 'bandpass', 1.2);
+  },
+  sfxThunder() {
+    this.playNoise(0.45, 220, 0.22, 0.08, 'lowpass', 0.7);
+    this.playTone(68, 32, 0.42, 'sine', 0.18, 0.08);
+  },
+
   _clearMp3Fade() {
     if (this._mp3FadeTimer) {
       clearInterval(this._mp3FadeTimer);

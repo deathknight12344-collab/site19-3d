@@ -409,6 +409,11 @@ const _hitRedEmissive = new THREE.Color(0xef4444);
 const _hitRedColor = new THREE.Color(0xff5555);
 const _freezeTint = new THREE.Color(0x38bdf8);
 const _burnTint = new THREE.Color(0xf97316);
+const _rageRedRim = new THREE.Color(0xef4444);
+const _rageRimNormal = new THREE.Color(0x38bdf8);
+const _rageBounce = new THREE.Color(0xf97316);
+const _rageBounceNormal = new THREE.Color(0xfb923c);
+const _rageEmissive = new THREE.Color(0xdc2626);
 
 /**
  * Advances GLB skeletal animation or applies pronounced idle breathing,
@@ -429,18 +434,21 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
   const isLunge = enemy.bossAnim === 'lunge' || lungeVal > 0.04;
   const isFreeze = !isHit && enemy.freezeTimer > 0;
   const isBurn = !isHit && enemy.burnTimer > 0;
+  const isPhase2 = !!enemy.phase2Triggered;
 
   if (!glbState.hasAnimation) {
-    const breath = Math.sin(elapsed * 2.5 + uid);
-    glbState.pivot.position.y = breath * 0.17;
+    const breathFreq = isPhase2 ? 3.6 : 2.5;
+    const breath = Math.sin(elapsed * breathFreq + uid);
+    glbState.pivot.position.y = breath * (isPhase2 ? 0.21 : 0.17);
     glbState.pivot.scale.set(
-      1 + breath * 0.03,
-      1 + breath * 0.048,
-      1 + breath * 0.03
+      1 + breath * (isPhase2 ? 0.04 : 0.03),
+      1 + breath * (isPhase2 ? 0.058 : 0.048),
+      1 + breath * (isPhase2 ? 0.04 : 0.03)
     );
 
-    const swayYaw = Math.sin(elapsed * 1.15 + uid) * 0.25;
-    const windupJitter = isWindup ? Math.sin(elapsed * 18) * 0.06 : 0;
+    const swayFreq = isPhase2 ? 1.65 : 1.15;
+    const swayYaw = Math.sin(elapsed * swayFreq + uid) * (isPhase2 ? 0.28 : 0.25);
+    const windupJitter = isWindup ? Math.sin(elapsed * (isPhase2 ? 24 : 18)) * 0.06 : 0;
     glbState.pivot.rotation.y = swayYaw + windupJitter;
 
     let targetRotX = 0;
@@ -470,14 +478,27 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
 
   if (glbState.lights) {
     if (glbState.lights.bounceLight) {
-      glbState.lights.bounceLight.intensity = 2.4 + 0.55 * Math.sin(elapsed * 3.1);
+      if (isPhase2) {
+        glbState.lights.bounceLight.color.copy(_rageBounce);
+        glbState.lights.bounceLight.intensity = 3.1 + 1.1 * Math.sin(elapsed * 8.0);
+      } else {
+        glbState.lights.bounceLight.color.copy(_rageBounceNormal);
+        glbState.lights.bounceLight.intensity = 2.4 + 0.55 * Math.sin(elapsed * 3.1);
+      }
     }
     if (glbState.lights.rimLight) {
-      glbState.lights.rimLight.intensity = isHit ? 7.2 : 5.8;
+      if (isPhase2) {
+        glbState.lights.rimLight.color.copy(_rageRedRim);
+        glbState.lights.rimLight.intensity = isHit ? 8.2 : (6.2 + 2.2 * Math.sin(elapsed * 9.5));
+      } else {
+        glbState.lights.rimLight.color.copy(_rageRimNormal);
+        glbState.lights.rimLight.intensity = isHit ? 7.2 : 5.8;
+      }
     }
   }
 
   const mats = glbState.materials || [];
+  const ragePulse = isPhase2 ? (0.45 + 0.35 * Math.sin(elapsed * 9.0)) : 0;
   for (let i = 0; i < mats.length; i++) {
     const info = mats[i];
     const m = info.mat;
@@ -505,6 +526,12 @@ export function updateBossGlbVisual(glbState, enemy, elapsed, dt) {
       if (m.emissive && info.origEmissive) {
         m.emissive.copy(_burnTint);
         m.emissiveIntensity = Math.max(info.origEmissiveIntensity, 0.28);
+      }
+    } else if (isPhase2) {
+      if (m.color && info.origColor) m.color.copy(info.origColor);
+      if (m.emissive && info.origEmissive) {
+        m.emissive.copy(info.origEmissive).lerp(_rageEmissive, ragePulse);
+        m.emissiveIntensity = Math.max(info.origEmissiveIntensity, 0.42 + 0.25 * Math.sin(elapsed * 9.0));
       }
     } else {
       if (m.color && info.origColor) m.color.copy(info.origColor);

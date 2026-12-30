@@ -492,6 +492,7 @@ const GAME_ASSETS = {
     devBossBtn: document.getElementById('devBossBtn'),
     devSkillBtn: document.getElementById('devSkillBtn'),
     devAmmoBtn: document.getElementById('devAmmoBtn'),
+    devTrapBtn: document.getElementById('devTrapBtn'),
     devBossDBtn: document.getElementById('devBossDBtn'),
     lobbyQuickBossDBtn: document.getElementById('lobbyQuickBossDBtn'),
     deployBossDBtn: document.getElementById('deployBossDBtn'),
@@ -579,7 +580,11 @@ const GAME_ASSETS = {
 
   let lastHudSyncAt = 0;
 
-  let metaData = { merit: 0, lv: { hp: 0, mag: 0, ammo: 0, reload: 0 } };
+  const DEFAULT_META_LV = {
+    hp: 0, mag: 0, ammo: 0, reload: 0,
+    beam_widen: 0, chain_jump: 0, ammo_regen: 0, headshot_exec: 0, scp500_revive: 0
+  };
+  let metaData = { merit: 0, lv: Object.assign({}, DEFAULT_META_LV) };
 
   // ---------- v8.6 Dual-Track 2-Phone Online Co-op State (Hoisted above makePlayerState) ----------
   const net = {
@@ -636,6 +641,7 @@ const GAME_ASSETS = {
     const magLv = metaData.lv.mag || 0;
     const ammoLv = metaData.lv.ammo || 0;
     const relLv = metaData.lv.reload || 0;
+    const regenLv = metaData.lv.ammo_regen || 0;
     const maxMag = Math.round(WEAPONS[pId].mag * (1 + magLv * 0.15));
     return {
       id, op, primaryId: pId, loadout: [pId, sec[0], sec[1]],
@@ -645,7 +651,7 @@ const GAME_ASSETS = {
         sg: WEAPONS.sg.startAmmo + ammoLv, rail: WEAPONS.rail.startAmmo + ammoLv,
         flame: WEAPONS.flame.startAmmo + ammoLv * 2, cryo: WEAPONS.cryo.startAmmo + ammoLv, rpg: WEAPONS.rpg.startAmmo + ammoLv, magnum: WEAPONS.magnum.startAmmo + ammoLv * 2
       },
-      reloading: 0, reloadMode: 'manual', lastSecondary: sec[0], fireCd: 0, skillCharge: Math.min(80, relLv * 8), dodgeTimer: 0, dodgeCd: 0, hitMarkerTimer: 0, hitMarkerCol: '#ffffff',
+      reloading: 0, reloadMode: 'manual', lastSecondary: sec[0], fireCd: 0, skillCharge: Math.min(80, relLv * 8), dodgeTimer: 0, dodgeCd: 0, justGuardWindow: 0, justGuardInvuln: 0, chainJumpCd: 0, secRegenTimer: regenLv > 0 ? [0, 8, 6, 4][Math.min(3, regenLv)] : 0, hitMarkerTimer: 0, hitMarkerCol: '#ffffff',
       odTimer: 0, shieldTimer: 0, critTimer: 0,
       score: 0, aimX: settings.players === 2 ? (id === 1 ? W * 0.36 : W * 0.64) : W * 0.50, aimY: H * 0.45,
       firing: false, recoil: 0, hitPulse: 0
@@ -677,29 +683,37 @@ const GAME_ASSETS = {
     spawnTimer: 0.9, crateTimer: 7.5, rescueTimer: 11.5, radioTimer: 0, elapsed: 0,
     p1: makePlayerState(1, 'mtf'),
     p2: makePlayerState(2, 'heavy'),
-    enemies: [], projectiles: [], crates: [], barrels: [], allies: [], particles: [], floats: [], beams: [], deathGhosts: [], vfxSprites: [], shockwaves: [], shells: [], edgePulse: { timer: 0, maxTimer: 0.4, color: '#38bdf8' }, bossStrobeTimer: 0,
+    enemies: [], projectiles: [], crates: [], barrels: [], traps: [], allies: [], particles: [], floats: [], beams: [], deathGhosts: [], vfxSprites: [], shockwaves: [], shells: [], edgePulse: { timer: 0, maxTimer: 0.4, color: '#38bdf8' }, bossStrobeTimer: 0,
     perks: { dmgMult: 1.0, hsBonus: 0, reloadMult: 1.0, ammoDropBonus: 0, vampHeal: 0, synergyBonus: 0, skillMult: 1.0, dodgeShock: false, scoreMult: 1.0 }, pickedPerks: [], synergyTriggers: 0,
-    branchChoice: null, barrelTimer: 6.5, hitstopTimer: 0, medalTimer: 0, hsStreak: 0, barrelKills: 0, perfectDodges: 0, routeLog: [], seenTips: {}
+    branchChoice: null, barrelTimer: 6.5, trapTimer: 10.0, hitstopTimer: 0, medalTimer: 0, hsStreak: 0, barrelKills: 0, perfectDodges: 0, routeLog: [], seenTips: {},
+    slowMoTimer: 0, slowMoScale: 1.0, slowMoMode: '', bossRageZoomTimer: 0, bossRageBannerTimer: 0, lightningScreenFlash: 0, justGuardBannerTimer: 0, scp500Used: false
   };
 
 
-  // ---------- v9.6 Remote 3D Relief Badges (#57) ----------
+  // ---------- v9.8 Remote 3D Relief Badges (#57) ----------
   const REMOTE_BADGES = {};
   function renderBadgeHtml(badgeKey, fallbackEmoji, cls) {
     const src = badgeKey ? REMOTE_BADGES[badgeKey] : '';
     if (src) {
       return '<img class="' + cls + '" src="' + src + '" alt="" loading="lazy" />';
     }
-    return cls === 'perk-badge-img' ? ('<div class="perk-icon">' + fallbackEmoji + '</div>') : '';
+    if (cls === 'perk-badge-img') return '<div class="perk-icon">' + (fallbackEmoji || '⚡') + '</div>';
+    if (cls === 'armory-badge-img' && fallbackEmoji) return '<div class="armory-badge-fallback">' + fallbackEmoji + '</div>';
+    return '';
   }
 
-  // ---------- v7.0 Permanent Meta-Progression (localStorage) ----------
+  // ---------- v9.8 Permanent Meta-Progression & Weapon Modification Workshop (localStorage) ----------
   const META_KEY = 'site19_lg_meta_v7';
   const META_DEFS = [
-    { id: 'hp',     badgeKey: 'ico_s19_tactical_cover', name: '強化防彈裝甲', desc: '全職業出擊最大 HP +12 / 級', maxLv: 5, costs: [120, 240, 420, 680, 1000] },
-    { id: 'mag',    badgeKey: 'ico_s19_ammo_regen',     name: '擴容特種彈匣', desc: '主武器彈匣容量 +15% / 級',   maxLv: 5, costs: [120, 240, 420, 680, 1000] },
-    { id: 'ammo',   badgeKey: 'ico_s19_o5_clearance',   name: '軍火庫存擴充', desc: '攜帶副武器初始彈藥 +1 / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] },
-    { id: 'reload', badgeKey: 'ico_s19_dual_overload',  name: '戰術快裝與充能', desc: '換彈加速 +7% & 開局大招 +8% / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] }
+    { id: 'hp',            group: 'base',     badgeKey: 'ico_s19_tactical_cover', icon: '🛡', name: '強化防彈裝甲', desc: '全職業出擊最大 HP +12 / 級', maxLv: 5, costs: [120, 240, 420, 680, 1000] },
+    { id: 'mag',           group: 'base',     badgeKey: 'ico_s19_ammo_regen',     icon: '📦', name: '擴容特種彈匣', desc: '主武器彈匣容量 +15% / 級',   maxLv: 5, costs: [120, 240, 420, 680, 1000] },
+    { id: 'ammo',          group: 'base',     badgeKey: 'ico_s19_o5_clearance',   icon: '🎒', name: '軍火庫存擴充', desc: '攜帶副武器初始彈藥 +1 / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] },
+    { id: 'reload',        group: 'base',     badgeKey: 'ico_s19_dual_overload',  icon: '⚡', name: '戰術快裝與充能', desc: '換彈加速 +7% & 開局大招 +8% / 級', maxLv: 5, costs: [150, 300, 500, 780, 1150] },
+    { id: 'beam_widen',    group: 'workshop', badgeKey: 'ico_s19_beam_widen',     icon: '🔦', name: '三模式光束加寬', desc: '3D 閃電鏈／等離子／雷射光束寬度 +22%/級，擴大命中判定', maxLv: 3, costs: [200, 420, 750] },
+    { id: 'chain_jump',    group: 'workshop', badgeKey: 'ico_s19_chain_jump',     icon: '⚡', name: '閃電鏈彈跳核心', desc: '命中敵人時觸發連鎖電弧，額外彈跳 +1/+2/+3 名目標', maxLv: 3, costs: [220, 480, 820] },
+    { id: 'ammo_regen',    group: 'workshop', badgeKey: 'ico_s19_ammo_regen',     icon: '🔋', name: '副武彈匣自動回充', desc: '作戰中每 8 / 6 / 4 秒自動補充 1 發攜帶副武彈藥', maxLv: 3, costs: [240, 500, 880] },
+    { id: 'headshot_exec', group: 'workshop', badgeKey: 'ico_s19_headshot_exec',  icon: '🎯', name: '爆頭弱點處決', desc: '爆頭與魔王弱點靶心傷害永久 +15% / +30% / +45%', maxLv: 3, costs: [220, 460, 800] },
+    { id: 'scp500_revive', group: 'workshop', badgeKey: 'ico_s19_scp500_revive',  icon: '💊', name: 'SCP-500 紅丸緊急復活', desc: '單局一次：HP 歸零時自動無敵復活並回復 50% 最大 HP', maxLv: 1, costs: [600] }
   ];
   // metaData hoisted above makePlayerState to prevent TDZ!
   function loadMeta() {
@@ -709,7 +723,11 @@ const GAME_ASSETS = {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed.merit === 'number') {
           metaData.merit = Math.max(0, Math.floor(parsed.merit));
-          metaData.lv = Object.assign({ hp: 0, mag: 0, ammo: 0, reload: 0 }, parsed.lv || {});
+          const merged = Object.assign({}, DEFAULT_META_LV, parsed.lv || {});
+          Object.keys(DEFAULT_META_LV).forEach((k) => {
+            merged[k] = Math.max(0, Math.floor(Number(merged[k]) || 0));
+          });
+          metaData.lv = merged;
         }
       }
     } catch (e) {}
@@ -721,32 +739,43 @@ const GAME_ASSETS = {
     dom.lobbyMeritTxt.textContent = '🏆 基金會軍功：' + metaData.merit.toLocaleString();
     dom.armoryMeritHeader.textContent = '目前持有軍功：' + metaData.merit.toLocaleString() + ' 點';
     dom.armoryGrid.innerHTML = '';
-    META_DEFS.forEach((def) => {
-      const curLv = metaData.lv[def.id] || 0;
-      const isMax = curLv >= def.maxLv;
-      const cost = isMax ? 0 : def.costs[curLv];
-      const box = document.createElement('div');
-      box.className = 'armory-item';
-      const badgeHtml = renderBadgeHtml(def.badgeKey, '', 'armory-badge-img');
-      box.innerHTML = '<div class="armory-item-head">' + badgeHtml +
-        '<div class="armory-item-meta"><div class="armory-item-title"><span>' + def.name + '</span><span style="color:#38bdf8;">Lv.' + curLv + '/' + def.maxLv + '</span></div>' +
-        '<div class="armory-item-desc">' + def.desc + '</div></div></div>';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'armory-buy';
-      btn.textContent = isMax ? '✔ 已達最高等級' : ('強化（消耗 ' + cost + ' 軍功）');
-      btn.disabled = isMax || metaData.merit < cost;
-      btn.addEventListener('click', () => {
-        if (isMax || metaData.merit < cost) return;
-        metaData.merit -= cost;
-        metaData.lv[def.id] = curLv + 1;
-        saveMeta();
-        AudioEngine.init(); AudioEngine.sfxKeycardBeep(); AudioEngine.sfxRescue();
-        renderArmoryUi();
+
+    const renderSection = (title, cls, items) => {
+      const hdr = document.createElement('div');
+      hdr.className = 'armory-section-title' + (cls ? ' ' + cls : '');
+      hdr.textContent = title;
+      dom.armoryGrid.appendChild(hdr);
+      items.forEach((def) => {
+        const curLv = metaData.lv[def.id] || 0;
+        const isMax = curLv >= def.maxLv;
+        const cost = isMax ? 0 : def.costs[curLv];
+        const box = document.createElement('div');
+        box.className = 'armory-item' + (def.group === 'workshop' ? ' workshop-mod' : '');
+        box.dataset.metaId = def.id;
+        const badgeHtml = renderBadgeHtml(def.badgeKey, def.icon || '', 'armory-badge-img');
+        box.innerHTML = '<div class="armory-item-head">' + badgeHtml +
+          '<div class="armory-item-meta"><div class="armory-item-title"><span>' + def.name + '</span><span style="color:' + (isMax ? '#4ade80' : '#38bdf8') + ';">Lv.' + curLv + '/' + def.maxLv + '</span></div>' +
+          '<div class="armory-item-desc">' + def.desc + '</div></div></div>';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'armory-buy';
+        btn.textContent = isMax ? '✔ 已達最高等級' : ('強化（消耗 ' + cost + ' 軍功）');
+        btn.disabled = isMax || metaData.merit < cost;
+        btn.addEventListener('click', () => {
+          if (isMax || metaData.merit < cost) return;
+          metaData.merit -= cost;
+          metaData.lv[def.id] = curLv + 1;
+          saveMeta();
+          AudioEngine.init(); AudioEngine.sfxKeycardBeep(); AudioEngine.sfxRescue();
+          renderArmoryUi();
+        });
+        box.appendChild(btn);
+        dom.armoryGrid.appendChild(box);
       });
-      box.appendChild(btn);
-      dom.armoryGrid.appendChild(box);
-    });
+    };
+
+    renderSection('🛡 基礎戰術強化', '', META_DEFS.filter((d) => d.group !== 'workshop'));
+    renderSection('🔧 武器改造工坊（v9.8 新增）', 'workshop-head', META_DEFS.filter((d) => d.group === 'workshop'));
   }
 
   // ---------- v7.0 Roguelite 3-Choice Tactical Perks (with #57 3D Relief Badges) ----------
@@ -879,6 +908,7 @@ const GAME_ASSETS = {
       procTex: {},
       enemyMeshes: new Map(),
       barrelMeshes: new Map(),
+      trapMeshes: new Map(),
       crateMeshes: new Map(),
       allyMeshes: new Map(),
       projMeshes: [],
@@ -888,6 +918,8 @@ const GAME_ASSETS = {
       doorLeft: null,
       doorRight: null,
       doorOpenAmt: 0,
+      prevDoorOpenAmt: 0,
+      doorSteamCd: 0,
       alertLights: [],
       muzzleLight: null,
       muzzleFlashTimer: 0,
@@ -896,8 +928,15 @@ const GAME_ASSETS = {
       dirLight: null,
       propsAnimated: [],
       rainPoints: null,
+      bubblePoints: null,
       lightningTimer: 0,
+      lightningFlashTimer: 0,
+      bossRageFountainCd: 0,
+      justGuardPulseTimer: 0,
       particles: [],
+      softParticles: [],
+      impactSparkPool: [],
+      impactSparkCursor: 0,
       tracers: [],
       shockwaves: [],
       scrollZ: 0,
@@ -960,6 +999,13 @@ const GAME_ASSETS = {
       T.emberPoints.geometry.setDrawRange(0, count);
     }
 
+    function applyBubbleDrawRange() {
+      if (!T.bubblePoints || !T.bubblePoints.geometry) return;
+      const total = (T.bubblePoints.userData && T.bubblePoints.userData.totalCount) || 110;
+      const count = T.qualityMode === 'eco' ? Math.max(28, Math.round(total * 0.35)) : total;
+      T.bubblePoints.geometry.setDrawRange(0, count);
+    }
+
     function setQualityMode(mode) {
       T.qualityMode = mode === 'eco' ? 'eco' : 'standard';
       try { localStorage.setItem('site19_quality_mode', T.qualityMode); } catch (_e) {}
@@ -973,6 +1019,7 @@ const GAME_ASSETS = {
       }
       applyRainDrawRange();
       applyEmberDrawRange();
+      applyBubbleDrawRange();
       applyPbrQualityProfile(T.liveEnvMats, T.procTex, T.pbrPack, {
         isMobile: isMobileDevice(),
         isEco: T.qualityMode === 'eco'
@@ -1179,6 +1226,9 @@ const GAME_ASSETS = {
       T.propsAnimated = [];
       T.envVfxMeshes = [];
       T.rainPoints = null;
+      T.bubblePoints = null;
+      T.lightningTimer = 6.0 + Math.random() * 5.0;
+      T.lightningFlashTimer = 0;
 
       T.scene.background = new THREE.Color(cfg.fog);
       T.scene.fog = new THREE.FogExp2(cfg.fog, cfg.fogDen);
@@ -1348,6 +1398,32 @@ const GAME_ASSETS = {
         T.rainPoints.userData = { totalCount: rainCount };
         applyRainDrawRange();
         T.corridorGroup.add(T.rainPoints);
+      }
+
+      if (isUnderwater) {
+        const bubbleCount = 110;
+        const bGeo = new THREE.BufferGeometry();
+        const bPos = new Float32Array(bubbleCount * 3);
+        for (let i = 0; i < bubbleCount; i++) {
+          bPos[i * 3] = (Math.random() - 0.5) * (corridorW - 1.2);
+          bPos[i * 3 + 1] = Math.random() * corridorH;
+          bPos[i * 3 + 2] = -Math.random() * 40;
+        }
+        bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+        const bMat = new THREE.PointsMaterial({
+          color: 0xbae6fd,
+          map: emberTex,
+          size: 0.30,
+          transparent: true,
+          opacity: 0.66,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          sizeAttenuation: true
+        });
+        T.bubblePoints = new THREE.Points(bGeo, bMat);
+        T.bubblePoints.userData = { totalCount: bubbleCount };
+        applyBubbleDrawRange();
+        T.corridorGroup.add(T.bubblePoints);
       }
 
       // Overhead longitudinal industrial pipes for A/C/F/G SCP containment corridors
@@ -1572,11 +1648,12 @@ const GAME_ASSETS = {
 
       // Dynamic Pulsing Emergency Lights along the corridor
       for (let i = 0; i < 3; i++) {
-        const pl = new THREE.PointLight(i === 1 ? cfg.alert : cfg.accent, 2.5, 26, 1.5);
+        const lightColor = i === 1 ? cfg.alert : cfg.accent;
+        const pl = new THREE.PointLight(lightColor, 2.5, 26, 1.5);
         pl.position.set(i === 1 ? 0 : (i === 0 ? -3.5 : 3.5), 5.6, -7 - i * 13);
         pl.castShadow = false;
         T.corridorGroup.add(pl);
-        T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.4 });
+        T.alertLights.push({ light: pl, phase: i * 2.1, baseInt: 2.4, baseColor: lightColor });
       }
 
       T.liveEnvMats = {
@@ -1837,6 +1914,79 @@ const GAME_ASSETS = {
       T.shieldPulseMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), shMat);
       T.shieldPulseMesh.visible = false;
       T.fxGroup.add(T.shieldPulseMesh);
+
+      // v9.8 Reusable 56-slot Soft-Glow 3D Particle Pool (boss rage fountain, blast door steam, crate dust)
+      T.softParticles = [];
+      const softGeo = new THREE.PlaneGeometry(1.0, 1.0);
+      const softTex = createSoftEmberTexture();
+      for (let i = 0; i < 56; i++) {
+        const sMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          map: softTex,
+          transparent: true,
+          opacity: 0.75,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const sMesh = new THREE.Mesh(softGeo, sMat);
+        sMesh.visible = false;
+        T.fxGroup.add(sMesh);
+        T.softParticles.push({
+          mesh: sMesh, mat: sMat,
+          vx: 0, vy: 0, vz: 0, drag: 0.92,
+          startSize: 0.5, endSize: 1.6, baseOpacity: 0.75,
+          life: 0, maxLife: 0.6
+        });
+      }
+
+      // v9.8 16-Group 3D Impact Spark & Cryo Crystal Shard Pool (zero GC per hit)
+      T.impactSparkPool = [];
+      T.impactSparkCursor = 0;
+      const sparkGeo = new THREE.BoxGeometry(0.07, 0.07, 0.36);
+      const shardGeo = new THREE.OctahedronGeometry(0.16, 0);
+      const impactRingGeo = new THREE.RingGeometry(0.24, 0.52, 16);
+      for (let i = 0; i < 16; i++) {
+        const grp = new THREE.Group();
+        grp.visible = false;
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const sparkMeshes = [];
+        const shardMeshes = [];
+        const shardsMeta = [];
+        for (let k = 0; k < 6; k++) {
+          const sp = new THREE.Mesh(sparkGeo, mat);
+          const sh = new THREE.Mesh(shardGeo, mat);
+          sp.visible = false;
+          sh.visible = false;
+          grp.add(sp);
+          grp.add(sh);
+          sparkMeshes.push(sp);
+          shardMeshes.push(sh);
+          shardsMeta.push({ vx: 0, vy: 0, vz: 0, rx: 0, ry: 0 });
+        }
+        const ringMesh = new THREE.Mesh(impactRingGeo, ringMat);
+        grp.add(ringMesh);
+        T.fxGroup.add(grp);
+        T.impactSparkPool.push({
+          grp, mat, ringMat, ringMesh,
+          sparkMeshes, shardMeshes, shardsMeta,
+          life: 0, maxLife: 0.4, kind: 'spark', ringMaxScale: 1.6
+        });
+      }
     }
 
     function initBranchGates() {
@@ -2004,8 +2154,151 @@ const GAME_ASSETS = {
       slot.maxLife = slot.life;
     }
 
-    function updateCamera(dt) {
+    function spawnSoftParticle(x, y, z, vx, vy, vz, colorHex, startSize, endSize, life, opacity, drag) {
+      if (!T.ready || !T.softParticles || T.softParticles.length === 0) return;
+      let slot = null;
+      for (let i = 0; i < T.softParticles.length; i++) {
+        if (T.softParticles[i].life <= 0) { slot = T.softParticles[i]; break; }
+      }
+      if (!slot) return;
+      slot.mesh.position.set(x, y, z);
+      slot.mat.color.set(colorHex || '#ffffff');
+      slot.baseOpacity = opacity != null ? opacity : 0.72;
+      slot.mat.opacity = slot.baseOpacity;
+      slot.startSize = startSize || 0.6;
+      slot.endSize = endSize || 2.0;
+      slot.mesh.scale.setScalar(slot.startSize);
+      slot.vx = vx || 0;
+      slot.vy = vy || 0;
+      slot.vz = vz || 0;
+      slot.drag = drag != null ? drag : 0.92;
+      slot.life = life || 0.75;
+      slot.maxLife = slot.life;
+      slot.mesh.visible = true;
+    }
+
+    function spawnBossRageFountain(nx, z) {
       if (!T.ready) return;
+      const wp = toWorldPos(nx, Math.min(0.68, z), 0.6);
+      const count = T.qualityMode === 'eco' ? 6 : 16;
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 0.8 + Math.random() * 1.9;
+        const col = i % 3 === 0 ? '#a855f7' : (i % 2 === 0 ? '#f97316' : '#ef4444');
+        spawnSoftParticle(
+          wp.x + Math.cos(ang) * rad,
+          0.5 + Math.random() * 2.2,
+          wp.z + Math.sin(ang) * rad * 0.6,
+          Math.cos(ang) * (1.2 + Math.random() * 2.2),
+          3.8 + Math.random() * 5.2,
+          Math.sin(ang) * (0.8 + Math.random() * 1.6),
+          col,
+          0.75 + Math.random() * 0.45,
+          2.2 + Math.random() * 1.1,
+          0.65 + Math.random() * 0.45,
+          0.82,
+          0.95
+        );
+      }
+      spawnVfx3D('vfx_s19_lava_eruption', nx, z, 2.2, 5.2, 0.75, '#ef4444');
+    }
+
+    function spawnImpactSparks3D(posObj, kind, colorHex) {
+      if (!T.ready || !T.impactSparkPool || T.impactSparkPool.length === 0) return;
+      let slot = null;
+      for (let i = 0; i < T.impactSparkPool.length; i++) {
+        const idx = (T.impactSparkCursor + i) % T.impactSparkPool.length;
+        if (T.impactSparkPool[idx].life <= 0) {
+          slot = T.impactSparkPool[idx];
+          T.impactSparkCursor = (idx + 1) % T.impactSparkPool.length;
+          break;
+        }
+      }
+      if (!slot) {
+        slot = T.impactSparkPool[T.impactSparkCursor];
+        T.impactSparkCursor = (T.impactSparkCursor + 1) % T.impactSparkPool.length;
+      }
+
+      let wx = 0, wy = 1.8, wz = -12;
+      if (posObj) {
+        if (typeof posObj.x === 'number' && typeof posObj.y === 'number' && typeof posObj.z === 'number') {
+          wx = posObj.x; wy = posObj.y; wz = posObj.z;
+        } else if (typeof posObj.screenX === 'number' && typeof posObj.screenY === 'number' && T.camera) {
+          T.ndc.set((posObj.screenX / Math.max(1, W)) * 2 - 1, -(posObj.screenY / Math.max(1, H)) * 2 + 1);
+          T.raycaster.setFromCamera(T.ndc, T.camera);
+          const p = T.raycaster.ray.origin.clone().add(T.raycaster.ray.direction.clone().multiplyScalar(18));
+          wx = p.x; wy = Math.max(0.2, p.y); wz = p.z;
+        } else if (typeof posObj.nx === 'number') {
+          const wp = toWorldPos(posObj.nx, posObj.z != null ? posObj.z : 0.45, posObj.yMeters != null ? posObj.yMeters : 1.5);
+          wx = wp.x; wy = wp.y; wz = wp.z;
+        }
+      }
+
+      const mode = kind || 'spark';
+      const isCryo = mode === 'cryo_shatter';
+      const isFlame = mode === 'flame_detonate';
+      const isWall = mode === 'wall';
+      const activeCount = T.qualityMode === 'eco' ? 3 : 6;
+      const baseCol = colorHex || (isCryo ? '#67e8f9' : (isFlame ? '#fb923c' : (isWall ? '#e2e8f0' : '#fde047')));
+
+      slot.grp.position.set(wx, wy, wz);
+      slot.grp.visible = true;
+      slot.mat.color.set(baseCol);
+      slot.mat.opacity = 0.96;
+      slot.ringMat.color.set(isCryo ? '#bae6fd' : (isFlame ? '#f97316' : baseCol));
+      slot.ringMat.opacity = 0.88;
+      slot.kind = mode;
+      slot.maxLife = isCryo ? 0.56 : (isFlame ? 0.50 : (isWall ? 0.28 : 0.34));
+      slot.life = slot.maxLife;
+      slot.ringMaxScale = isFlame ? 5.8 : (isCryo ? 4.8 : (isWall ? 1.15 : 1.75));
+      slot.ringMesh.scale.setScalar(0.35);
+      if (T.camera) slot.ringMesh.lookAt(T.camera.position);
+
+      for (let k = 0; k < 6; k++) {
+        const sp = slot.sparkMeshes[k];
+        const sh = slot.shardMeshes[k];
+        const meta = slot.shardsMeta[k];
+        if (k < activeCount) {
+          const ang = (k / activeCount) * Math.PI * 2 + Math.random() * 0.6;
+          const spd = (isCryo || isFlame) ? (4.0 + Math.random() * 5.5) : (2.6 + Math.random() * 4.4);
+          meta.vx = Math.cos(ang) * spd;
+          meta.vy = (isCryo || isFlame ? 2.2 : 1.2) + Math.random() * (isFlame ? 4.8 : 3.6);
+          meta.vz = Math.sin(ang) * spd * 0.75 + (isWall ? 1.4 : 0);
+          meta.rx = (Math.random() - 0.5) * 14;
+          meta.ry = (Math.random() - 0.5) * 14;
+          if (isCryo) {
+            sh.position.set(0, 0, 0);
+            sh.scale.setScalar(0.95 + Math.random() * 0.9);
+            sh.visible = true;
+            sp.visible = false;
+          } else {
+            sp.position.set(0, 0, 0);
+            sp.scale.set(isFlame ? 1.35 : 1.0, isFlame ? 1.35 : 1.0, isFlame ? 1.45 : 0.95);
+            sp.visible = true;
+            sh.visible = false;
+          }
+        } else {
+          sp.visible = false;
+          sh.visible = false;
+        }
+      }
+      if (isCryo && posObj && typeof posObj.nx === 'number') {
+        spawnVfx3D('vfx_s19_cryo_mist', posObj.nx, posObj.z || 0.45, posObj.yMeters || 1.6, 4.4, 0.58, '#67e8f9');
+      } else if (isFlame && posObj && typeof posObj.nx === 'number') {
+        spawnVfx3D('vfx_s19_barrel_blast', posObj.nx, posObj.z || 0.45, posObj.yMeters || 1.6, 4.8, 0.58, '#fb923c');
+      }
+    }
+
+    function triggerJustGuardPulse() {
+      if (!T.ready) return;
+      T.justGuardPulseTimer = 0.55;
+      spawnVfx3D('vfx_s19_shield_pulse', 0, 0.78, 1.85, 5.4, 0.55, '#38bdf8');
+      spawnBurst3D(0, 0.75, 1.6, '#38bdf8', 22, 6.5);
+    }
+
+    function updateCamera(dt, rawDt) {
+      if (!T.ready) return;
+      const rDt = rawDt != null ? rawDt : dt;
       const isLobby = (typeof state !== 'undefined' && state.phase === 'lobby');
       const t = (typeof state !== 'undefined') ? state.elapsed : 0;
 
@@ -2041,16 +2334,19 @@ const GAME_ASSETS = {
       let bankRoll = (typeof rail !== 'undefined' ? rail.rollAngle : 0) * 1.45;
 
       if (bossActive) {
-        // Closer cinematic 3D boss showcase orbit & swoop
+        // Closer cinematic 3D boss showcase orbit & swoop (+ Phase 2 rage zoom close-up)
         const b = state.bossEntity;
         const bwp = toWorldPos(b.nx, Math.min(0.84, Math.max(0.75, b.z)), 2.5);
         const orbitX = Math.sin(t * 0.58) * 3.85;
         const swoopZ = Math.sin(t * 0.45) * 1.1 + (b.bossAnim === 'stagger' ? -1.0 : 0);
-        camX = orbitX;
-        camY = 2.5 + Math.sin(t * 0.85) * 0.24;
-        camZ = 1.25 + swoopZ;
+        const rageZoom = (typeof state !== 'undefined' && state.bossRageZoomTimer > 0)
+          ? Math.sin(Math.min(1, state.bossRageZoomTimer / 0.75) * Math.PI)
+          : 0;
+        camX = orbitX * (1 - rageZoom * 0.65) + bwp.x * (rageZoom * 0.35);
+        camY = 2.5 + Math.sin(t * 0.85) * 0.24 + rageZoom * 0.25;
+        camZ = 1.25 + swoopZ - rageZoom * 2.15;
         lookX = bwp.x * 0.85;
-        lookY = 2.75;
+        lookY = 2.75 + rageZoom * 0.35;
         lookZ = bwp.z;
         bankRoll = -orbitX * 0.014;
       }
@@ -2061,11 +2357,50 @@ const GAME_ASSETS = {
 
       // Animate 3D Blast Doors sliding open during corridor transition
       const targetDoor = walking ? 4.2 : 0;
-      T.doorOpenAmt += (targetDoor - T.doorOpenAmt) * Math.min(1, dt * 4.0);
+      const prevDoor = T.prevDoorOpenAmt || 0;
+      T.doorOpenAmt += (targetDoor - T.doorOpenAmt) * Math.min(1, rDt * 4.0);
       if (T.doorLeft && T.doorRight) {
         T.doorLeft.position.x = -3.28 - T.doorOpenAmt;
         T.doorRight.position.x = 3.28 + T.doorOpenAmt;
       }
+      // v9.8 Sector A/B Blast Door Pressure-Release White Steam
+      const isSteamSector = T.currentTheme === 're_corridor' || T.currentTheme === 'corridor' || T.currentTheme === 'reactor';
+      if (isSteamSector) {
+        if (prevDoor < 0.15 && T.doorOpenAmt >= 0.15) {
+          if (typeof AudioEngine !== 'undefined' && AudioEngine.sfxBlastDoor) AudioEngine.sfxBlastDoor();
+          const burstN = T.qualityMode === 'eco' ? 3 : 8;
+          for (let s = 0; s < burstN; s++) {
+            const side = s % 2 === 0 ? -1 : 1;
+            spawnSoftParticle(
+              side * (0.15 + Math.random() * 0.35),
+              0.9 + Math.random() * 6.4,
+              -41.2,
+              side * (1.8 + Math.random() * 2.8),
+              0.6 + Math.random() * 1.4,
+              3.2 + Math.random() * 3.8,
+              s % 3 === 0 ? '#e0f2fe' : '#f1f5f9',
+              0.9, 3.0, 0.85 + Math.random() * 0.35, 0.62, 0.90
+            );
+          }
+        } else if (targetDoor > 0.5 && T.doorOpenAmt < 3.6 && T.doorOpenAmt > prevDoor + 0.001) {
+          T.doorSteamCd -= rDt;
+          if (T.doorSteamCd <= 0) {
+            T.doorSteamCd = T.qualityMode === 'eco' ? 0.14 : 0.045;
+            const side = Math.random() < 0.5 ? -1 : 1;
+            spawnSoftParticle(
+              side * (T.doorOpenAmt * 0.35 + 0.1),
+              0.8 + Math.random() * 6.2,
+              -41.0,
+              side * (1.2 + Math.random() * 2.2),
+              0.4 + Math.random() * 1.1,
+              2.6 + Math.random() * 3.2,
+              '#f1f5f9',
+              0.8, 2.6, 0.72, 0.55, 0.91
+            );
+          }
+        }
+      }
+      T.prevDoorOpenAmt = T.doorOpenAmt;
 
       // Scroll active PBR floor texture set synchronously so emissive/bump/roughness stay aligned
       if (T.activeFloorSet) {
@@ -2228,9 +2563,30 @@ const GAME_ASSETS = {
         }
         // Sync Boss 3D Energy Halo, SCP-001 Holy Pillar & 3D Weakpoint Orbs!
         if (e.isBoss) {
+          const isP2 = !!e.phase2Triggered;
           if (entry.bossHalo) {
-            entry.bossHalo.rotation.z += dt * 1.4;
-            entry.bossHalo.rotation.x = Math.sin(state.elapsed * 2.2) * 0.35;
+            entry.bossHalo.rotation.z += dt * (isP2 ? 3.4 : 1.4);
+            entry.bossHalo.rotation.x = Math.sin(state.elapsed * (isP2 ? 4.2 : 2.2)) * (isP2 ? 0.5 : 0.35);
+            if (isP2) {
+              entry.bossHalo.material.color.setHex(0xef4444);
+              entry.bossHalo.scale.setScalar(1.0 + 0.14 * Math.sin(state.elapsed * 10));
+            }
+          }
+          if (isP2) {
+            T.bossRageFountainCd -= dt;
+            if (T.bossRageFountainCd <= 0) {
+              T.bossRageFountainCd = T.qualityMode === 'eco' ? 0.28 : 0.14;
+              const col = Math.random() < 0.35 ? '#a855f7' : (Math.random() < 0.5 ? '#f97316' : '#ef4444');
+              spawnSoftParticle(
+                wp.x + (Math.random() - 0.5) * 3.4,
+                0.6 + Math.random() * 1.8,
+                wp.z + (Math.random() - 0.5) * 1.4,
+                (Math.random() - 0.5) * 2.2,
+                3.4 + Math.random() * 3.8,
+                (Math.random() - 0.5) * 1.2,
+                col, 0.7, 2.0, 0.65, 0.78, 0.95
+              );
+            }
           }
           if (entry.holyPillar) {
             if (!entry.holyPillar.hasTex && T.vfxPack && T.vfxPack.getCachedTexture) {
@@ -2274,8 +2630,8 @@ const GAME_ASSETS = {
               const be = bs[b];
               item.orbGrp.visible = true;
               item.orbGrp.position.set(be.offX * wMeters, hMeters * (0.56 - be.offY), 0.45);
-              item.ring.rotation.z += dt * 4.5;
-              item.ring.rotation.x += dt * 2.2;
+              item.ring.rotation.z += dt * (isP2 ? 9.0 : 4.5);
+              item.ring.rotation.x += dt * (isP2 ? 4.4 : 2.2);
               if (item.lockMat && !item.lockMat.map && T.vfxPack && T.vfxPack.getCachedTexture) {
                 const lt = T.vfxPack.getCachedTexture('vfx_s19_weakpoint_lock');
                 if (lt) {
@@ -2285,8 +2641,8 @@ const GAME_ASSETS = {
                   item.lockMat.needsUpdate = true;
                 }
               }
-              if (item.lockPlane) item.lockPlane.rotation.z -= dt * 2.4;
-              const psc = 0.92 + 0.16 * Math.sin(state.elapsed * 9 + b);
+              if (item.lockPlane) item.lockPlane.rotation.z -= dt * (isP2 ? 5.0 : 2.4);
+              const psc = 0.92 + (isP2 ? 0.22 : 0.16) * Math.sin(state.elapsed * (isP2 ? 15 : 9) + b);
               item.orbGrp.scale.setScalar(psc);
               item.core.userData = { type: 'bullseye', uid: e.uid, bullIdx: b };
               T.rayTargets.push(item.core);
@@ -2380,6 +2736,178 @@ const GAME_ASSETS = {
         if (!activeBarrels.has(uid)) {
           T.dynamicGroup.remove(bm.grp);
           T.barrelMeshes.delete(uid);
+        }
+      }
+
+      // 2b. Sync 3D Interactive Tactical Traps (#54 hanging_crate & tesla_gate + #56 vfx_s19_tesla_arc)
+      const activeTraps = new Set();
+      const trapList = state.traps || [];
+      for (let i = 0; i < trapList.length; i++) {
+        const tr = trapList[i];
+        activeTraps.add(tr.uid);
+        let tm = T.trapMeshes.get(tr.uid);
+        if (!tm) {
+          const grp = new THREE.Group();
+          if (tr.kind === 'hanging_crate') {
+            const box = new THREE.Mesh(
+              new THREE.BoxGeometry(1.75, 1.45, 1.45),
+              new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45, metalness: 0.72, emissive: 0x7f1d1d, emissiveIntensity: 0.2 })
+            );
+            box.userData = { type: 'trap', uid: tr.uid, kind: 'hanging_crate' };
+            const refMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+            const refPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), refMat);
+            refPlane.visible = false;
+            refPlane.userData = { type: 'trap', uid: tr.uid, kind: 'hanging_crate' };
+            const cable = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+            );
+            cable.position.set(0, 2.2, 0);
+            cable.userData = { type: 'trap', uid: tr.uid, kind: 'hanging_crate' };
+            const winchRing = new THREE.Mesh(
+              new THREE.TorusGeometry(0.45, 0.06, 8, 18),
+              new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            winchRing.position.set(0, 1.45, 0.2);
+            winchRing.userData = { type: 'trap', uid: tr.uid, kind: 'hanging_crate' };
+            const hitSphere = new THREE.Mesh(
+              new THREE.SphereGeometry(0.75, 8, 8),
+              new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+            );
+            hitSphere.position.set(0, 1.45, 0.1);
+            hitSphere.userData = { type: 'trap', uid: tr.uid, kind: 'hanging_crate' };
+            grp.add(box, refPlane, cable, winchRing, hitSphere);
+            if (T.tripoPack && T.tripoPack.ready && T.tripoPack.assets && T.tripoPack.assets[TRIPO_PROP_KEYS.hangingCrate]) {
+              T.tripoPack.getRefTexture(TRIPO_PROP_KEYS.hangingCrate).then((tex) => {
+                if (tex && refMat) {
+                  refMat.map = tex;
+                  refMat.needsUpdate = true;
+                  refPlane.visible = true;
+                  box.visible = false;
+                }
+              });
+            }
+            T.dynamicGroup.add(grp);
+            tm = { grp, kind: 'hanging_crate', box, refPlane, cable, winchRing, hitSphere };
+          } else {
+            const pGeo = new THREE.BoxGeometry(0.95, 5.2, 0.95);
+            const pMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.78, emissive: 0x0ea5e9, emissiveIntensity: 0.22 });
+            const pillarL = new THREE.Mesh(pGeo, pMat);
+            pillarL.position.set(-4.3, 2.6, 0);
+            const pillarR = new THREE.Mesh(pGeo, pMat);
+            pillarR.position.set(4.3, 2.6, 0);
+            const gTexMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+            const gatePlaneL = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 5.0), gTexMat);
+            gatePlaneL.position.set(-4.3, 2.5, 0.52);
+            gatePlaneL.visible = false;
+            const gatePlaneR = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 5.0), gTexMat);
+            gatePlaneR.position.set(4.3, 2.5, 0.52);
+            gatePlaneR.visible = false;
+            const sx = (tr.switchSide || 1) * 3.55;
+            const switchBox = new THREE.Mesh(
+              new THREE.BoxGeometry(0.55, 0.75, 0.55),
+              new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            switchBox.position.set(sx, 2.65, 0.35);
+            switchBox.userData = { type: 'trap', uid: tr.uid, kind: 'tesla_gate' };
+            const switchRing = new THREE.Mesh(
+              new THREE.TorusGeometry(0.68, 0.07, 8, 20),
+              new THREE.MeshBasicMaterial({ color: 0xfde047 })
+            );
+            switchRing.position.set(sx, 2.65, 0.45);
+            switchRing.userData = { type: 'trap', uid: tr.uid, kind: 'tesla_gate' };
+            const hitSphere = new THREE.Mesh(
+              new THREE.SphereGeometry(1.05, 8, 8),
+              new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+            );
+            hitSphere.position.set(sx, 2.65, 0.35);
+            hitSphere.userData = { type: 'trap', uid: tr.uid, kind: 'tesla_gate' };
+            const arcMat = new THREE.MeshBasicMaterial({
+              color: 0x38bdf8, transparent: true, opacity: 0.9,
+              blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            const arcPlane = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 2.6), arcMat);
+            arcPlane.position.set(0, 2.45, 0.1);
+            arcPlane.visible = false;
+            const makeBolt = (col) => {
+              const pts = [];
+              for (let k = 0; k < 12; k++) pts.push(new THREE.Vector3(-4.2 + (8.4 * k) / 11, 2.5, 0.2));
+              const bg = new THREE.BufferGeometry().setFromPoints(pts);
+              const bl = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.95 }));
+              bl.visible = false;
+              return { line: bl, geo: bg };
+            };
+            const boltA = makeBolt(0x7dd3fc);
+            const boltB = makeBolt(0xfde047);
+            grp.add(pillarL, pillarR, gatePlaneL, gatePlaneR, switchBox, switchRing, hitSphere, arcPlane, boltA.line, boltB.line);
+            if (T.tripoPack && T.tripoPack.ready && T.tripoPack.assets && T.tripoPack.assets[TRIPO_PROP_KEYS.teslaGate]) {
+              T.tripoPack.getRefTexture(TRIPO_PROP_KEYS.teslaGate).then((tex) => {
+                if (tex && gTexMat) {
+                  gTexMat.map = tex;
+                  gTexMat.needsUpdate = true;
+                  gatePlaneL.visible = true;
+                  gatePlaneR.visible = true;
+                }
+              });
+            }
+            if (T.vfxPack && T.vfxPack.getVfxTexture) {
+              T.vfxPack.getVfxTexture('vfx_s19_tesla_arc').then((tex) => {
+                if (tex && arcMat) {
+                  arcMat.map = tex;
+                  arcMat.color.setHex(0xffffff);
+                  arcMat.needsUpdate = true;
+                }
+              });
+            }
+            T.dynamicGroup.add(grp);
+            tm = { grp, kind: 'tesla_gate', switchBox, switchRing, hitSphere, arcPlane, arcMat, boltA, boltB };
+          }
+          T.trapMeshes.set(tr.uid, tm);
+        }
+        const wp = toWorldPos(tr.kind === 'tesla_gate' ? 0 : tr.nx, tr.z, tr.kind === 'hanging_crate' ? tr.y : 0);
+        tm.grp.position.set(wp.x, wp.y, wp.z);
+        if (tr.kind === 'hanging_crate') {
+          const armed = tr.state === 'armed';
+          tm.cable.visible = armed;
+          tm.winchRing.visible = armed;
+          tm.hitSphere.visible = armed;
+          if (armed) {
+            tm.winchRing.rotation.z += dt * 3.8;
+            tm.winchRing.scale.setScalar(0.92 + 0.16 * Math.sin(state.elapsed * 10 + tr.uid));
+            T.rayTargets.push(tm.hitSphere, tm.cable, tm.winchRing, tm.box);
+            if (tm.refPlane && tm.refPlane.visible) T.rayTargets.push(tm.refPlane);
+          }
+        } else {
+          const armed = tr.state === 'armed';
+          const active = tr.state === 'active';
+          tm.switchRing.visible = armed;
+          tm.switchBox.material.color.setHex(active ? 0xfde047 : (tr.hitFlash > 0 ? 0xffffff : 0x38bdf8));
+          if (armed) {
+            tm.switchRing.rotation.z += dt * 3.4;
+            tm.switchRing.scale.setScalar(0.94 + 0.15 * Math.sin(state.elapsed * 9 + tr.uid));
+            T.rayTargets.push(tm.hitSphere, tm.switchBox, tm.switchRing);
+          }
+          tm.arcPlane.visible = active;
+          tm.boltA.line.visible = active;
+          tm.boltB.line.visible = active;
+          if (active) {
+            tm.arcMat.opacity = 0.65 + 0.32 * Math.abs(Math.sin(state.elapsed * 32));
+            [tm.boltA, tm.boltB].forEach((bObj, bi) => {
+              const attr = bObj.geo.attributes.position;
+              for (let k = 0; k < 12; k++) {
+                const f = k / 11;
+                const jit = (k === 0 || k === 11) ? 0 : (bi === 0 ? 0.85 : 0.62);
+                attr.setXYZ(k, -4.2 + 8.4 * f, 2.45 + (Math.random() - 0.5) * jit * 2.0, 0.2 + (Math.random() - 0.5) * jit);
+              }
+              attr.needsUpdate = true;
+            });
+          }
+        }
+      }
+      for (const [uid, tm] of T.trapMeshes.entries()) {
+        if (!activeTraps.has(uid)) {
+          T.dynamicGroup.remove(tm.grp);
+          T.trapMeshes.delete(uid);
         }
       }
 
@@ -2517,22 +3045,43 @@ const GAME_ASSETS = {
       }
     }
 
-    function updateFx(dt) {
+    function updateFx(dt, rawDt) {
       if (!T.ready) return;
+      const rDt = rawDt != null ? rawDt : dt;
       const t = (typeof state !== 'undefined') ? state.elapsed : 0;
+      const isPhase2Boss = (typeof state !== 'undefined' && state.bossEntity && state.bossEntity.hp > 0 && !!state.bossEntity.phase2Triggered);
 
-      // Emergency pulsing lights & PBR metallic-framed warning light bands
+      // Emergency pulsing lights & PBR metallic-framed warning light bands (+ Phase 2 crimson override)
       for (let i = 0; i < T.alertLights.length; i++) {
         const al = T.alertLights[i];
-        al.light.intensity = al.baseInt * (0.65 + 0.45 * Math.sin(t * 4.5 + al.phase));
+        if (isPhase2Boss) {
+          al.light.color.setHex(0xef4444);
+          al.light.intensity = al.baseInt * (1.15 + 0.65 * Math.sin(t * 9.5 + al.phase));
+        } else {
+          if (al.baseColor !== undefined) al.light.color.setHex(al.baseColor);
+          al.light.intensity = al.baseInt * (0.65 + 0.45 * Math.sin(t * 4.5 + al.phase));
+        }
       }
       if (T.liveEnvMats && T.liveEnvMats.pillarMats) {
         const pm = T.liveEnvMats.pillarMats;
-        if (pm.warnBandMat) pm.warnBandMat.emissiveIntensity = 1.05 + 0.55 * Math.sin(t * 3.6);
+        if (pm.warnBandMat) pm.warnBandMat.emissiveIntensity = (isPhase2Boss ? 1.45 : 1.05) + 0.55 * Math.sin(t * (isPhase2Boss ? 9.5 : 3.6));
         if (pm.accentBandMat) pm.accentBandMat.emissiveIntensity = 0.95 + 0.35 * Math.sin(t * 2.4 + 1.0);
       }
+      if (T.ambientLight && !T.rainPoints) {
+        if (isPhase2Boss) {
+          T.ambientLight.color.setHex(0xfca5a5);
+          T.ambientLight.intensity = 0.88 + 0.24 * Math.sin(t * 8.8);
+        } else if (T.currentTheme === 'underwater') {
+          T.ambientLight.color.setHex(0x93e5ff);
+          T.ambientLight.intensity = 0.84 + 0.18 * Math.sin(t * 1.6);
+          if (T.hemiLight) T.hemiLight.intensity = 0.74 + 0.14 * Math.sin(t * 1.6 + 0.9);
+        } else {
+          T.ambientLight.color.setHex(0xdbeafe);
+          T.ambientLight.intensity = 0.85;
+        }
+      }
       if (T.muzzleFlashTimer > 0 && T.qualityMode !== 'eco') {
-        T.muzzleFlashTimer = Math.max(0, T.muzzleFlashTimer - dt);
+        T.muzzleFlashTimer = Math.max(0, T.muzzleFlashTimer - rDt);
         const mf = T.muzzleFlashTimer / 0.06;
         T.muzzleLight.intensity = mf * mf * 7.5;
       } else if (T.muzzleLight && T.muzzleLight.intensity > 0) {
@@ -2552,10 +3101,23 @@ const GAME_ASSETS = {
         ep.needsUpdate = true;
       }
 
+      // v9.8 E-Zone Underwater Rising Bubbles
+      if (T.bubblePoints) {
+        const bp = T.bubblePoints.geometry.attributes.position;
+        for (let i = 0; i < bp.count; i++) {
+          let y = bp.getY(i) + dt * (0.72 + (i % 5) * 0.20);
+          let x = bp.getX(i) + Math.sin(t * 1.3 + i) * dt * 0.32;
+          if (y > 8.4) y = 0.15;
+          bp.setY(i, y); bp.setX(i, x);
+        }
+        bp.needsUpdate = true;
+      }
+
       // Continuous Arcade 3D Lightning Chain & Thick Laser Beams (Hold-to-Sweep!)
       const playersArr = (typeof state !== 'undefined' && state.phase === 'playing')
         ? (settings.players === 2 ? [state.p1, state.p2] : [state.p1])
         : [];
+      const widenMul = 1 + ((typeof metaData !== 'undefined' && metaData.lv && metaData.lv.beam_widen) || 0) * 0.22;
       for (let bIdx = 0; bIdx < T.contBeams.length; bIdx++) {
         const cb = T.contBeams[bIdx];
         const pl = playersArr[bIdx];
@@ -2592,8 +3154,8 @@ const GAME_ASSETS = {
         const len = startWorld.distanceTo(endWorld);
 
         const pulse = 0.85 + 0.35 * Math.sin(t * 42 + bIdx);
-        const coreThick = bMode === 1 ? 2.25 : (bMode === 2 ? 0.72 : 1.05);
-        const haloThick = bMode === 1 ? 2.85 : (bMode === 2 ? 1.15 : 1.35);
+        const coreThick = (bMode === 1 ? 2.25 : (bMode === 2 ? 0.72 : 1.05)) * widenMul;
+        const haloThick = (bMode === 1 ? 2.85 : (bMode === 2 ? 1.15 : 1.35)) * widenMul;
 
         cb.coreMat.color.set(primaryCol);
         cb.coreMesh.position.copy(mid);
@@ -2619,7 +3181,7 @@ const GAME_ASSETS = {
             cb.vfxBeamPlane.position.copy(mid);
             cb.vfxBeamPlane.lookAt(endWorld);
             cb.vfxBeamPlane.rotateY(Math.PI * 0.5);
-            const ribbonH = bMode === 1 ? 1.65 : (bMode === 2 ? 0.95 : 1.35);
+            const ribbonH = (bMode === 1 ? 1.65 : (bMode === 2 ? 0.95 : 1.35)) * widenMul;
             cb.vfxBeamPlane.scale.set(len, ribbonH * (isOd ? 1.45 : pulse), 1);
             cb.vfxBeamMat.opacity = isOd ? 0.95 : 0.72;
             cb.vfxBeamPlane.visible = true;
@@ -2707,7 +3269,7 @@ const GAME_ASSETS = {
         }
       }
 
-      // Storm rain & lightning for Sector 08
+      // Storm rain & 6~11s distant lightning (80ms bright flash) for Sector 08
       if (T.rainPoints) {
         const pos = T.rainPoints.geometry.attributes.position;
         for (let i = 0; i < pos.count; i++) {
@@ -2716,12 +3278,26 @@ const GAME_ASSETS = {
           pos.setY(i, y);
         }
         pos.needsUpdate = true;
-        T.lightningTimer -= dt;
-        if (T.lightningTimer <= 0) {
-          T.lightningTimer = 3.5 + Math.random() * 5.0;
-          T.ambientLight.intensity = 2.4;
+        if (T.lightningFlashTimer > 0) {
+          T.lightningFlashTimer = Math.max(0, T.lightningFlashTimer - rDt);
+          if (T.ambientLight) { T.ambientLight.color.setHex(0xf0f9ff); T.ambientLight.intensity = 3.2; }
+          if (T.dirLight) T.dirLight.intensity = 2.4;
+          if (T.scene && T.scene.background && T.scene.background.setHex) T.scene.background.setHex(0x475569);
         } else {
-          T.ambientLight.intensity += (0.85 - T.ambientLight.intensity) * Math.min(1, dt * 6);
+          T.lightningTimer -= rDt;
+          if (T.lightningTimer <= 0) {
+            T.lightningTimer = (T.qualityMode === 'eco' ? 8.0 : 6.0) + Math.random() * 5.0;
+            T.lightningFlashTimer = 0.08;
+            if (typeof state !== 'undefined') state.lightningScreenFlash = 0.08;
+            if (typeof AudioEngine !== 'undefined' && AudioEngine.sfxThunder) AudioEngine.sfxThunder();
+          } else {
+            if (T.ambientLight) {
+              T.ambientLight.color.setHex(isPhase2Boss ? 0xfca5a5 : 0xdbeafe);
+              T.ambientLight.intensity += (0.85 - T.ambientLight.intensity) * Math.min(1, rDt * 10);
+            }
+            if (T.dirLight) T.dirLight.intensity += (0.8 - T.dirLight.intensity) * Math.min(1, rDt * 10);
+            if (T.scene && T.scene.background && T.scene.background.setHex) T.scene.background.setHex(0x170f22);
+          }
         }
       }
 
@@ -2738,6 +3314,54 @@ const GAME_ASSETS = {
         p.mesh.rotation.x += dt * 8;
         p.mesh.rotation.y += dt * 6;
         p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+      }
+
+      // v9.8 Soft-Glow 3D Particle Pool (boss rage fountain, blast door steam, crate dust)
+      if (T.softParticles) {
+        for (let i = 0; i < T.softParticles.length; i++) {
+          const sp = T.softParticles[i];
+          if (sp.life <= 0) continue;
+          sp.life -= rDt;
+          if (sp.life <= 0) { sp.mesh.visible = false; continue; }
+          const prog = 1 - (sp.life / sp.maxLife);
+          const dragMul = Math.pow(sp.drag, rDt * 60);
+          sp.vx *= dragMul;
+          sp.vy *= dragMul;
+          sp.vz *= dragMul;
+          sp.mesh.position.x += sp.vx * rDt;
+          sp.mesh.position.y += sp.vy * rDt;
+          sp.mesh.position.z += sp.vz * rDt;
+          if (T.camera) sp.mesh.lookAt(T.camera.position);
+          sp.mesh.scale.setScalar(sp.startSize + (sp.endSize - sp.startSize) * prog);
+          sp.mat.opacity = Math.max(0, (1 - prog) * sp.baseOpacity);
+        }
+      }
+
+      // v9.8 16-Group 3D Impact Spark & Cryo Crystal Shard Pool
+      if (T.impactSparkPool) {
+        for (let i = 0; i < T.impactSparkPool.length; i++) {
+          const pool = T.impactSparkPool[i];
+          if (pool.life <= 0) continue;
+          pool.life -= dt;
+          if (pool.life <= 0) { pool.grp.visible = false; continue; }
+          const prog = 1 - (pool.life / pool.maxLife);
+          const fade = Math.max(0, 1 - prog);
+          pool.mat.opacity = fade * 0.96;
+          pool.ringMat.opacity = fade * 0.88;
+          pool.ringMesh.scale.setScalar(0.35 + prog * pool.ringMaxScale);
+          if (T.camera) pool.ringMesh.lookAt(T.camera.position);
+          for (let k = 0; k < 6; k++) {
+            const meta = pool.shardsMeta[k];
+            const mesh = pool.kind === 'cryo_shatter' ? pool.shardMeshes[k] : pool.sparkMeshes[k];
+            if (!mesh.visible) continue;
+            meta.vy -= 11.5 * dt;
+            mesh.position.x += meta.vx * dt;
+            mesh.position.y += meta.vy * dt;
+            mesh.position.z += meta.vz * dt;
+            mesh.rotation.x += meta.rx * dt;
+            mesh.rotation.y += meta.ry * dt;
+          }
+        }
       }
 
       // 3D Tracers
@@ -2782,10 +3406,11 @@ const GAME_ASSETS = {
         }
       }
 
-      // #56 Camera-front Shield Pulse Ring
+      // #56 Camera-front Shield Pulse Ring (+ Just Guard reflect shockwave burst)
+      if (T.justGuardPulseTimer > 0) T.justGuardPulseTimer = Math.max(0, T.justGuardPulseTimer - rDt);
       if (T.shieldPulseMesh && T.camera) {
         const shieldOn = (typeof state !== 'undefined' && state.phase === 'playing') &&
-          (state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0 || state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0);
+          (T.justGuardPulseTimer > 0 || state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0 || state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0);
         if (shieldOn) {
           if (!T.shieldPulseMesh.material.map && T.vfxPack && T.vfxPack.getCachedTexture) {
             const stex = T.vfxPack.getCachedTexture('vfx_s19_shield_pulse');
@@ -2798,8 +3423,16 @@ const GAME_ASSETS = {
           const forward = new THREE.Vector3(0, 0, -3.2).applyQuaternion(T.camera.quaternion);
           T.shieldPulseMesh.position.copy(T.camera.position).add(forward);
           T.shieldPulseMesh.quaternion.copy(T.camera.quaternion);
-          T.shieldPulseMesh.rotation.z += dt * 1.1;
-          T.shieldPulseMesh.material.opacity = 0.24 + 0.14 * Math.sin(t * 7.5);
+          if (T.justGuardPulseTimer > 0) {
+            const jp = 1 - (T.justGuardPulseTimer / 0.55);
+            T.shieldPulseMesh.rotation.z += rDt * 4.5;
+            T.shieldPulseMesh.scale.setScalar(0.95 + jp * 1.45);
+            T.shieldPulseMesh.material.opacity = Math.max(0, (1 - jp) * 0.85);
+          } else {
+            T.shieldPulseMesh.rotation.z += dt * 1.1;
+            T.shieldPulseMesh.scale.setScalar(1.0);
+            T.shieldPulseMesh.material.opacity = 0.24 + 0.14 * Math.sin(t * 7.5);
+          }
           T.shieldPulseMesh.visible = true;
         } else {
           T.shieldPulseMesh.visible = false;
@@ -2813,8 +3446,8 @@ const GAME_ASSETS = {
       T.raycaster.setFromCamera(T.ndc, T.camera);
       const hits = T.raycaster.intersectObjects(T.rayTargets, false);
       if (!hits || hits.length === 0) return null;
-      // Prioritize bullseyes & projectiles if overlapping
-      const prio = hits.find(h => h.object.userData && (h.object.userData.type === 'bullseye' || h.object.userData.type === 'projectile'));
+      // Prioritize bullseyes, projectiles & interactive traps if overlapping
+      const prio = hits.find(h => h.object.userData && (h.object.userData.type === 'bullseye' || h.object.userData.type === 'projectile' || h.object.userData.type === 'trap'));
       const hit = prio || hits[0];
       return {
         data: hit.object.userData,
@@ -2823,15 +3456,16 @@ const GAME_ASSETS = {
       };
     }
 
-    function render(dt) {
+    function render(dt, rawDt) {
       if (!T.ready || T.contextLost) return;
       if (T.renderer && T.renderer.getContext && T.renderer.getContext().isContextLost()) {
         handleWebglContextLost();
         return;
       }
-      try { updateCamera(dt); } catch (err) { reportRuntimeError('3D Cam', err); }
+      const rDt = rawDt != null ? rawDt : dt;
+      try { updateCamera(dt, rDt); } catch (err) { reportRuntimeError('3D Cam', err); }
       try { syncEntities(dt); } catch (err) { reportRuntimeError('3D Sync', err); }
-      try { updateFx(dt); } catch (err) { reportRuntimeError('3D Fx', err); }
+      try { updateFx(dt, rDt); } catch (err) { reportRuntimeError('3D Fx', err); }
       try { T.renderer.render(T.scene, T.camera); } catch (err) { reportRuntimeError('3D Draw', err); }
     }
 
@@ -2959,7 +3593,7 @@ const GAME_ASSETS = {
         T.vfxPack = pack || null;
         syncEnvVfxTextures();
         if (T.vfxPack && T.vfxPack.getVfxTexture) {
-          ['vfx_s19_beam_laser', 'vfx_s19_chain_lightning', 'vfx_s19_plasma_wave', 'vfx_s19_holy_pillar', 'vfx_s19_weakpoint_lock', 'vfx_s19_shield_pulse', 'vfx_s19_barrel_blast', 'vfx_s19_cryo_mist', 'vfx_s19_lava_eruption'].forEach((k) => {
+          ['vfx_s19_beam_laser', 'vfx_s19_chain_lightning', 'vfx_s19_plasma_wave', 'vfx_s19_holy_pillar', 'vfx_s19_weakpoint_lock', 'vfx_s19_shield_pulse', 'vfx_s19_barrel_blast', 'vfx_s19_cryo_mist', 'vfx_s19_lava_eruption', 'vfx_s19_tesla_arc'].forEach((k) => {
             T.vfxPack.getVfxTexture(k);
           });
         }
@@ -2969,6 +3603,23 @@ const GAME_ASSETS = {
         syncEnvVfxTextures();
       },
       spawnVfx3D,
+      spawnSoftParticle,
+      spawnBossRageFountain,
+      spawnImpactSparks3D,
+      triggerJustGuardPulse,
+      getV98Diagnostics() {
+        return {
+          version: '9.8.0',
+          impactSparkPoolSize: T.impactSparkPool ? T.impactSparkPool.length : 0,
+          softParticlePoolSize: T.softParticles ? T.softParticles.length : 0,
+          activeTraps: (typeof state !== 'undefined' && state.traps) ? state.traps.length : 0,
+          slowMoTimer: (typeof state !== 'undefined') ? +(state.slowMoTimer || 0).toFixed(3) : 0,
+          slowMoScale: (typeof state !== 'undefined') ? (state.slowMoScale || 1.0) : 1.0,
+          bossPhase2: !!(typeof state !== 'undefined' && state.bossEntity && state.bossEntity.phase2Triggered),
+          highPolyGlbActive: T.highPolyGlbActive,
+          dpr: getEffectiveDpr()
+        };
+      },
       BOSS_GLB_FILES,
       AVAILABLE_BOSS_GLBS,
       EXP_BOSS_3D_MAP,
@@ -3110,7 +3761,7 @@ const GAME_ASSETS = {
     state.bossSpawned = false;
     state.bossEntity = null;
     state.firstCounterSpawned = false;
-    state.enemies = []; state.projectiles = []; state.crates = []; state.allies = [];
+    state.enemies = []; state.projectiles = []; state.crates = []; state.traps = []; state.allies = [];
     activePointers.clear();
     state.p1.firing = false; state.p2.firing = false;
 
@@ -3223,8 +3874,9 @@ const GAME_ASSETS = {
     state.shotsFired = 0; state.shotsHit = 0;
     state.hurtFlash = 0; state.flashTimer = 0; state.slashFxTimer = 0; state.shakeTimer = 0;
     state.spawnTimer = 0.8; state.crateTimer = 7.0; state.rescueTimer = 11.5; state.elapsed = 0;
-    state.particles = []; state.floats = []; state.beams = []; state.barrels = []; state.deathGhosts = []; state.vfxSprites = []; state.shockwaves = []; state.shells = []; state.edgePulse = { timer: 0, maxTimer: 0.4, color: '#38bdf8' }; state.bossStrobeTimer = 0;
-    state.branchChoice = null; state.barrelTimer = 6.2; state.hitstopTimer = 0; state.medalTimer = 0;
+    state.particles = []; state.floats = []; state.beams = []; state.barrels = []; state.traps = []; state.deathGhosts = []; state.vfxSprites = []; state.shockwaves = []; state.shells = []; state.edgePulse = { timer: 0, maxTimer: 0.4, color: '#38bdf8' }; state.bossStrobeTimer = 0;
+    state.branchChoice = null; state.barrelTimer = 6.2; state.trapTimer = 10.0; state.hitstopTimer = 0; state.medalTimer = 0;
+    state.slowMoTimer = 0; state.slowMoScale = 1.0; state.slowMoMode = ''; state.bossRageZoomTimer = 0; state.bossRageBannerTimer = 0; state.lightningScreenFlash = 0; state.justGuardBannerTimer = 0; state.scp500Used = false;
     state.hsStreak = 0; state.barrelKills = 0; state.perfectDodges = 0; state.routeLog = []; state.seenTips = {};
     rail.vanishOffset = 0; rail.rollAngle = 0; rail.depthScroll = 0; rail.stepClock = 0;
 
@@ -3438,10 +4090,108 @@ const GAME_ASSETS = {
     showTipOnce('barrel', kind === 'cryo' ? '發現「❄ 液氮冷凍桶」！點爆可大範圍凍結周圍怪獸！' : '發現「☢ 高爆燃料桶」！點爆可大範圍炸飛周圍怪獸！');
   }
 
-  // Fix #3: Time-Crisis Style Tactical Dodge / Guard (1.35s guard, 7s cooldown)
+  // v9.8 Interactive 3D Tactical Traps (#54 hanging_crate & tesla_gate + #56 vfx_s19_tesla_arc)
+  function spawnHangingCrateTrap(customNx, customZ) {
+    let targetNx = customNx;
+    let targetZ = customZ;
+    if (targetNx === undefined) {
+      const cand = state.enemies.find((en) => !en.isBoss && en.hp > 0 && en.z >= 0.2 && en.z <= 0.72);
+      targetNx = cand ? Math.max(-0.55, Math.min(0.55, cand.nx)) : ((Math.random() - 0.5) * 0.44);
+    }
+    if (targetZ === undefined) targetZ = 0.42 + Math.random() * 0.16;
+    const trap = {
+      uid: nextUid++,
+      kind: 'hanging_crate',
+      state: 'armed',
+      nx: targetNx,
+      z: targetZ,
+      y: 5.4,
+      vy: 0,
+      hp: 22,
+      maxHp: 22,
+      life: 22.0,
+      hitFlash: 0,
+      ownerPlayer: null
+    };
+    state.traps.push(trap);
+    showTipOnce('trap_crate', '發現「懸吊鋼鐵貨櫃」！射斷上方紅光吊索砸扁怪潮、拿 +5 連擊！');
+    return trap;
+  }
+
+  function spawnTeslaGateTrap(customZ) {
+    const zVal = customZ !== undefined ? customZ : (0.46 + Math.random() * 0.14);
+    const trap = {
+      uid: nextUid++,
+      kind: 'tesla_gate',
+      state: 'armed',
+      nx: 0,
+      switchSide: Math.random() < 0.5 ? -1 : 1,
+      z: zVal,
+      hp: 22,
+      maxHp: 22,
+      life: 24.0,
+      activeTimer: 0,
+      tickTimer: 0,
+      hitFlash: 0,
+      ownerPlayer: null
+    };
+    state.traps.push(trap);
+    showTipOnce('trap_tesla', '發現「高壓電網閘門柱」！射擊側邊發光開關釋放 3 秒連鎖電弧！');
+    return trap;
+  }
+
+  function spawnTestInteractiveTraps() {
+    if (state.phase === 'paused') closePause();
+    else if (state.phase === 'lobby' || state.phase === 'gameover' || state.phase === 'victory') startGame();
+    state.phase = 'playing';
+    dom.cutsceneBar.classList.remove('show');
+    rail.walking = false;
+    state.traps = (state.traps || []).filter((t) => t.state === 'armed' && t.kind === 'none');
+    const cTrap = spawnHangingCrateTrap(-0.18, 0.48);
+    const tTrap = spawnTeslaGateTrap(0.56);
+    tTrap.switchSide = 1;
+    // Ensure a few targets stand beneath/near the traps for immediate verification
+    const nonBossCount = state.enemies.filter((e) => !e.isBoss && e.hp > 0).length;
+    if (nonBossCount < 3) {
+      spawnEnemy('e_infected', -0.22, 0.48);
+      spawnEnemy('e_scp0492', -0.06, 0.50);
+      spawnEnemy('e_scp3008', 0.14, 0.55);
+      spawnEnemy('e_infected', -0.34, 0.53);
+    }
+    showRadio('🧪 測試陷阱已生成！射斷上方紅光吊索或右側電網開關驗證！', 3.4);
+    addFloat(W * 0.5, H * 0.30, '🧪 貨櫃＋高壓電網已就位！', '#fde047', 1.2);
+    updateHudDom(true);
+    return { crate: cTrap, tesla: tTrap };
+  }
+
+  function isRedAttackImminent(windowSec) {
+    const win = windowSec != null ? windowSec : 0.45;
+    const spdScale = Math.max(0.1, settings.speedMult || 1);
+    for (let i = 0; i < state.projectiles.length; i++) {
+      const pr = state.projectiles[i];
+      if ((1.0 - pr.z) / Math.max(0.01, pr.spd * spdScale) <= win) return true;
+    }
+    for (let i = 0; i < state.enemies.length; i++) {
+      const en = state.enemies[i];
+      if (en.hp <= 0) continue;
+      if (en.isBoss && en.bullseyes && en.bullseyes.length > 0) {
+        for (let b = 0; b < en.bullseyes.length; b++) {
+          if (en.bullseyes[b].timer <= win) return true;
+        }
+      } else if (en.chargeRing && en.chargeRing.timer <= win) {
+        return true;
+      } else if (!en.isBoss && (1.0 - en.z) / Math.max(0.01, en.spd * spdScale) <= win) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Fix #3 + v9.8 Just Guard (0.35s perfect parry window + early guard damage reduction)
   function triggerDodge(p) {
     if (state.phase !== 'playing' || p.dodgeCd > 0 || p.dodgeTimer > 0) return;
     p.dodgeTimer = 1.35;
+    p.justGuardWindow = 0.35;
     p.dodgeCd = state.perks.dodgeShock ? 5.0 : 7.0;
     if (state.perks.dodgeShock) {
       for (let i = 0; i < state.enemies.length; i++) {
@@ -3450,8 +4200,57 @@ const GAME_ASSETS = {
       }
     }
     AudioEngine.sfxReload();
-    addFloat(p.id === 1 ? W * 0.26 : W * 0.74, H * 0.64, '🛡 緊急掩護啟動！', '#34d399', 1.15);
+    addFloat(p.id === 1 ? W * 0.26 : W * 0.74, H * 0.64, '🛡 掩護就緒！', '#34d399', 1.15);
     updateHudDom(true);
+  }
+
+  function triggerJustGuard(p, sourceName) {
+    state.slowMoTimer = 0.40;
+    state.slowMoScale = 0.35;
+    state.slowMoMode = 'just_guard';
+    p.justGuardWindow = 0;
+    p.justGuardInvuln = 0.55;
+    state.justGuardBannerTimer = 1.6;
+
+    // Free current weapon magazine refill (primary always refilled + secondary topped up if equipped)
+    p.mgMag = p.maxMag;
+    p.reloading = 0;
+    if (p.weapon && WEAPONS[p.weapon] && !WEAPONS[p.weapon].isPrimary) {
+      p.ammo[p.weapon] = Math.max(p.ammo[p.weapon] + WEAPONS[p.weapon].ammoDrop, WEAPONS[p.weapon].startAmmo);
+    }
+
+    // Shield reflect shockwave (#56 vfx_s19_shield_pulse) + knockback & stun close enemies
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerJustGuardPulse) {
+      ThreeEngine.triggerJustGuardPulse();
+    }
+    addShockwave(W * 0.5, H * 0.5, Math.min(W, H) * 0.52, '#38bdf8', 0.45, 10);
+    triggerEdgePulse('#38bdf8', 0.55);
+    triggerShake(10, 0.26);
+    for (let i = 0; i < state.enemies.length; i++) {
+      const en = state.enemies[i];
+      if (en.hp <= 0) continue;
+      if (!en.isBoss && en.z >= 0.45) {
+        en.z = Math.max(0.15, en.z - 0.34);
+        en.stunTimer = Math.max(en.stunTimer, 2.2);
+        en.chargeRing = null;
+        en.hitFlash = 0.25;
+      } else if (en.isBoss && (en.bossAnim === 'windup' || en.bossAnim === 'lunge')) {
+        en.stunTimer = Math.max(en.stunTimer, 1.2);
+        en.hitFlash = 0.25;
+      }
+    }
+    state.projectiles = state.projectiles.filter((pr) => pr.z < 0.72);
+
+    state.combo += 4;
+    state.comboTimer = 3.5;
+    state.perfectDodges++;
+    state.score += 500;
+    p.score += 500;
+    p.skillCharge = Math.min(100, p.skillCharge + 28);
+    AudioEngine.sfxJustGuard();
+    showMedal('⚡ 完美掩護 JUST GUARD！');
+    addFloat(W * 0.5, H * 0.42, '⚡ 完美掩護 JUST GUARD！全彈補滿 +4連擊', '#38bdf8', 1.45);
+    showRadio('⚡ 完美掩護反擊！免疫「' + (sourceName || '紅光攻擊') + '」並免費補滿彈匣！', 2.4);
   }
 
   // Fix #2: Classic House of the Dead Branching Path Choice!
@@ -3624,19 +4423,54 @@ const GAME_ASSETS = {
     updateHudDom(true);
   }
 
+  function tryScp500Revive() {
+    if (state.hp > 0 || (metaData.lv.scp500_revive || 0) < 1 || state.scp500Used) return false;
+    state.scp500Used = true;
+    state.hp = Math.max(1, Math.round(state.maxHp * 0.5));
+    state.p1.shieldTimer = Math.max(state.p1.shieldTimer, 3.0);
+    state.p2.shieldTimer = Math.max(state.p2.shieldTimer, 3.0);
+    for (let i = 0; i < state.enemies.length; i++) {
+      const en = state.enemies[i];
+      if (!en.isBoss && en.z > 0.35) { en.z = Math.max(0.15, en.z - 0.35); en.stunTimer = Math.max(en.stunTimer, 2.5); }
+    }
+    state.projectiles = [];
+    state.flashTimer = 0.35;
+    triggerEdgePulse('#ef4444', 0.65);
+    AudioEngine.sfxRescue();
+    AudioEngine.sfxSkill();
+    showMedal('💊 SCP-500 紅丸緊急復活！HP 回復 50%');
+    showRadio('💊 SCP-500 緊急生效！已無敵復活並回復 50% 血量！', 3.0);
+    addFloat(W * 0.5, H * 0.44, '💊 SCP-500 紅丸復活！+50% HP', '#4ade80', 1.45);
+    updateHudDom(true);
+    return true;
+  }
+
   function damagePlayer(amount, sourceName, isSlash) {
     if (settings.godMode || state.phase !== 'playing') return;
     if (state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0) {
       addFloat(W * 0.5, H * 0.52, '🛡 護盾格擋 ' + (sourceName || '') + '！', '#38bdf8', 1.15);
       return;
     }
+    if (state.p1.justGuardInvuln > 0 || state.p2.justGuardInvuln > 0) {
+      return;
+    }
+    const jgPlayer = state.p1.justGuardWindow > 0 ? state.p1 : (state.p2.justGuardWindow > 0 ? state.p2 : null);
+    if (jgPlayer) {
+      triggerJustGuard(jgPlayer, sourceName);
+      updateHudDom(true);
+      return;
+    }
     if (state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0) {
-      state.perfectDodges++;
-      state.score += 250; state.p1.score += 250;
-      state.p1.skillCharge = Math.min(100, state.p1.skillCharge + 15);
-      AudioEngine.sfxRescue();
-      addFloat(W * 0.5, H * 0.48, '🛡 完美掩護閃避！+250', '#34d399', 1.25);
-      showMedal('🛡 完美掩護閃避 +250！');
+      const reduced = Math.max(1, Math.round(amount * 0.30));
+      state.hp = Math.max(0, state.hp - reduced);
+      state.hurtFlash = 0.18;
+      AudioEngine.sfxReload();
+      addFloat(W * 0.5, H * 0.48, '🛡 掩護減傷 -' + reduced + ' HP', '#34d399', 1.15);
+      if (state.hp <= 0) {
+        if (tryScp500Revive()) return;
+        endGame(false);
+      }
+      updateHudDom(true);
       return;
     }
     state.hp = Math.max(0, state.hp - amount);
@@ -3646,7 +4480,10 @@ const GAME_ASSETS = {
     AudioEngine.sfxHurt();
     triggerShake(isSlash ? 16 : 11, isSlash ? 0.38 : 0.28);
     addFloat(W * 0.5, H * 0.5, (sourceName ? sourceName + ' 重擊! ' : '') + '-' + amount + ' HP', '#fb7185', 1.25);
-    if (state.hp <= 0) endGame(false);
+    if (state.hp <= 0) {
+      if (tryScp500Revive()) return;
+      endGame(false);
+    }
     updateHudDom(true);
   }
 
@@ -3727,11 +4564,14 @@ const GAME_ASSETS = {
       muzzleY = opPos.y - 62;
     }
     const bColor = isOd ? '#f472b6' : w.color;
+    const beamWidenMul = 1 + (metaData.lv.beam_widen || 0) * 0.22;
+    const beamPadMul = 1 + (metaData.lv.beam_widen || 0) * 0.14;
+    const execMult = 1 + (metaData.lv.headshot_exec || 0) * 0.15;
 
     if (state.beams.length >= 20) state.beams.shift();
     state.beams.push({
       x1: muzzleX, y1: muzzleY, x2: x, y2: y, color: bColor,
-      width: isOd ? 18 : (w.fpStyle === 'rpg' ? 20 : w.fpStyle === 'flame' ? 26 : w.fpStyle === 'rail' ? 16 : w.fpStyle === 'sg' ? 13 : 8),
+      width: Math.round((isOd ? 18 : (w.fpStyle === 'rpg' ? 20 : w.fpStyle === 'flame' ? 26 : w.fpStyle === 'rail' ? 16 : w.fpStyle === 'sg' ? 13 : 8)) * beamWidenMul),
       ringR: w.radius, life: wId === 'rpg' ? 0.26 : 0.13, maxLife: wId === 'rpg' ? 0.26 : 0.13, wpn: wId
     });
     if (w.fpStyle === 'mg' || w.fpStyle === 'sg' || w.fpStyle === 'rifle' || w.fpStyle === 'magnum') {
@@ -3887,6 +4727,53 @@ const GAME_ASSETS = {
       }
     }
 
+    // 2d. Interactive Tactical Traps (hanging_crate cable & tesla_gate switch)
+    if (state.traps && state.traps.length > 0) {
+      for (let i = state.traps.length - 1; i >= 0; i--) {
+        const tr = state.traps[i];
+        if (tr.state !== 'armed') continue;
+        const rayTrap = rayHit && rayHit.data && rayHit.data.type === 'trap' && rayHit.data.uid === tr.uid;
+        let hit2d = false;
+        const targetPos = tr.kind === 'hanging_crate'
+          ? ((typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ? ThreeEngine.projectToScreen(tr.nx, tr.z, -(tr.y + 1.45) / 0.012) : project(tr.nx, tr.z, -180))
+          : ((typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ? ThreeEngine.projectToScreen((tr.switchSide || 1) * 0.78, tr.z, -2.65 / 0.012) : project((tr.switchSide || 1) * 0.78, tr.z, -135));
+        if (targetPos && Math.hypot(x - targetPos.x, y - targetPos.y) <= (tr.kind === 'hanging_crate' ? 68 : 74) * Math.max(0.75, targetPos.scale || 1)) {
+          hit2d = true;
+        }
+        if (rayTrap || hit2d) {
+          tr.hp -= Math.round(w.dmg * dmgMult);
+          tr.hitFlash = 0.14;
+          player.hitPulse = 1.0; player.hitMarkerTimer = 0.16; player.hitMarkerCol = tr.kind === 'hanging_crate' ? '#f43f5e' : '#38bdf8';
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+            ThreeEngine.spawnImpactSparks3D(
+              { nx: tr.kind === 'hanging_crate' ? tr.nx : (tr.switchSide || 1) * 0.78, z: tr.z, yMeters: tr.kind === 'hanging_crate' ? tr.y + 1.4 : 2.65 },
+              'spark',
+              tr.kind === 'hanging_crate' ? '#f43f5e' : '#38bdf8'
+            );
+          }
+          addParticles(x, y, tr.kind === 'hanging_crate' ? '#f43f5e' : '#38bdf8', 10);
+          if (tr.hp <= 0) {
+            tr.ownerPlayer = player;
+            if (tr.kind === 'hanging_crate') {
+              tr.state = 'falling';
+              tr.vy = -4.0;
+              AudioEngine.sfxShieldBreak();
+              addFloat(x, y - 16, '✂️ 吊索切斷！貨櫃墜落！', '#fde047', 1.25);
+            } else {
+              tr.state = 'active';
+              tr.activeTimer = 3.0;
+              tr.tickTimer = 0;
+              AudioEngine.sfxTeslaArc();
+              triggerEdgePulse('#38bdf8', 0.45);
+              addFloat(x, y - 16, '⚡ 高壓電網啟動！3秒連鎖感電！', '#38bdf8', 1.35);
+              showMedal('⚡ 高壓電網啟動！');
+            }
+          }
+          state.shotsHit++; updateHudDom(true); return;
+        }
+      }
+    }
+
     // 3. Friendly Fire
     for (let i = state.allies.length - 1; i >= 0; i--) {
       const a = state.allies[i];
@@ -3919,8 +4806,11 @@ const GAME_ASSETS = {
           if (rayBull || Math.hypot(x - rx, y - ry) <= rr) {
             const sniperBoost = player.op.id === 'sniper' ? 1.3 : 1.0;
             const magBoost = w.magnumCrit || 1.0;
-            const critDmg = Math.round(w.dmg * dmgMult * (2.5 + state.perks.hsBonus) * sniperBoost * magBoost);
+            const critDmg = Math.round(w.dmg * dmgMult * (2.5 + state.perks.hsBonus) * sniperBoost * magBoost * execMult);
             spawnVfxSprite('vfx_crit_slash', x, y, 125, 0.26, 2.0);
+            if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+              ThreeEngine.spawnImpactSparks3D((rayHit && rayHit.point) ? rayHit.point : { nx: e.nx, z: e.z, yMeters: 2.8 }, 'spark', '#fde047');
+            }
             be.hp -= critDmg;
             e.hp -= critDmg;
             e.hitFlash = 0.14;
@@ -3966,7 +4856,7 @@ const GAME_ASSETS = {
         const ry = box.y + box.h * 0.36;
         const rr = Math.max(30, box.w * 0.28) + w.radius * 0.42;
         if (Math.hypot(x - rx, y - ry) <= rr) {
-          const critDmg = Math.round(w.dmg * dmgMult * 2.2);
+          const critDmg = Math.round(w.dmg * dmgMult * 2.2 * execMult);
           cr.hp -= critDmg;
           e.hp -= critDmg;
           e.hitFlash = 0.14;
@@ -3997,12 +4887,12 @@ const GAME_ASSETS = {
       }
 
       // 4b. Body / Headshot Hitbox
-      const pad = w.radius * 0.56;
+      const pad = w.radius * 0.56 * beamPadMul;
       if (x >= box.x - pad && x <= box.x + box.w + pad && y >= box.y - pad && y <= box.y + box.h + pad * 0.5) {
         const isHead = (y <= box.y + box.h * 0.34) || player.critTimer > 0;
         let dmg = Math.round(w.dmg * dmgMult * (e.isBoss && e.bossAnim === 'stagger' ? 1.35 : 1.0) * (e.isBoss && e.partBroken ? 1.2 : 1.0));
         if (isHead) {
-          dmg = Math.round(dmg * (player.op.hsMult + state.perks.hsBonus) * (w.magnumCrit || 1.0));
+          dmg = Math.round(dmg * (player.op.hsMult + state.perks.hsBonus) * (w.magnumCrit || 1.0) * execMult);
           spawnVfxSprite('vfx_crit_slash', x, y, w.magnumCrit ? 132 : 96, 0.24, 1.6);
           state.headshots++;
           state.hsStreak++;
@@ -4024,6 +4914,10 @@ const GAME_ASSETS = {
           addParticles(x, y, bColor, 6);
         }
 
+        // v9.8 3D Impact Spark Pool burst
+        let elementalTriggered = false;
+        const hitPos3D = (rayHit && rayHit.point) ? rayHit.point : { nx: e.nx, z: e.z, yMeters: e.isBoss ? 2.4 : 1.4 };
+
         // Elemental Weapon Synergy: Cryo Shatter & Thermal Ignition!
         const isHeavyHit = (w.blast || w.pierce || w.heavy || w.fpStyle === 'sg');
         if (e.freezeTimer > 0 && isHeavyHit && !w.freeze) {
@@ -4031,9 +4925,13 @@ const GAME_ASSETS = {
           dmg = Math.round(dmg * shMult);
           e.freezeTimer = 0;
           state.synergyTriggers++;
+          elementalTriggered = true;
           AudioEngine.sfxBreak();
           addParticles(box.cx, box.y + box.h * 0.45, '#67e8f9', 14);
           spawnVfxSprite('vfx_ice_shatter', box.cx, box.y + box.h * 0.42, 185, 0.38, 1.2);
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+            ThreeEngine.spawnImpactSparks3D({ nx: e.nx, z: e.z, yMeters: e.isBoss ? 2.4 : 1.45 }, 'cryo_shatter', '#67e8f9');
+          }
           addShockwave(box.cx, box.y + box.h * 0.42, 145, '#67e8f9', 0.38, 7);
           addShockwave(box.cx, box.y + box.h * 0.42, 92, '#ffffff', 0.26, 4);
           triggerEdgePulse('#67e8f9', 0.34);
@@ -4043,15 +4941,51 @@ const GAME_ASSETS = {
           dmg = Math.round(dmg * ignMult);
           e.burnTimer = 0;
           state.synergyTriggers++;
+          elementalTriggered = true;
           AudioEngine.sfxBreak();
           addParticles(box.cx, box.y + box.h * 0.45, '#fb923c', 14);
           spawnVfxSprite('vfx_fire_explosion', box.cx, box.y + box.h * 0.42, 205, 0.40, 0.8);
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+            ThreeEngine.spawnImpactSparks3D({ nx: e.nx, z: e.z, yMeters: e.isBoss ? 2.4 : 1.45 }, 'flame_detonate', '#fb923c');
+          }
           addShockwave(box.cx, box.y + box.h * 0.42, 160, '#fb923c', 0.40, 8);
           addShockwave(box.cx, box.y + box.h * 0.42, 98, '#fde047', 0.28, 5);
           triggerEdgePulse('#fb923c', 0.36);
           addFloat(box.cx, box.y - 20, '🔥💥 烈焰引爆 -' + dmg + '!', '#fb923c', 1.32);
         }
+        if (!elementalTriggered && typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+          ThreeEngine.spawnImpactSparks3D(hitPos3D, 'spark', bColor);
+        }
         e.hp -= dmg; e.hitFlash = 0.12; player.hitPulse = 1.0;
+
+        // v9.8 Weapon Workshop: Chain Lightning Jump Core (+1/+2/+3 extra targets)
+        const jumpLv = metaData.lv.chain_jump || 0;
+        if (jumpLv > 0 && player.chainJumpCd <= 0) {
+          player.chainJumpCd = 0.18;
+          const cands = state.enemies
+            .filter((en) => en !== e && en.hp > 0)
+            .map((en) => ({ en, d: Math.hypot(en.nx - e.nx, (en.z - e.z) * 1.4) }))
+            .filter((o) => o.d <= 0.95)
+            .sort((a, b) => a.d - b.d)
+            .slice(0, jumpLv);
+          const jumpDmg = Math.max(12, Math.round(dmg * 0.42));
+          for (let j = 0; j < cands.length; j++) {
+            const jt = cands[j].en;
+            const jbox = getEnemyBox(jt);
+            jt.hp -= jumpDmg;
+            jt.hitFlash = 0.12;
+            if (state.beams.length >= 20) state.beams.shift();
+            state.beams.push({
+              x1: box.cx, y1: box.y + box.h * 0.45,
+              x2: jbox.cx, y2: jbox.y + jbox.h * 0.45,
+              color: '#c084fc', width: 7, ringR: 26, life: 0.14, maxLife: 0.14, wpn: 'rail'
+            });
+            if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+              ThreeEngine.spawnImpactSparks3D({ nx: jt.nx, z: jt.z, yMeters: 1.4 }, 'spark', '#38bdf8');
+            }
+            addFloat(jbox.cx, jbox.y - 6, '⚡ 鏈跳 -' + jumpDmg, '#c084fc', 0.9);
+          }
+        }
         if (w.burn) e.burnTimer = 4.5;
         if (w.freeze) e.freezeTimer = Math.max(e.freezeTimer, e.isBoss ? 2.2 : 4.5);
         if (w.blast && !e.isBoss) e.z = Math.max(0.05, e.z - 0.15);
@@ -4073,7 +5007,12 @@ const GAME_ASSETS = {
     }
 
     if (hitAny) state.shotsHit++;
-    else addParticles(x, y, w.blast ? '#f97316' : '#94a3b8', w.blast ? 14 : 3);
+    else {
+      addParticles(x, y, w.blast ? '#f97316' : '#94a3b8', w.blast ? 14 : 3);
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
+        ThreeEngine.spawnImpactSparks3D({ screenX: x, screenY: y }, 'wall', w.blast ? '#fb923c' : '#e2e8f0');
+      }
+    }
 
     cleanupDeadEnemies(player);
     if (!w.isPrimary && player.ammo[wId] <= 0) player.weapon = player.primaryId;
@@ -4196,7 +5135,34 @@ const GAME_ASSETS = {
     if (p.critTimer > 0) p.critTimer = Math.max(0, p.critTimer - dt);
     if (p.dodgeTimer > 0) p.dodgeTimer = Math.max(0, p.dodgeTimer - dt);
     if (p.dodgeCd > 0) p.dodgeCd = Math.max(0, p.dodgeCd - dt);
+    if (p.justGuardWindow > 0) p.justGuardWindow = Math.max(0, p.justGuardWindow - dt);
+    if (p.justGuardInvuln > 0) p.justGuardInvuln = Math.max(0, p.justGuardInvuln - dt);
+    if (p.chainJumpCd > 0) p.chainJumpCd = Math.max(0, p.chainJumpCd - dt);
     if (p.hitMarkerTimer > 0) p.hitMarkerTimer = Math.max(0, p.hitMarkerTimer - dt);
+
+    // v9.8 Weapon Workshop: Secondary Ammo Auto-Regen (Lv.1/2/3 => 8/6/4s)
+    const regenLv = metaData.lv.ammo_regen || 0;
+    if (state.phase === 'playing' && regenLv > 0) {
+      p.secRegenTimer -= dt;
+      if (p.secRegenTimer <= 0) {
+        p.secRegenTimer = [0, 8, 6, 4][Math.min(3, regenLv)];
+        const secs = p.loadout.slice(1).filter((sw) => WEAPONS[sw] && !WEAPONS[sw].isPrimary);
+        let bestSw = null;
+        let bestRatio = 99;
+        for (let i = 0; i < secs.length; i++) {
+          const sw = secs[i];
+          const cap = WEAPONS[sw].startAmmo * 3;
+          if (p.ammo[sw] >= cap) continue;
+          const ratio = p.ammo[sw] / Math.max(1, WEAPONS[sw].startAmmo);
+          if (ratio < bestRatio) { bestRatio = ratio; bestSw = sw; }
+        }
+        if (bestSw) {
+          p.ammo[bestSw] += 1;
+          addFloat(p.id === 1 ? W * 0.28 : W * 0.72, H * 0.68, '🔋 副武回充 +1 ' + WEAPONS[bestSw].name, '#38bdf8', 0.92);
+          updateHudDom(false);
+        }
+      }
+    }
 
     if (p.reloading > 0) {
       p.reloading -= dt;
@@ -4251,7 +5217,17 @@ const GAME_ASSETS = {
 
     if (state.hitstopTimer > 0) { state.hitstopTimer = Math.max(0, state.hitstopTimer - dt); return; }
     if (state.medalTimer > 0) { state.medalTimer -= dt; if (state.medalTimer <= 0) dom.medalBanner.style.display = 'none'; }
-    const sdt = dt * settings.speedMult;
+    // v9.8 Unscaled slow-mo, rage zoom/banner, lightning & Just Guard timers
+    if (state.slowMoTimer > 0) {
+      state.slowMoTimer = Math.max(0, state.slowMoTimer - dt);
+      if (state.slowMoTimer <= 0) { state.slowMoScale = 1.0; state.slowMoMode = ''; }
+    }
+    if (state.bossRageZoomTimer > 0) state.bossRageZoomTimer = Math.max(0, state.bossRageZoomTimer - dt);
+    if (state.bossRageBannerTimer > 0) state.bossRageBannerTimer = Math.max(0, state.bossRageBannerTimer - dt);
+    if (state.justGuardBannerTimer > 0) state.justGuardBannerTimer = Math.max(0, state.justGuardBannerTimer - dt);
+    if (state.lightningScreenFlash > 0) state.lightningScreenFlash = Math.max(0, state.lightningScreenFlash - dt);
+
+    const sdt = dt * settings.speedMult * (state.slowMoTimer > 0 ? state.slowMoScale : 1.0);
     state.elapsed += sdt;
     updateRailCamera(sdt);
 
@@ -4323,6 +5299,108 @@ const GAME_ASSETS = {
       state.barrels[i].life -= sdt;
       if (state.barrels[i].life <= 0) state.barrels.splice(i, 1);
     }
+
+    // v9.8 Interactive Tactical Traps (hanging_crate & tesla_gate)
+    state.trapTimer -= sdt;
+    if (!rail.walking && !state.branchChoice && state.trapTimer <= 0 && state.traps.length < 2 && state.enemies.length >= 2) {
+      if (Math.random() < 0.5) spawnHangingCrateTrap();
+      else spawnTeslaGateTrap();
+      state.trapTimer = 13.0 + Math.random() * 5.0;
+    }
+    for (let i = state.traps.length - 1; i >= 0; i--) {
+      const tr = state.traps[i];
+      if (tr.hitFlash > 0) tr.hitFlash -= dt;
+      if (tr.state === 'armed') {
+        tr.life -= sdt;
+        if (tr.life <= 0) { state.traps.splice(i, 1); continue; }
+      } else if (tr.kind === 'hanging_crate' && tr.state === 'falling') {
+        tr.vy -= 28.0 * sdt;
+        tr.y += tr.vy * sdt;
+        if (tr.y <= 0.72) {
+          tr.y = 0.72;
+          tr.state = 'spent';
+          tr.life = 0.55;
+          let crushed = 0;
+          for (let j = 0; j < state.enemies.length; j++) {
+            const en = state.enemies[j];
+            if (en.hp <= 0) continue;
+            if (Math.abs(en.nx - tr.nx) <= 0.58 && Math.abs(en.z - tr.z) <= 0.36) {
+              if (en.isBoss) en.hp -= 260;
+              else if (en.tier === 'elite' || en.tier === 'epic') { en.hp -= 340; en.stunTimer = Math.max(en.stunTimer, 1.6); }
+              else en.hp = 0;
+              en.hitFlash = 0.24;
+              crushed++;
+            }
+          }
+          state.combo += 5;
+          state.comboTimer = 3.5;
+          state.score += 600;
+          const owner = tr.ownerPlayer || state.p1;
+          owner.score += 600;
+          AudioEngine.sfxBreak();
+          triggerShake(13, 0.34);
+          const pos = project(tr.nx, tr.z, 0);
+          addParticles(pos.x, pos.y, '#cbd5e1', 20);
+          addFloat(pos.x, pos.y - 40, '📦💥 貨櫃墜落壓碎' + (crushed > 0 ? (' ' + crushed + ' 隻') : '') + '！+5 連擊', '#fde047', 1.4);
+          showMedal('📦 戰術貨櫃壓殺 +5 連擊！');
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) {
+            ThreeEngine.spawnBurst3D(tr.nx, tr.z, 0.8, '#cbd5e1', 22, 6.5);
+            if (ThreeEngine.spawnVfx3D) ThreeEngine.spawnVfx3D('vfx_s19_barrel_blast', tr.nx, tr.z, 1.0, 4.4, 0.65, '#cbd5e1');
+            if (ThreeEngine.spawnSoftParticle) {
+              const wp = { x: tr.nx * 4.55, z: -34.0 + Math.max(0, Math.min(1.22, tr.z)) * 28.8 };
+              const dustN = ThreeEngine.getQualityMode && ThreeEngine.getQualityMode() === 'eco' ? 3 : 8;
+              for (let d = 0; d < dustN; d++) {
+                const ang = (d / dustN) * Math.PI * 2;
+                ThreeEngine.spawnSoftParticle(
+                  wp.x + Math.cos(ang) * 0.6, 0.5 + Math.random() * 0.8, wp.z + Math.sin(ang) * 0.6,
+                  Math.cos(ang) * 3.0, 1.4 + Math.random() * 1.8, Math.sin(ang) * 2.4,
+                  '#cbd5e1', 0.9, 2.8, 0.8, 0.58, 0.91
+                );
+              }
+            }
+          }
+          cleanupDeadEnemies(owner);
+        }
+      } else if (tr.kind === 'tesla_gate' && tr.state === 'active') {
+        tr.activeTimer -= sdt;
+        tr.tickTimer -= sdt;
+        if (tr.tickTimer <= 0) {
+          const isFirst = tr.activeTimer >= 2.95;
+          tr.tickTimer = 0.35;
+          let shocked = 0;
+          const owner = tr.ownerPlayer || state.p1;
+          for (let j = 0; j < state.enemies.length; j++) {
+            const en = state.enemies[j];
+            if (en.hp <= 0) continue;
+            if (Math.abs(en.z - tr.z) <= 0.42 || !!en.chargeRing) {
+              const sd = en.isBoss ? 55 : ((en.tier === 'elite' || en.tier === 'epic') ? 72 : 58);
+              en.hp -= sd;
+              en.hitFlash = 0.16;
+              en.chargeRing = null;
+              en.stunTimer = Math.max(en.stunTimer, en.isBoss ? 0.5 : 1.5);
+              const ebox = getEnemyBox(en);
+              addFloat(ebox.cx, ebox.y - 8, '⚡ 感電麻痺 -' + sd, '#38bdf8', 0.95);
+              if (state.beams.length >= 20) state.beams.shift();
+              state.beams.push({
+                x1: W * (tr.switchSide > 0 ? 0.85 : 0.15), y1: H * 0.5,
+                x2: ebox.cx, y2: ebox.y + ebox.h * 0.45,
+                color: '#38bdf8', width: 8, ringR: 28, life: 0.16, maxLife: 0.16, wpn: 'rail'
+              });
+              if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D && shocked < 3) {
+                ThreeEngine.spawnImpactSparks3D({ nx: en.nx, z: en.z, yMeters: 1.5 }, 'spark', '#38bdf8');
+              }
+              shocked++;
+            }
+          }
+          if (isFirst || (shocked > 0 && Math.random() < 0.5)) AudioEngine.sfxTeslaArc();
+          if (shocked > 0) cleanupDeadEnemies(owner);
+        }
+        if (tr.activeTimer <= 0) { tr.state = 'spent'; tr.life = 0.2; }
+      } else if (tr.state === 'spent') {
+        tr.life -= dt;
+        if (tr.life <= 0) state.traps.splice(i, 1);
+      }
+    }
     if (state.branchChoice) {
       state.branchChoice.timer -= dt;
       if (state.branchChoice.timer <= 0) resolveBranchChoice('left');
@@ -4366,13 +5444,24 @@ const GAME_ASSETS = {
       if (e.displayHp > e.hp) e.displayHp = Math.max(e.hp, e.displayHp - e.maxHp * dt * 1.15);
       if (e.isBoss && !e.phase2Triggered && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
         e.phase2Triggered = true;
-        e.spd *= 1.18;
-        AudioEngine.sfxBossRoar();
-        triggerShake(13, 0.35);
-        state.flashTimer = 0.24;
+        e.spd *= 1.25;
+        e.ringTime = Math.max(2.1, e.ringTime * 0.82);
+        state.slowMoTimer = 0.35;
+        state.slowMoScale = 0.3;
+        state.slowMoMode = 'boss_phase2';
+        state.bossRageZoomTimer = 0.75;
+        state.bossRageBannerTimer = 2.4;
+        state.bossStrobeTimer = Math.max(state.bossStrobeTimer, 2.8);
+        AudioEngine.sfxBossPhase2();
+        triggerShake(15, 0.42);
+        state.flashTimer = 0.28;
+        triggerEdgePulse('#ef4444', 0.65);
         if (!e.partBroken) triggerBossPartBreak(e);
-        else showMedal('⚠ 魔王狂暴 PHASE 2！攻擊強化！');
-        showRadio(e.name + ' 進入第二階段狂暴！部位已破損，猛攻弱點！', 2.8);
+        showMedal('⚠️ 異常狂暴 PHASE 2！');
+        showRadio('⚠️ ' + e.name + ' 進入異常狂暴 PHASE 2！攻擊與弱點節奏大幅加快！', 3.2);
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnBossRageFountain) {
+          ThreeEngine.spawnBossRageFountain(e.nx, e.z);
+        }
       }
       if (e.burnTimer > 0) {
         e.burnTimer -= sdt; e.hp -= 18 * sdt;
@@ -4381,7 +5470,7 @@ const GAME_ASSETS = {
       if (e.freezeTimer > 0) e.freezeTimer -= sdt;
       if (e.stunTimer > 0) {
         e.stunTimer -= sdt;
-        if (e.isBoss && e.stunTimer <= 0) { e.bossAnim = 'advance'; e.lungeOffset = 0; e.abilityCd = 2.6; }
+        if (e.isBoss && e.stunTimer <= 0) { e.bossAnim = 'advance'; e.lungeOffset = 0; e.abilityCd = e.phase2Triggered ? 1.85 : 2.6; }
         continue;
       }
 
@@ -4419,7 +5508,7 @@ const GAME_ASSETS = {
           if (e.animTimer <= 0) {
             e.bossAnim = 'advance';
             e.lungeOffset = 0;
-            e.abilityCd = 3.0;
+            e.abilityCd = e.phase2Triggered ? 1.85 : 3.0;
           }
         } else {
           // Advance & prepare next Bullseye Wind-Up or Projectile Throw
@@ -4433,7 +5522,7 @@ const GAME_ASSETS = {
           e.throwCd -= esdt;
           if (e.throwCd <= 0 && e.z >= 0.34 && state.projectiles.length < 2) {
             spawnBossProjectile(e);
-            e.throwCd = 6.5 + Math.random() * 2.2;
+            e.throwCd = e.phase2Triggered ? (4.2 + Math.random() * 1.4) : (6.5 + Math.random() * 2.2);
           }
         }
       } else {
@@ -4629,7 +5718,8 @@ const GAME_ASSETS = {
     const sk1Pct = Math.round(p1.skillCharge);
     const needReload1 = state.phase === 'playing' && p1.weapon === p1.primaryId && p1.mgMag <= 0 && p1.reloading <= 0 && p1.odTimer <= 0;
     const s0 = p1.loadout[0], s1 = p1.loadout[1], s2 = p1.loadout[2];
-    const p1Key = state.phase + '|' + settings.players + '|' + settings.thumbSide + '|' + p1.weapon + '|' + p1.mgMag + '|' + (p1.reloading > 0 ? p1.reloadMode : 'no') + '|' + s0 + '|' + s1 + ':' + p1.ammo[s1] + '|' + s2 + ':' + p1.ammo[s2] + '|' + sk1Pct + '|' + (p1.odTimer > 0) + '|' + (p1.dodgeTimer > 0) + '|' + Math.ceil(p1.dodgeCd) + '|' + needReload1;
+    const justReady = state.phase === 'playing' && isRedAttackImminent(0.45) && p1.dodgeCd <= 0 && p1.dodgeTimer <= 0;
+    const p1Key = state.phase + '|' + settings.players + '|' + settings.thumbSide + '|' + p1.weapon + '|' + p1.mgMag + '|' + (p1.reloading > 0 ? p1.reloadMode : 'no') + '|' + s0 + '|' + s1 + ':' + p1.ammo[s1] + '|' + s2 + ':' + p1.ammo[s2] + '|' + sk1Pct + '|' + (p1.odTimer > 0) + '|' + (p1.dodgeTimer > 0) + '|' + Math.ceil(p1.dodgeCd) + '|' + needReload1 + '|' + justReady;
     setCached('p1pod', p1Key, () => {
       dom.wSlot0Btn.firstChild.nodeValue = '1 ' + WEAPONS[s0].name;
       dom.wSlot0Sub.textContent = p1.odTimer > 0 ? '無限' : (p1.reloading > 0 ? '裝填' : (p1.mgMag + '/' + p1.maxMag));
@@ -4661,8 +5751,9 @@ const GAME_ASSETS = {
       dom.thumbReloadBtn.classList.toggle('reloading', p1.reloading > 0);
       dom.thumbReloadSub.textContent = p1.reloading > 0 ? (p1.reloadMode === 'auto' ? '自動裝填...' : '快裝中...') : (p1.mgMag + '/' + p1.maxMag);
       dom.thumbDodgeBtn.classList.toggle('active-dodge', p1.dodgeTimer > 0);
+      dom.thumbDodgeBtn.classList.toggle('just-ready', justReady);
       dom.thumbDodgeBtn.classList.toggle('cooling', p1.dodgeCd > 0 && p1.dodgeTimer <= 0);
-      dom.thumbDodgeSub.textContent = p1.dodgeTimer > 0 ? '掩護中!' : (p1.dodgeCd > 0 ? (Math.ceil(p1.dodgeCd) + 's') : '就緒 Shift');
+      dom.thumbDodgeSub.textContent = p1.dodgeTimer > 0 ? '掩護中!' : (justReady ? '⚡ 快按完美掩護!' : (p1.dodgeCd > 0 ? (Math.ceil(p1.dodgeCd) + 's') : '就緒 Shift'));
     });
     if (settings.players === 2 && !net.active) {
       const p2 = state.p2, w2 = WEAPONS[p2.weapon], sk2Pct = Math.round(p2.skillCharge);
@@ -5548,6 +6639,107 @@ const GAME_ASSETS = {
       ctx.strokeRect(0, 0, W, H);
       ctx.restore();
     }
+    // v9.8 Sector H distant lightning 80ms flash (zero shadowBlur)
+    if (state.lightningScreenFlash > 0) {
+      const lf = Math.min(1, state.lightningScreenFlash / 0.08) * 0.28;
+      ctx.fillStyle = 'rgba(224, 242, 254, ' + lf.toFixed(2) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    // v9.8 Boss Phase 2 Rage Banner (zero shadowBlur)
+    if (state.bossRageBannerTimer > 0) {
+      const a = Math.min(1, state.bossRageBannerTimer / 0.5);
+      const bw = Math.min(W * 0.88, 420);
+      const bh = 46;
+      const bx = (W - bw) * 0.5;
+      const by = H * 0.24;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(69, 10, 10, 0.9)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx + 4, by + 4, bw - 8, bh - 8);
+      ctx.font = '900 ' + (W < 500 ? 17 : 22) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('⚠️ 異常狂暴 PHASE 2', W * 0.5, by + bh * 0.5 + 1);
+      ctx.restore();
+    }
+    // v9.8 Just Guard Banner (zero shadowBlur)
+    if (state.justGuardBannerTimer > 0) {
+      const a = Math.min(1, state.justGuardBannerTimer / 0.4);
+      const bw = Math.min(W * 0.86, 380);
+      const bh = 42;
+      const bx = (W - bw) * 0.5;
+      const by = H * 0.30;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(8, 47, 73, 0.92)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.font = '900 ' + (W < 500 ? 16 : 20) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('⚡ 完美掩護 JUST GUARD！', W * 0.5, by + bh * 0.5 + 1);
+      ctx.restore();
+    }
+  }
+
+  function drawTrapPrompts() {
+    if (!state.traps || state.traps.length === 0) return;
+    for (let i = 0; i < state.traps.length; i++) {
+      const tr = state.traps[i];
+      if (tr.state === 'spent') continue;
+      if (tr.kind === 'hanging_crate' && tr.state === 'armed') {
+        const pos = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready)
+          ? ThreeEngine.projectToScreen(tr.nx, tr.z, -(tr.y + 1.45) / 0.012)
+          : project(tr.nx, tr.z, -180);
+        if (!pos) continue;
+        const sc = Math.max(0.75, Math.min(1.25, pos.scale || 1));
+        const r = 22 * sc + Math.sin(state.elapsed * 10) * 3;
+        ctx.save();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(pos.x - r, pos.y - r, r * 2, r * 2);
+        ctx.fillStyle = 'rgba(69, 10, 10, 0.88)';
+        ctx.fillRect(pos.x - 58, pos.y - r - 24, 116, 20);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pos.x - 58, pos.y - r - 24, 116, 20);
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('🎯 射斷紅光吊索！', pos.x, pos.y - r - 14);
+        ctx.restore();
+      } else if (tr.kind === 'tesla_gate' && (tr.state === 'armed' || tr.state === 'active')) {
+        const pos = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready)
+          ? ThreeEngine.projectToScreen((tr.switchSide || 1) * 0.78, tr.z, -2.65 / 0.012)
+          : project((tr.switchSide || 1) * 0.78, tr.z, -135);
+        if (!pos) continue;
+        const sc = Math.max(0.75, Math.min(1.25, pos.scale || 1));
+        const r = 24 * sc + Math.sin(state.elapsed * 9) * 3;
+        const label = tr.state === 'armed' ? '⚡ 射擊電網開關！' : ('⚡ 高壓電弧 ' + tr.activeTimer.toFixed(1) + 's');
+        ctx.save();
+        ctx.strokeStyle = tr.state === 'armed' ? '#38bdf8' : '#fde047';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(pos.x - r, pos.y - r, r * 2, r * 2);
+        ctx.fillStyle = 'rgba(8, 47, 73, 0.9)';
+        ctx.fillRect(pos.x - 62, pos.y - r - 24, 124, 20);
+        ctx.strokeStyle = tr.state === 'armed' ? '#38bdf8' : '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pos.x - 62, pos.y - r - 24, 124, 20);
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = tr.state === 'armed' ? '#e0f2fe' : '#fde047';
+        ctx.fillText(label, pos.x, pos.y - r - 14);
+        ctx.restore();
+      }
+    }
   }
 
   function draw3DOverlayHud() {
@@ -5562,6 +6754,8 @@ const GAME_ASSETS = {
       ctx.fillStyle = '#fde047'; ctx.fillText('☢ 射爆油桶!', pos.x, pos.y);
       ctx.restore();
     }
+    // 1b. Interactive Tactical Trap Prompt Boxes
+    drawTrapPrompts();
     // 2. Crate labels
     for (let i = 0; i < state.crates.length; i++) {
       const c = state.crates[i], pos = project(c.nx, c.z, -145);
@@ -5647,15 +6841,17 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v9.7 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v9.8 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
   function render(dt) {
     renderFrameCount++;
+    const rawDt = dt || 0.016;
+    const renderDt = (state.phase === 'playing' && state.slowMoTimer > 0) ? (rawDt * state.slowMoScale) : rawDt;
     const use3D = (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready);
     if (use3D) {
-      try { ThreeEngine.render(dt || 0.016); } catch (err) { reportRuntimeError('3D Render', err); }
+      try { ThreeEngine.render(renderDt, rawDt); } catch (err) { reportRuntimeError('3D Render', err); }
       ctx.clearRect(0, 0, W, H);
       ctx.save();
       if (state.phase !== 'lobby') {
@@ -5686,6 +6882,7 @@ const GAME_ASSETS = {
     }
     drawSceneEnvironment();
     drawBarrels();
+    drawTrapPrompts();
     drawDeathGhosts();
     drawEnemies();
     drawProjectiles();
@@ -5998,7 +7195,7 @@ const GAME_ASSETS = {
       state.segKills = 0;
       state.bossSpawned = false;
       state.bossEntity = null;
-      state.enemies = []; state.projectiles = []; state.crates = []; state.allies = [];
+      state.enemies = []; state.projectiles = []; state.crates = []; state.traps = []; state.allies = [];
       rail.walking = false;
       state.phase = 'playing';
       dom.cutsceneBar.classList.remove('show');
@@ -6037,6 +7234,11 @@ const GAME_ASSETS = {
     fill(state.p1); fill(state.p2);
     closePause(); updateHudDom(true);
   });
+  if (dom.devTrapBtn) {
+    dom.devTrapBtn.addEventListener('click', function () {
+      spawnTestInteractiveTraps();
+    });
+  }
 
   dom.playAgainBtn.addEventListener('click', startGame);
   dom.resultLobbyBtn.addEventListener('click', function () {
@@ -6787,7 +7989,7 @@ const GAME_ASSETS = {
 
   // Export minimal test hooks only when running in Node VM smoke test
   if (typeof window !== 'undefined' && window.__SITE19_TEST_HOOK__) {
-    window.__SITE19_TEST_HOOK__({ net, state, settings, spawnEnemy, enterStageWithCutscene, startGame, handleNetMessage, netSendSnapshot, isOnlineCoop });
+    window.__SITE19_TEST_HOOK__({ net, state, settings, spawnEnemy, enterStageWithCutscene, startGame, handleNetMessage, netSendSnapshot, isOnlineCoop, spawnTestInteractiveTraps, triggerDodge, damagePlayer });
   }
 
   let __booted = false;

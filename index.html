@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SITE-19 廊道突圍 v9.7 — Three.js 全 3D WebGL</title>
+  <title>SITE-19 廊道突圍 v9.8 — Three.js 全 3D WebGL</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%2338bdf8'%3E19%3C/text%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="./assets/hero_mtf.webp" />
   <link rel="preload" as="image" href="./assets/hero_heavy.webp" />
   <link rel="preload" as="image" href="./assets/hero_sniper.webp" />
@@ -14,7 +15,7 @@
   <div id="debugErrorBanner" role="alert"></div>
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v9.7 | GL:INIT | GLB:載入中 | 2D:0</span></div>
+  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v9.8 | GL:INIT | GLB:載入中 | 2D:0</span></div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -117,12 +118,12 @@
   <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
   <div id="lobbyModal" class="overlay">
     <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 9.7 3D <span class="lobby-ver-badge">BUILD v9.7</span></h1>
-      <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 光影質感精修 × PBR 廊道 × 雙軌音訊 v3.2</p>
+      <h1 class="card-title">SITE-19 廊道突圍 9.8 3D <span class="lobby-ver-badge">BUILD v9.8</span></h1>
+      <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 3A 戰鬥演出 × 戰術機關 × 武器改造工坊</p>
 
       <div class="armory-bar">
         <div id="lobbyMeritTxt" class="armory-pts">🏆 基金會軍功：0</div>
-        <button id="openArmoryBtn" class="armory-btn" type="button">⚙ 軍功強化庫</button>
+        <button id="openArmoryBtn" class="armory-btn" type="button">⚙ 軍功強化庫 · 工坊</button>
       </div>
 
       <!-- 3-Step Tab Bar -->
@@ -283,7 +284,7 @@
         <div class="stage-jump-box">
           <div class="stage-jump-head">
             <span>🧪 選關測試鈕（直接跳轉指定區域開打）</span>
-            <span style="color:#fde047;">v9.7 驗收專用</span>
+            <span style="color:#fde047;">v9.8 驗收專用</span>
           </div>
           <div class="stage-jump-grid">
             <button class="stage-jump-btn" data-lobby-stage="0" type="button">A區 廊道</button>
@@ -321,8 +322,8 @@
   <!-- Permanent Meta-Progression Armory Modal -->
   <div id="armoryModal" class="overlay hidden">
     <div class="card">
-      <h2 class="card-title">🏆 基金會軍功永久強化庫</h2>
-      <p class="card-sub">作戰結算自動累積軍功（本機永久存檔），套用於所有職業出擊</p>
+      <h2 class="card-title">🏆 軍功強化庫 · 武器改造工坊</h2>
+      <p class="card-sub">作戰結算累積軍功（向下相容舊版存檔），永久強化基礎戰力與 5 大武器改造模組</p>
       <div id="armoryMeritHeader" class="merit-gain-line">目前持有軍功：0 點</div>
       <div id="armoryGrid" class="armory-grid"></div>
       <button id="closeArmoryBtn" class="primary-btn" type="button">完成強化 · 返回整備</button>
@@ -421,13 +422,14 @@
           <button id="devBossBtn" class="seg-btn" type="button">立即召喚巨型魔王</button>
           <button id="devSkillBtn" class="seg-btn" type="button">立即滿能量（大招）</button>
           <button id="devAmmoBtn" class="seg-btn" type="button">補滿全 5 種副武器</button>
+          <button id="devTrapBtn" class="seg-btn" type="button">🧪 測試生成互動陷阱</button>
           <button id="devHandBtn" class="seg-btn" type="button">切換快切區：左／右</button>
           <button id="pauseAudioSrcBtn" class="seg-btn" type="button">🎵 音源：MP3</button>
         </div>
         <div class="stage-jump-box" style="margin-top:8px;">
           <div class="stage-jump-head">
             <span>🧪 選關測試（立即切換場景）</span>
-            <span style="color:#fde047;">v9.7</span>
+            <span style="color:#fde047;">v9.8</span>
           </div>
           <div class="stage-jump-grid">
             <button class="stage-jump-btn" data-pause-stage="0" type="button">A區</button>
