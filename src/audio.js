@@ -1,4 +1,4 @@
-// SITE-19 v9.6 Dual-Track Audio Engine (Real MP3 0.8s Crossfade + Web Audio v3.2 Fallback)
+// SITE-19 v11.0 Dual-Track Audio Engine (Real MP3 0.8s Crossfade + bgm_library_v3.4/v3.3/v3.2 Fallback)
 import TJK_BGM_V32, { createEngine as createV32Engine } from './bgm_library_v3.2.js';
 
 const REAL_MP3_BASE = 'https://deathknight12344-collab.github.io/taojinke-assets/audio/';
@@ -25,6 +25,15 @@ function readInitialAudioSource() {
   return 'mp3';
 }
 
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+}
+
 // ---------- Dual-Track Anti-Clipping Arcade Audio Engine ----------
 const AudioEngine = {
   ctx: null,
@@ -38,15 +47,18 @@ const AudioEngine = {
   bgmMode: 'none',
   bgmTrackId: null,
   bgmV2: null,
+  _bgmV2Version: '0.0.0',
   step: 0,
   activeVoices: 0,
   MAX_VOICES: 30,
 
-  // v9.6 Dual-Track state
+  // v9.6/v11.0 Dual-Track & Dual-Campaign state
   currentStageIdx: 0,
+  campaign: 'site19',
+  isAbyssRush: false,
   ecoMode: false,
   audioSource: readInitialAudioSource(), // 'mp3' | 'synth'
-  mp3Volume: 0.55,
+  mp3Volume: 0.80,
   _mp3Decks: [null, null],
   _activeDeck: 0,
   _mp3Url: null,
@@ -62,19 +74,20 @@ const AudioEngine = {
     if (!AC) return;
     this.ctx = new AC();
     this.comp = this.ctx.createDynamicsCompressor();
-    this.comp.threshold.setValueAtTime(-12, this.ctx.currentTime);
-    this.comp.knee.setValueAtTime(14, this.ctx.currentTime);
-    this.comp.ratio.setValueAtTime(4.5, this.ctx.currentTime);
-    this.comp.attack.setValueAtTime(0.004, this.ctx.currentTime);
-    this.comp.release.setValueAtTime(0.10, this.ctx.currentTime);
+    this.comp.threshold.setValueAtTime(-10, this.ctx.currentTime);
+    this.comp.knee.setValueAtTime(12, this.ctx.currentTime);
+    this.comp.ratio.setValueAtTime(5.0, this.ctx.currentTime);
+    this.comp.attack.setValueAtTime(0.003, this.ctx.currentTime);
+    this.comp.release.setValueAtTime(0.09, this.ctx.currentTime);
 
+    // v11.1 Louder balanced BGM (~0.80) & SFX (~0.92) output protected by DynamicsCompressorNode
     this.bgmBus = this.ctx.createGain();
-    this.bgmBus.gain.setValueAtTime(1.05, this.ctx.currentTime);
+    this.bgmBus.gain.setValueAtTime(0.80, this.ctx.currentTime);
     this.sfxBus = this.ctx.createGain();
-    this.sfxBus.gain.setValueAtTime(0.82, this.ctx.currentTime);
+    this.sfxBus.gain.setValueAtTime(0.92, this.ctx.currentTime);
 
     this.master = this.ctx.createGain();
-    this.master.gain.setValueAtTime(this.muted ? 0.0001 : 0.78, this.ctx.currentTime);
+    this.master.gain.setValueAtTime(this.muted ? 0.0001 : 1.0, this.ctx.currentTime);
 
     this.bgmBus.connect(this.comp);
     this.sfxBus.connect(this.comp);
@@ -100,6 +113,38 @@ const AudioEngine = {
     if (typeof idx === 'number' && !Number.isNaN(idx)) {
       this.currentStageIdx = Math.max(0, Math.floor(idx));
     }
+  },
+
+  setCampaign(c) {
+    this.campaign = c === 'raccoon' ? 'raccoon' : 'site19';
+    return this.campaign;
+  },
+
+  setAbyssRush(flag) {
+    this.isAbyssRush = !!flag;
+    return this.isAbyssRush;
+  },
+
+  _resolveSynthLib() {
+    const g = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null);
+    if (g && g.TJK_BGM_V3_4 && typeof g.TJK_BGM_V3_4.createEngine === 'function') {
+      const engCls = g.TJK_BGM_V3_4.WarmRockAudioEngine;
+      if (engCls && engCls.prototype && typeof engCls.prototype.play === 'function') {
+        return g.TJK_BGM_V3_4;
+      }
+    }
+    if (g && g.TJK_BGM_V3 && typeof g.TJK_BGM_V3.createEngine === 'function') {
+      const engCls = g.TJK_BGM_V3.WarmRockAudioEngine;
+      if (engCls && engCls.prototype && typeof engCls.prototype.play === 'function') {
+        return g.TJK_BGM_V3;
+      }
+    }
+    return TJK_BGM_V32;
+  },
+
+  _hasSynthTrack(trackId) {
+    const lib = this._resolveSynthLib();
+    return !!(lib && Array.isArray(lib.TRACKS) && lib.TRACKS.some((t) => t && t.id === trackId));
   },
 
   setEcoMode(flag) {
@@ -134,10 +179,11 @@ const AudioEngine = {
   },
 
   getV32Info() {
+    const lib = this._resolveSynthLib();
     return {
-      version: TJK_BGM_V32 ? TJK_BGM_V32.version : '3.2.0',
-      tracks: TJK_BGM_V32 && TJK_BGM_V32.TRACKS ? TJK_BGM_V32.TRACKS.length : 0,
-      sfx: TJK_BGM_V32 && TJK_BGM_V32.SFX_LIST ? TJK_BGM_V32.SFX_LIST.length : 0,
+      version: lib ? (lib.version || '3.2.0') : '3.2.0',
+      tracks: lib && lib.TRACKS ? lib.TRACKS.length : 0,
+      sfx: lib && lib.SFX_LIST ? lib.SFX_LIST.length : 0,
       mp3Count: Object.keys(REAL_MP3_FILES).length
     };
   },
@@ -148,7 +194,7 @@ const AudioEngine = {
       const now = this.ctx.currentTime;
       this.master.gain.cancelScheduledValues(now);
       this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
-      this.master.gain.linearRampToValueAtTime(this.muted ? 0.0001 : 0.78, now + 0.04);
+      this.master.gain.linearRampToValueAtTime(this.muted ? 0.0001 : 1.0, now + 0.04);
     }
     if (this.bgmV2) this.bgmV2.setMuted(this.muted);
     if (this.muted) this.stopBgm();
@@ -295,10 +341,21 @@ const AudioEngine = {
   sfxEmpty() { this.playNoise(0.025, 1900, 0.18, 0, 'bandpass', 2.0); },
 
   _ensureV32Engine() {
-    if (!this.bgmV2) {
+    const lib = this._resolveSynthLib();
+    const targetVer = (lib && lib.version) ? String(lib.version) : '3.2.0';
+    if (!this.bgmV2 || compareSemver(targetVer, this._bgmV2Version) > 0) {
+      const prevMuted = this.muted;
+      if (this.bgmV2 && typeof this.bgmV2.stop === 'function') {
+        try { this.bgmV2.stop(); } catch (_e) {}
+      }
       try {
-        this.bgmV2 = createV32Engine();
-        this.bgmV2.setVolume(0.72);
+        const nextEng = (lib && typeof lib.createEngine === 'function') ? lib.createEngine() : createV32Engine();
+        if (nextEng) {
+          if (typeof nextEng.setVolume === 'function') nextEng.setVolume(0.84);
+          if (typeof nextEng.setMuted === 'function') nextEng.setMuted(prevMuted);
+          this.bgmV2 = nextEng;
+          this._bgmV2Version = targetVer;
+        }
       } catch (_e) {}
     }
     return this.bgmV2;
@@ -397,6 +454,41 @@ const AudioEngine = {
     this.playNoise(0.42, 2400, 0.30, 0.14, 'bandpass', 1.4);
   },
 
+  // v11.0 Resident Evil / Raccoon Abyss SFX (v3.4 + offline Web Audio fallback)
+  sfxReTypewriter() {
+    if (this._hasSynthTrack('bgm_25_raccoon_siege')) {
+      this.playV3Sfx('sfx_re_typewriter');
+      return;
+    }
+    this.playTone(960, 820, 0.045, 'triangle', 0.16, 0);
+    this.playNoise(0.025, 1060, 0.12, 0.035, 'bandpass', 1.4);
+  },
+  sfxReHerbHeal() {
+    if (this._hasSynthTrack('bgm_25_raccoon_siege')) {
+      this.playV3Sfx('sfx_re_herb_heal');
+      return;
+    }
+    this.playTone(392.0, 392.0, 0.28, 'sine', 0.16, 0);
+    this.playTone(523.25, 523.25, 0.30, 'sine', 0.16, 0.07);
+    this.playTone(659.25, 659.25, 0.36, 'sine', 0.16, 0.14);
+  },
+  sfxReMagnumBoom() {
+    if (this._hasSynthTrack('bgm_25_raccoon_siege')) {
+      this.playV3Sfx('sfx_re_magnum_boom');
+      return;
+    }
+    this.playGunBlast(0.24, 3200, 260, 0.52, 0, 0.6);
+    this.playChamberPunch(145, 34, 0.18, 0.44, 440, 'sawtooth', 0);
+  },
+  sfxReTyrantStomp() {
+    if (this._hasSynthTrack('bgm_25_raccoon_siege')) {
+      this.playV3Sfx('sfx_re_tyrant_stomp');
+      return;
+    }
+    this.playTone(110, 32, 0.36, 'sine', 0.36, 0);
+    this.playNoise(0.20, 420, 0.24, 0, 'lowpass', 0.8);
+  },
+
   _clearMp3Fade() {
     if (this._mp3FadeTimer) {
       clearInterval(this._mp3FadeTimer);
@@ -439,10 +531,33 @@ const AudioEngine = {
 
   _pickV2Track(mode, stageIdx) {
     const sIdx = stageIdx != null ? stageIdx : this.currentStageIdx;
+    const pick = (...candidates) => {
+      for (let i = 0; i < candidates.length; i++) {
+        if (this._hasSynthTrack(candidates[i])) return candidates[i];
+      }
+      return 'bgm_19_site19_breach_3d';
+    };
+
+    if (this.campaign === 'raccoon') {
+      if (mode === 'lobby' || mode === 'weapons') return pick('bgm_10_re_mansion', 'bgm_04_doom_lobby');
+      if (mode === 'victory') return pick('bgm_08_wow_march', 'bgm_04_doom_lobby');
+      if (mode === 'boss') {
+        return sIdx >= 12
+          ? pick('bgm_26_umbrella_escape', 'bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_20_scp682_boss_3d')
+          : pick('bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_20_scp682_boss_3d');
+      }
+      if (sIdx >= 12) return pick('bgm_26_umbrella_escape', 'bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_21_warhead_evac_3d');
+      if (sIdx >= 2) return pick('bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_19_site19_breach_3d');
+      return pick('bgm_10_re_mansion', 'bgm_19_site19_breach_3d');
+    }
+
     if (mode === 'lobby') return 'bgm_04_doom_lobby';
     if (mode === 'weapons') return 'bgm_11_terran_rock';
     if (mode === 'victory') return 'bgm_08_wow_march';
     if (mode === 'boss') {
+      if (this.isAbyssRush && this._hasSynthTrack('bgm_24_site19_abyss_rush')) {
+        return 'bgm_24_site19_abyss_rush';
+      }
       return sIdx >= 6 ? 'bgm_21_warhead_evac_3d' : 'bgm_20_scp682_boss_3d';
     }
     // Combat: G/H evacuation finale vs general containment corridors A~F
@@ -451,6 +566,19 @@ const AudioEngine = {
 
   _pickRealMp3(mode, stageIdx) {
     const sIdx = stageIdx != null ? stageIdx : this.currentStageIdx;
+    if (this.campaign === 'raccoon') {
+      if (mode === 'lobby' || mode === 'weapons') return REAL_MP3_FILES.mansionStealth; // #13
+      if (mode === 'victory') return REAL_MP3_FILES.victoryTriumph; // #18
+      if (mode === 'boss') {
+        return sIdx >= 12 ? REAL_MP3_FILES.reactorMeltdown : REAL_MP3_FILES.darkHorror; // #14 / #06
+      }
+      if (sIdx >= 12) return REAL_MP3_FILES.reactorMeltdown; // #14
+      if (sIdx <= 1 || sIdx === 5 || sIdx === 6 || sIdx === 10 || sIdx === 11) {
+        return REAL_MP3_FILES.mansionStealth; // #13
+      }
+      return REAL_MP3_FILES.darkHorror; // #06
+    }
+
     if (mode === 'lobby' || mode === 'weapons') return REAL_MP3_FILES.tacticalLobby;
     if (mode === 'victory') return REAL_MP3_FILES.victoryTriumph;
     if (mode === 'boss') return REAL_MP3_FILES.bossApocalypse;

@@ -2,7 +2,13 @@ import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 export const LOCAL_PACK_BASE_URL = './assets/packs/';
-export const PACK_CACHE_TAG = 'site19-v10.0';
+export const PACK_CACHE_TAG = 'site19-v11.1';
+export const PACK_QUERY_VERSION = 'v=11.1';
+
+function appendPackVersion(url) {
+  if (!url || !/^https?:/i.test(url)) return url;
+  return url.includes('?') ? url : `${url}?${PACK_QUERY_VERSION}`;
+}
 
 export function isMobileDevice() {
   if (typeof window === 'undefined') return false;
@@ -388,7 +394,7 @@ export function fetchPackJsonSequential(filename, baseUrls = [LOCAL_PACK_BASE_UR
 
     for (let i = 0; i < bases.length; i++) {
       const base = String(bases[i] || '').replace(/\/?$/, '/');
-      const url = base + filename;
+      const url = appendPackVersion(base + filename);
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller
         ? setTimeout(() => {
@@ -460,3 +466,250 @@ export function loadRemoteExpBossesPack() {
   })();
   return _expBossesLoaderPromise;
 }
+
+// =========================================================================
+// v11.0 Dual-Campaign Lazy Asset Packs (SITE-19 Expansion + Raccoon Abyss)
+// Strictly verified published filenames on taojinke-assets/packs/
+// =========================================================================
+
+export const S19_EXP_PACKS = {
+  bg: 'pack_s19_bg.json',
+  mobs: 'pack_s19_mobs.json',
+  elites: 'pack_s19_elites.json',
+  bosses: 'pack_s19_bosses.json',
+  ubosses: 'pack_s19_ubosses.json'
+};
+
+export const S19_BG_MAP = {
+  re_corridor: 's19_bg_01_lcz_hall',
+  corridor: 's19_bg_01_lcz_hall',
+  reactor: 's19_bg_02_hcz_reactor',
+  horror_hospital: 's19_bg_03_medbay_ruins',
+  biolab: 's19_bg_03_medbay_ruins',
+  catacomb_vault: 's19_bg_04_flesh_pit',
+  flesh: 's19_bg_04_flesh_pit',
+  underwater: 's19_bg_09_warhead_silo',
+  re_mansion: 's19_bg_06_mansion_foyer',
+  armory: 's19_bg_06_mansion_foyer',
+  sra_core: 's19_bg_07_sra_vault',
+  zombie_street: 's19_bg_08_surface_storm',
+  helipad: 's19_bg_08_surface_storm'
+};
+
+export const S19_MOB_MAP = {
+  e_infected: 's19_mob_008_hazmat',
+  e_scp0492: 's19_mob_049_2_drone',
+  e_scp1048: 's19_mob_1048_bear',
+  e_scp3008: 's19_mob_3008_staff',
+  e_scp610: 's19_mob_610_crawler',
+  e_scp966: 's19_mob_966_stalker',
+  e_scp053: 's19_mob_dclass_corrupt',
+  e_decoy: 's19_mob_shadow_wraith'
+};
+
+export const S19_ELITE_MAP = {
+  e_scp1471: 's19_elite_1471_hound',
+  e_scp2521: 's19_elite_2521_entity',
+  e_scp939: 's19_elite_939_pack',
+  e_scp079: 's19_elite_turret_rogue',
+  e_scp035: 's19_elite_clockwork_217',
+  e_scp3199: 's19_elite_crystal_409',
+  e_scp058: 's19_elite_017_shadow',
+  e_scp457: 's19_elite_reality_bender'
+};
+
+export const S19_BOSS_MAP = {
+  e_scp682: 's19_boss_682_armored',
+  e_scp3000: 's19_boss_3000_phase2',
+  e_scp001: 's19_boss_001_dawn_entity',
+  e_scp610_boss: 's19_boss_093_unclean'
+};
+
+export const S19_UBOSS_MAP = {
+  boss_exp_scp106: 's19_uboss_01_scp106_corrode',
+  boss_exp_scp076: 's19_uboss_02_scp076_abel',
+  boss_exp_scp035: 's19_uboss_03_scp035_mask',
+  boss_exp_scp079: 's19_uboss_04_scp079_titan',
+  boss_exp_scp2845: 's19_uboss_05_scp2845_stag',
+  boss_exp_scp4975: 's19_uboss_06_scp4975_bird',
+  boss_exp_scp3199: 's19_uboss_07_scp3199_flock',
+  boss_exp_scp058: 's19_uboss_08_scp058_hive',
+  boss_exp_scp939: 's19_uboss_09_scp3008_colossus',
+  boss_exp_scarlet_king: 's19_uboss_10_abyss_warden'
+};
+
+export const RE_PACKS = {
+  pbr: 'pack_re_pbr.json',
+  mobsElites: 'pack_re_mobs_elites.json',
+  bosses: 'pack_re_bosses.json',
+  itemsWeapons: 'pack_re_items_weapons.json',
+  vfx: 'pack_re_vfx.json'
+};
+
+export const RE_SECTOR_PBR_KEYS = {
+  re_abyss_mansion: {
+    wall: 're_pbr_05_mansion_ivy_wall',
+    floor: 're_pbr_01_mansion_wood_floor',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 're_mansion',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_rpd: {
+    wall: 're_pbr_07_prison_bars_wall',
+    floor: 're_pbr_01_mansion_wood_floor',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 're_corridor',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_hospital: {
+    wall: 're_pbr_06_lab_bulkhead_wall',
+    floor: 're_pbr_03_hospital_wet_tile',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 'horror_hospital',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_sewer: {
+    wall: 're_pbr_08_catacomb_bone_wall',
+    floor: 're_pbr_04_sewer_cobble',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 'catacomb_vault',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_crypt: {
+    wall: 're_pbr_08_catacomb_bone_wall',
+    floor: 're_pbr_04_sewer_cobble',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 'catacomb_vault',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_lab: {
+    wall: 're_pbr_06_lab_bulkhead_wall',
+    floor: 're_pbr_02_lab_steel_grate',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 'biolab',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_train: {
+    wall: 're_pbr_07_prison_bars_wall',
+    floor: 're_pbr_02_lab_steel_grate',
+    door: 're_pbr_09_bio_blast_door',
+    fallbackTheme: 'zombie_street',
+    bgKey: 're_pbr_10_bunker_corridor_16x9'
+  }
+};
+
+export const RE_VFX_FALLBACK_MAP = {
+  vfx_s19_weakpoint_lock: 'vfx_re_biohazard_lock',
+  vfx_s19_shield_pulse: 'vfx_re_hex_shield',
+  vfx_s19_barrel_blast: 'vfx_re_explosion_burst',
+  vfx_s19_lava_eruption: 'vfx_re_tentacle_eruption',
+  vfx_s19_tesla_arc: 'vfx_re_lightning_arc',
+  vfx_s19_chain_lightning: 'vfx_re_lightning_arc',
+  vfx_s19_cryo_mist: 'vfx_re_spore_cloud',
+  vfx_s19_plasma_wave: 'vfx_re_blood_nova',
+  vfx_s19_beam_laser: 'vfx_re_fire_blast',
+  vfx_s19_holy_pillar: 'vfx_re_acid_splash'
+};
+
+export const RE_FP_WEAPON_MAP = {
+  mg: 'fps_re_smg_tactical',
+  sg: 'fps_re_pump_shotgun',
+  rifle: 'fps_re_tactical_9mm',
+  magnum: 'fps_re_revolver_magnum'
+};
+
+export const RE_ITEM_MAP = {
+  ammo: 'item_re_ammo_9mm_box',
+  hp: 'item_re_first_aid_spray',
+  herb: 'item_re_herb_green',
+  skill: 'item_re_med_capsule',
+  grenade: 'item_re_herb_red',
+  flash: 'item_re_herb_blue'
+};
+
+const _lazyTexturePackCache = new Map();
+
+/**
+ * Shared deduplicated, fail-safe lazy loader for remote JSON packs.
+ * Enforces mobile VRAM safety: max 256x256, anisotropy=1, generateMipmaps=false.
+ */
+export function loadLazyTexturePack(filename, { wrap = false } = {}) {
+  if (!filename) {
+    return Promise.resolve({
+      ready: false,
+      assets: {},
+      getTexture: () => Promise.resolve(null),
+      getCachedTexture: () => null,
+      applyQuality: () => {}
+    });
+  }
+  const cacheKey = `${filename}|${wrap ? 'wrap' : 'clamp'}`;
+  if (_lazyTexturePackCache.has(cacheKey)) return _lazyTexturePackCache.get(cacheKey);
+
+  const p = (async () => {
+    const assets = await fetchPackJson(filename);
+    const texCache = new Map();
+    const pending = new Map();
+    let currentEco = false;
+
+    const getTexture = (key, repeatX = 1, repeatY = 1) => {
+      if (!key || !assets[key]) return Promise.resolve(null);
+      const tKey = wrap ? `${key}|${repeatX}|${repeatY}` : key;
+      if (texCache.has(tKey)) return Promise.resolve(texCache.get(tKey));
+      if (pending.has(tKey)) return pending.get(tKey);
+      const req = createTextureFromDataUrl(assets[key], {
+        repeatX,
+        repeatY,
+        wrap,
+        isMobile: isMobileDevice(),
+        isEco: currentEco,
+        maxMobileSize: 256,
+        maxDesktopSize: 512
+      }).then((tex) => {
+        pending.delete(tKey);
+        if (tex) texCache.set(tKey, tex);
+        return tex;
+      });
+      pending.set(tKey, req);
+      return req;
+    };
+
+    const getCachedTexture = (key, repeatX = 1, repeatY = 1) => {
+      if (!key) return null;
+      const tKey = wrap ? `${key}|${repeatX}|${repeatY}` : key;
+      return texCache.get(tKey) || null;
+    };
+
+    const applyQuality = (mode) => {
+      currentEco = mode === 'eco';
+      const mobile = isMobileDevice();
+      texCache.forEach((tex) => {
+        applyTextureQuality(tex, { isMobile: mobile, isEco: currentEco, isSRGB: true });
+      });
+    };
+
+    return {
+      ready: Object.keys(assets).length > 0,
+      assets,
+      getTexture,
+      getCachedTexture,
+      applyQuality
+    };
+  })();
+
+  _lazyTexturePackCache.set(cacheKey, p);
+  return p;
+}
+
+export function loadSite19BgPack() { return loadLazyTexturePack(S19_EXP_PACKS.bg, { wrap: false }); }
+export function loadSite19MobsPack() { return loadLazyTexturePack(S19_EXP_PACKS.mobs, { wrap: false }); }
+export function loadSite19ElitesPack() { return loadLazyTexturePack(S19_EXP_PACKS.elites, { wrap: false }); }
+export function loadSite19BossesPack() { return loadLazyTexturePack(S19_EXP_PACKS.bosses, { wrap: false }); }
+export function loadSite19UbossesPack() { return loadLazyTexturePack(S19_EXP_PACKS.ubosses, { wrap: false }); }
+
+export function loadRePbrPack() { return loadLazyTexturePack(RE_PACKS.pbr, { wrap: true }); }
+export function loadReMobsElitesPack() { return loadLazyTexturePack(RE_PACKS.mobsElites, { wrap: false }); }
+export function loadReBossesPack() { return loadLazyTexturePack(RE_PACKS.bosses, { wrap: false }); }
+export function loadReItemsWeaponsPack() { return loadLazyTexturePack(RE_PACKS.itemsWeapons, { wrap: false }); }
+export function loadReVfxPack() { return loadLazyTexturePack(RE_PACKS.vfx, { wrap: false }); }
+

@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-version" content="v10.0" />
-  <meta name="cache-tag" content="site19-v10.0" />
-  <title>SITE-19 廊道突圍 v10.0 — Three.js 全 3D WebGL</title>
+  <meta name="app-version" content="v11.1" />
+  <meta name="cache-tag" content="site19-v11.1" />
+  <title>SITE-19 廊道突圍 v11.1 — 雙戰役 3D WebGL（本傳 × 拉昆深淵 15 關）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%2338bdf8'%3E19%3C/text%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="./assets/hero_mtf.webp" />
   <link rel="preload" as="image" href="./assets/hero_heavy.webp" />
   <link rel="preload" as="image" href="./assets/hero_sniper.webp" />
+  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.3.js?v=11.1" defer></script>
+  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.4.js?v=11.1" defer></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
@@ -17,7 +19,7 @@
   <div id="debugErrorBanner" role="alert"></div>
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v10.0 | GL:INIT | GLB:2D待機 | 2D:0</span></div>
+  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v11.1 | GL:INIT | GLB:2D待機 | 2D:0</span></div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -120,8 +122,8 @@
   <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
   <div id="lobbyModal" class="overlay">
     <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 10.0 3D <span class="lobby-ver-badge">BUILD v10.0</span></h1>
-      <p class="card-sub">Three.js 全 3D WebGL 軌道重製 × 巨獸連戰 Boss Rush × 2P 雙極共鳴超載</p>
+      <h1 class="card-title">SITE-19 廊道突圍 11.1 3D <span class="lobby-ver-badge">BUILD v11.1</span></h1>
+      <p class="card-sub">雙戰役 Three.js 3D WebGL（SITE-19 本傳 × 拉昆深淵 15 關）× 懶載入擴充 × v3.4 恐怖音軌</p>
 
       <div class="armory-bar">
         <div id="lobbyMeritTxt" class="armory-pts">🏆 基金會軍功：0</div>
@@ -185,6 +187,7 @@
         </div>
         <div class="quick-test-strip">
           <button id="lobbyQuickBossDBtn" class="boss-d-btn" type="button">👹 一鍵直達 D 區魔王驗收（SCP-610 血肉巨像）</button>
+          <button id="lobbyQuickReBossBtn" class="re-boss-btn" type="button" style="margin-top:6px;">☣ 一鍵直達拉昆深淵第 15 關魔王驗收（OMEGA 生化巨獸）</button>
         </div>
       </div>
 
@@ -252,10 +255,27 @@
       <div id="tabPane2" class="tab-pane">
         <div id="deployRecapBox" class="loadout-recap-box">出擊配裝：九尾狐隊長（連散衝鋒）＋ 散彈槍 ＋ 高爆火箭</div>
 
+        <div class="campaign-switch-box">
+          <div class="campaign-switch-head">
+            <span>🎮 雙戰役切換（點選拉昆深淵才懶載入 RE 素材包）</span>
+            <span style="color:#fde047;">v11.1</span>
+          </div>
+          <div class="opt-row" style="margin:0;">
+            <button id="campaignSite19Btn" class="seg-btn selected" type="button">
+              🏢 SITE-19 本傳
+              <small>8 區收容突破＋4 大巨獸＋擴充懶載入</small>
+            </button>
+            <button id="campaignRaccoonBtn" class="seg-btn re-campaign-btn" type="button">
+              ☣ 拉昆深淵 15 關（惡靈古堡模式）
+              <small>15 關生化戰役＋8 大 RE 魔王＋恐怖音軌</small>
+            </button>
+          </div>
+        </div>
+
         <div class="opt-row">
           <button id="modeCampaignBtn" class="seg-btn selected" type="button">
-            8 區劇情戰役
-            <small>完整對話演繹＋4 大魔王部位破壞</small>
+            劇情戰役
+            <small>完整對話演繹＋魔王部位破壞</small>
           </button>
           <button id="modeEndlessBtn" class="seg-btn" type="button">
             無盡潮水模式
@@ -275,7 +295,7 @@
             </button>
             <button id="lobbyBossRushAbyssBtn" class="boss-rush-btn abyss" type="button">
               👁 深淵十巨獸連戰
-              <small>懶載入 #58 擴充 10 魔王輪戰</small>
+              <small>懶載入 #58 / pack_s19_ubosses 10 魔王輪戰</small>
             </button>
           </div>
         </div>
@@ -303,19 +323,44 @@
         <div class="stage-jump-box">
           <div class="stage-jump-head">
             <span>🧪 選關測試鈕（直接跳轉指定區域開打）</span>
-            <span style="color:#fde047;">v10.0 驗收專用</span>
+            <span style="color:#fde047;">v11.1 驗收專用</span>
           </div>
-          <div class="stage-jump-grid">
-            <button class="stage-jump-btn" data-lobby-stage="0" type="button">A區 廊道</button>
-            <button class="stage-jump-btn boss-tag" data-lobby-stage="1" type="button">B區·682</button>
-            <button class="stage-jump-btn" data-lobby-stage="2" type="button">C區 實驗</button>
-            <button class="stage-jump-btn boss-tag" data-lobby-stage="3" type="button">D區·610</button>
-            <button class="stage-jump-btn boss-tag" data-lobby-stage="4" type="button">E區·3000</button>
-            <button class="stage-jump-btn" data-lobby-stage="5" type="button">F區 軍火</button>
-            <button class="stage-jump-btn" data-lobby-stage="6" type="button">G區 核心</button>
-            <button class="stage-jump-btn boss-tag" data-lobby-stage="7" type="button">H區·001</button>
+          <div id="lobbyStageJumpSite19">
+            <div class="stage-jump-grid">
+              <button class="stage-jump-btn" data-lobby-stage="0" type="button">A區 廊道</button>
+              <button class="stage-jump-btn boss-tag" data-lobby-stage="1" type="button">B區·682</button>
+              <button class="stage-jump-btn" data-lobby-stage="2" type="button">C區 實驗</button>
+              <button class="stage-jump-btn boss-tag" data-lobby-stage="3" type="button">D區·610</button>
+              <button class="stage-jump-btn boss-tag" data-lobby-stage="4" type="button">E區·3000</button>
+              <button class="stage-jump-btn" data-lobby-stage="5" type="button">F區 軍火</button>
+              <button class="stage-jump-btn" data-lobby-stage="6" type="button">G區 核心</button>
+              <button class="stage-jump-btn boss-tag" data-lobby-stage="7" type="button">H區·001</button>
+            </div>
+            <button id="deployBossDBtn" class="boss-d-btn" type="button">👹 直接開打 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
           </div>
-          <button id="deployBossDBtn" class="boss-d-btn" type="button">👹 直接開打 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
+          <div id="lobbyStageJumpRaccoon" class="hidden">
+            <div class="stage-jump-grid re-grid">
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="0" type="button">1·犬王</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="1" type="button">2·洋館</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="2" type="button">3·警局</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="3" type="button">4·車庫</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="4" type="button">5·酸母</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="5" type="button">6·醫院</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="6" type="button">7·舔食</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="7" type="button">8·地鐵</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="8" type="button">9·暗渠</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="9" type="button">10·巨鱷</button>
+              <button class="stage-jump-btn" data-re-lobby-stage="10" type="button">11·地窖</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="11" type="button">12·石像</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="12" type="button">13·追跡</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="13" type="button">14·暴君</button>
+              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="14" type="button">15·終核</button>
+            </div>
+            <div class="re-boss-row">
+              <button id="deployReBossNemesisBtn" class="re-boss-btn" type="button">☣ 直達 13 關·追跡者 P2</button>
+              <button id="deployReBossFinalBtn" class="re-boss-btn" type="button">☢ 直達 15 關·OMEGA 巨獸</button>
+            </div>
+          </div>
         </div>
 
         <div id="bestScoreLine" style="text-align:center;font-size:12px;color:#7dd3fc;font-weight:800;margin:6px 0;">歷史最高分：0</div>
@@ -449,7 +494,7 @@
         <div class="boss-rush-box" style="margin-top:8px;">
           <div class="boss-rush-head">
             <span class="boss-rush-title"><span id="pauseBossRushBadge">🔥</span> 巨獸連戰 Boss Rush</span>
-            <span style="color:#fde047;font-size:10px;font-weight:800;">v10.0</span>
+            <span style="color:#fde047;font-size:10px;font-weight:800;">v11.1</span>
           </div>
           <div class="boss-rush-row">
             <button id="pauseBossRushStdBtn" class="boss-rush-btn std" type="button">🔥 標準四巨獸連戰 (4)</button>
@@ -459,19 +504,44 @@
         <div class="stage-jump-box" style="margin-top:8px;">
           <div class="stage-jump-head">
             <span>🧪 選關測試（立即切換場景）</span>
-            <span style="color:#fde047;">v10.0</span>
+            <span class="pause-jump-tabs">
+              <button id="pauseJumpTabS19" class="pause-jump-tab active" type="button">S19 (8)</button>
+              <button id="pauseJumpTabRe" class="pause-jump-tab re" type="button">拉昆 (15)</button>
+            </span>
           </div>
-          <div class="stage-jump-grid">
-            <button class="stage-jump-btn" data-pause-stage="0" type="button">A區</button>
-            <button class="stage-jump-btn boss-tag" data-pause-stage="1" type="button">B區·682</button>
-            <button class="stage-jump-btn" data-pause-stage="2" type="button">C區</button>
-            <button class="stage-jump-btn boss-tag" data-pause-stage="3" type="button">D區·610</button>
-            <button class="stage-jump-btn boss-tag" data-pause-stage="4" type="button">E區·3000</button>
-            <button class="stage-jump-btn" data-pause-stage="5" type="button">F區</button>
-            <button class="stage-jump-btn" data-pause-stage="6" type="button">G區</button>
-            <button class="stage-jump-btn boss-tag" data-pause-stage="7" type="button">H區·001</button>
+          <div id="pauseStageJumpSite19">
+            <div class="stage-jump-grid">
+              <button class="stage-jump-btn" data-pause-stage="0" type="button">A區</button>
+              <button class="stage-jump-btn boss-tag" data-pause-stage="1" type="button">B區·682</button>
+              <button class="stage-jump-btn" data-pause-stage="2" type="button">C區</button>
+              <button class="stage-jump-btn boss-tag" data-pause-stage="3" type="button">D區·610</button>
+              <button class="stage-jump-btn boss-tag" data-pause-stage="4" type="button">E區·3000</button>
+              <button class="stage-jump-btn" data-pause-stage="5" type="button">F區</button>
+              <button class="stage-jump-btn" data-pause-stage="6" type="button">G區</button>
+              <button class="stage-jump-btn boss-tag" data-pause-stage="7" type="button">H區·001</button>
+            </div>
+            <button id="devBossDBtn" class="boss-d-btn" type="button">👹 直達 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
           </div>
-          <button id="devBossDBtn" class="boss-d-btn" type="button">👹 直達 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
+          <div id="pauseStageJumpRaccoon" class="hidden">
+            <div class="stage-jump-grid re-grid">
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="0" type="button">1·犬王</button>
+              <button class="stage-jump-btn" data-re-pause-stage="1" type="button">2</button>
+              <button class="stage-jump-btn" data-re-pause-stage="2" type="button">3</button>
+              <button class="stage-jump-btn" data-re-pause-stage="3" type="button">4</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="4" type="button">5·酸母</button>
+              <button class="stage-jump-btn" data-re-pause-stage="5" type="button">6</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="6" type="button">7·舔食</button>
+              <button class="stage-jump-btn" data-re-pause-stage="7" type="button">8</button>
+              <button class="stage-jump-btn" data-re-pause-stage="8" type="button">9</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="9" type="button">10·巨鱷</button>
+              <button class="stage-jump-btn" data-re-pause-stage="10" type="button">11</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="11" type="button">12·石像</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="12" type="button">13·追跡</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="13" type="button">14·暴君</button>
+              <button class="stage-jump-btn boss-tag" data-re-pause-stage="14" type="button">15·終核</button>
+            </div>
+            <button id="devReBossFinalBtn" class="re-boss-btn" type="button" style="margin-top:6px;">☢ 直達第 15 關魔王：OMEGA 生化巨獸（滿彈驗收）</button>
+          </div>
         </div>
       </div>
     </div>

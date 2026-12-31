@@ -26,13 +26,33 @@ import {
 } from './threeEngine.js';
 import {
   isMobileDevice,
+  PACK_CACHE_TAG,
   SECTOR_PBR_KEYS,
   SHARED_PBR_KEYS,
+  S19_BG_MAP,
+  S19_MOB_MAP,
+  S19_ELITE_MAP,
+  S19_BOSS_MAP,
+  S19_UBOSS_MAP,
+  RE_SECTOR_PBR_KEYS,
+  RE_VFX_FALLBACK_MAP,
+  RE_FP_WEAPON_MAP,
+  RE_ITEM_MAP,
   loadRemotePbrPacks,
   loadRemoteVfxPack,
   loadRemoteBadgesPack,
   loadRemoteTripoRefsPack,
-  loadRemoteExpBossesPack
+  loadRemoteExpBossesPack,
+  loadSite19BgPack,
+  loadSite19MobsPack,
+  loadSite19ElitesPack,
+  loadSite19BossesPack,
+  loadSite19UbossesPack,
+  loadRePbrPack,
+  loadReMobsElitesPack,
+  loadReBossesPack,
+  loadReItemsWeaponsPack,
+  loadReVfxPack
 } from './packLoader.js';
 window.THREE = { ...THREE, GLTFLoader };
 
@@ -256,7 +276,29 @@ const GAME_ASSETS = {
     boss_exp_scp4975:      { tier: 'boss', name: '深淵魔王 7 · SCP-4975 終焉巨禽', spriteKey: 'e_scp096_rage', expRefKey: 'tripo_boss_scp4975', hp: 4000, spd: 0.024, dmg: 31, score: 7200, size: 2.48, sway: 0.075, ability: 'boss', breakText: '終焉骨翼折斷！', ringHp: 200, ringTime: 2.9, throwLabel: '滴答音爆羽', throwColor: '#f59e0b', bullseyeLabel: '頸鐘弱點' },
     boss_exp_scp3199:      { tier: 'boss', name: '深淵魔王 8 · SCP-3199 母巢暴君', spriteKey: 'e_scp3199', expRefKey: 'tripo_boss_scp3199', hp: 4300, spd: 0.023, dmg: 32, score: 7800, size: 2.52, sway: 0.062, ability: 'boss', breakText: '母巢腺體爆碎！', ringHp: 210, ringTime: 2.9, throwLabel: '酸性卵囊', throwColor: '#facc15', bullseyeLabel: '母巢核心' },
     boss_exp_scp058:       { tier: 'boss', name: '深淵魔王 9 · SCP-058 黑暗之心', spriteKey: 'e_scp058', expRefKey: 'tripo_boss_scp058', hp: 4700, spd: 0.024, dmg: 34, score: 8800, size: 2.54, sway: 0.066, ability: 'boss', breakText: '心室裝甲撕裂！', ringHp: 220, ringTime: 2.8, throwLabel: '黑血觸鬚波', throwColor: '#fb7185', bullseyeLabel: '跳動心核' },
-    boss_exp_scarlet_king: { tier: 'boss', name: '深淵終極 · 深紅之王', spriteKey: 'e_scp001', expRefKey: 'tripo_boss_scarlet_king', hp: 5600, spd: 0.020, dmg: 36, score: 12800, size: 2.68, sway: 0.055, ability: 'boss', breakText: '七重封印王冠崩裂！', ringHp: 240, ringTime: 2.7, throwLabel: '深紅終末波', throwColor: '#e11d48', bullseyeLabel: '深紅王冠核', dualBullseye: true }
+    boss_exp_scarlet_king: { tier: 'boss', name: '深淵終極 · 深紅之王', spriteKey: 'e_scp001', expRefKey: 'tripo_boss_scarlet_king', hp: 5600, spd: 0.020, dmg: 36, score: 12800, size: 2.68, sway: 0.055, ability: 'boss', breakText: '七重封印王冠崩裂！', ringHp: 240, ringTime: 2.7, throwLabel: '深紅終末波', throwColor: '#e11d48', bullseyeLabel: '深紅王冠核', dualBullseye: true },
+    // v11.0 Raccoon Abyss (Resident Evil 15-Stage) Mobs, Elites & 8 Bosses (lazy pack + local fallback)
+    re_mob_hospital_patient:   { tier: 'common', name: '醫院病患喪屍', spriteKey: 'e_infected', packSource: 're_mob', packRefKey: 're_mob_hospital_patient', hp: 52, spd: 0.094, dmg: 10, score: 95, size: 0.94, sway: 0.04, ability: 'none' },
+    re_mob_mansion_noble:      { tier: 'common', name: '洋館貴族感染者', spriteKey: 'e_scp0492', packSource: 're_mob', packRefKey: 're_mob_mansion_noble', hp: 58, spd: 0.096, dmg: 11, score: 110, size: 0.96, sway: 0.042, ability: 'none' },
+    re_mob_hive_trooper:       { tier: 'common', name: '蜂巢突擊兵屍體', spriteKey: 'e_scp3008', packSource: 're_mob', packRefKey: 're_mob_hive_trooper', hp: 66, spd: 0.092, dmg: 12, score: 125, size: 1.0, sway: 0.032, ability: 'none' },
+    re_mob_train_swarm:        { tier: 'common', name: '列車寄生蟲群', spriteKey: 'e_scp1048', packSource: 're_mob', packRefKey: 're_mob_train_swarm', hp: 48, spd: 0.118, dmg: 10, score: 120, size: 0.84, sway: 0.068, ability: 'none' },
+    re_mob_sewer_leechman:     { tier: 'common', name: '下水道水蛭人', spriteKey: 'e_scp053', packSource: 're_mob', packRefKey: 're_mob_sewer_leechman', hp: 62, spd: 0.102, dmg: 12, score: 130, size: 0.92, sway: 0.056, ability: 'none' },
+    re_mob_ivy_plant:          { tier: 'common', name: '常春藤植物屍', spriteKey: 'e_scp0492', packSource: 're_mob', packRefKey: 're_mob_ivy_plant', hp: 60, spd: 0.088, dmg: 12, score: 125, size: 0.98, sway: 0.045, ability: 'none' },
+    re_mob_subway_spark:       { tier: 'common', name: '電弧畸變體', spriteKey: 'e_infected', packSource: 're_mob', packRefKey: 're_mob_subway_spark', hp: 56, spd: 0.108, dmg: 11, score: 125, size: 0.95, sway: 0.055, ability: 'none' },
+    re_mob_riot_shield_zmb:    { tier: 'elite', name: '鎮暴盾喪屍', spriteKey: 'e_scp035', packSource: 're_mob', packRefKey: 're_mob_riot_shield_zmb', hp: 340, spd: 0.072, dmg: 17, score: 420, size: 1.14, sway: 0.036, ability: 'none', counterLabel: '防暴衝撞波', counterColor: '#f59e0b' },
+    re_mob_crypt_armor:        { tier: 'elite', name: '地窖重甲寄生兵', spriteKey: 'e_scp173', packSource: 're_mob', packRefKey: 're_mob_crypt_armor', hp: 410, spd: 0.068, dmg: 19, score: 480, size: 1.18, sway: 0.025, ability: 'blink', counterLabel: '重錘震波', counterColor: '#fbbf24' },
+    re_mob_hive_hunter_beta:   { tier: 'elite', name: '獵殺者 Beta', spriteKey: 'e_scp939', packSource: 're_mob', packRefKey: 're_mob_hive_hunter_beta', hp: 375, spd: 0.094, dmg: 18, score: 450, size: 1.16, sway: 0.085, ability: 'zig', counterLabel: '利爪飛刃', counterColor: '#22c55e' },
+    re_elite_mutated_doctor:   { tier: 'epic', name: '異變外科醫師', spriteKey: 'e_scp049', packSource: 're_mob', packRefKey: 're_elite_mutated_doctor', hp: 1020, spd: 0.060, dmg: 20, score: 1120, size: 1.38, sway: 0.03, ability: 'summon', counterLabel: '病毒針筒', counterColor: '#4ade80' },
+    re_elite_parasite_knight:  { tier: 'epic', name: '寄生體騎士', spriteKey: 'e_scp076', packSource: 're_mob', packRefKey: 're_elite_parasite_knight', hp: 1150, spd: 0.084, dmg: 23, score: 1340, size: 1.42, sway: 0.072, ability: 'zig', counterLabel: '觸鬚斬波', counterColor: '#f43f5e' },
+    // 8 Raccoon Abyss Bosses (pack_re_bosses.json)
+    re_boss_01_cerberus_alpha: { tier: 'boss', name: '地獄犬王 · 地獄三頭首領', spriteKey: 'e_scp939_alpha', packSource: 're_boss', packRefKey: 're_boss_01_cerberus_alpha', hp: 2350, spd: 0.028, dmg: 24, score: 4100, size: 2.34, sway: 0.075, ability: 'boss', breakText: '犬王顎甲粉碎！', ringHp: 145, ringTime: 3.4, throwLabel: '撕裂血牙波', throwColor: '#ef4444', bullseyeLabel: '血瞳核心' },
+    re_boss_05_acid_broodmother:{ tier: 'boss', name: '腐蝕母巢 · 酸液蛛后', spriteKey: 'e_scp610', packSource: 're_boss', packRefKey: 're_boss_05_acid_broodmother', hp: 2750, spd: 0.023, dmg: 26, score: 4800, size: 2.40, sway: 0.06, ability: 'boss', breakText: '酸囊卵腺破裂！', ringHp: 160, ringTime: 3.3, throwLabel: '強酸孢子球', throwColor: '#84cc16', bullseyeLabel: '腐蝕酸囊核' },
+    re_boss_07_alpha_licker:   { tier: 'boss', name: '深紅異變 · 究極舔食者', spriteKey: 'e_scp096_rage', packSource: 're_boss', packRefKey: 're_boss_07_alpha_licker', hp: 3100, spd: 0.029, dmg: 28, score: 5400, size: 2.38, sway: 0.08, ability: 'boss', breakText: '外露腦核重創！', ringHp: 170, ringTime: 3.2, throwLabel: '血舌鞭擊波', throwColor: '#f43f5e', bullseyeLabel: '外露腦核' },
+    re_boss_10_sewer_gator:    { tier: 'boss', name: '暗渠巨顎 · 下水道巨鱷', spriteKey: 'e_scp682', packSource: 're_boss', packRefKey: 're_boss_10_sewer_gator', hp: 3500, spd: 0.022, dmg: 30, score: 6200, size: 2.48, sway: 0.055, ability: 'boss', breakText: '巨顎鱗甲撕裂！', ringHp: 185, ringTime: 3.1, throwLabel: '濁水衝擊浪', throwColor: '#22c55e', bullseyeLabel: '巨鱷咽喉核' },
+    re_boss_12_winged_gargoyle:{ tier: 'boss', name: '地窖魔翼 · 石像鬼暴君', spriteKey: 'e_scp3000', packSource: 're_boss', packRefKey: 're_boss_12_winged_gargoyle', hp: 3850, spd: 0.024, dmg: 31, score: 7000, size: 2.50, sway: 0.068, ability: 'boss', breakText: '魔翼骨甲崩碎！', ringHp: 195, ringTime: 3.0, throwLabel: '腐化羽刃', throwColor: '#a855f7', bullseyeLabel: '胸骨魔核' },
+    re_boss_13_nemesis_p2:     { tier: 'boss', name: '追跡者 P2 · 觸鬚狂暴態', spriteKey: 'boss_610_colossus', packSource: 're_boss', packRefKey: 're_boss_13_nemesis_p2', hp: 4250, spd: 0.025, dmg: 33, score: 8200, size: 2.56, sway: 0.058, ability: 'boss', breakText: '生化心臟拘束衣爆裂！', ringHp: 210, ringTime: 2.9, throwLabel: '火箭觸鬚轟擊', throwColor: '#f97316', bullseyeLabel: '胸前寄生心核' },
+    re_boss_14_super_tyrant:   { tier: 'boss', name: '超級暴君 · 解放完全體', spriteKey: 'e_scp076', packSource: 're_boss', packRefKey: 're_boss_14_super_tyrant', hp: 4650, spd: 0.027, dmg: 34, score: 9400, size: 2.58, sway: 0.062, ability: 'boss', breakText: '暴君強化心核碎裂！', ringHp: 220, ringTime: 2.8, throwLabel: '裂地巨爪波', throwColor: '#ef4444', bullseyeLabel: '外露暴君心核' },
+    re_boss_15_omega_bioweapon:{ tier: 'boss', name: '拉昆終核 · OMEGA 生化巨獸', spriteKey: 'e_scp001', packSource: 're_boss', packRefKey: 're_boss_15_omega_bioweapon', hp: 5500, spd: 0.021, dmg: 36, score: 13500, size: 2.68, sway: 0.055, ability: 'boss', breakText: 'OMEGA 雙核心崩解！', ringHp: 235, ringTime: 2.7, throwLabel: '自毀熔漿彈', throwColor: '#4ade80', bullseyeLabel: 'OMEGA 雙核', dualBullseye: true }
   };
 
   const BOSS_RUSH_ROUTES = {
@@ -400,6 +442,196 @@ const GAME_ASSETS = {
     }
   ];
 
+  // v11.0 Raccoon Abyss 15-Stage Resident Evil Mode Campaign (lazy remote packs + safe local fallbacks)
+  const RE_STAGES = [
+    {
+      id: 1, zone: 'RE-01 · 史賓塞洋館大廳', theme: 're_abyss_mansion', accent: '#4ade80', boss: 're_boss_01_cerberus_alpha',
+      storyBeats: [
+        { speaker: '【S.T.A.R.S. 無線電 · 洋館圍城】', line: '整座洋館遭到 T 病毒汙染！地獄犬群正在逼近正門大廳！' },
+        { speaker: '【拉昆深淵作戰指示】', line: '擊破地獄犬王的血瞳核心，打開通往內庭廊道的鐵門！' }
+      ],
+      segments: [
+        { dir: 0, label: '⬆ 突破洋館大廳', quota: 24, radio: '洋館喪屍湧來！善用爆頭快速清場！' },
+        { dir: -1, label: '↖ 左轉迴廊搜索', quota: 24, radio: '注意常春藤植物屍與貴族感染者包夾！' },
+        { dir: 0, label: '⚠ 魔王 1 · 地獄犬王', quota: 10, spawnBoss: true, radio: '地獄犬王破窗突入！鎖定血瞳核心！' }
+      ],
+      pool: ['re_mob_mansion_noble', 're_mob_ivy_plant', 're_mob_hospital_patient', 're_mob_hive_hunter_beta']
+    },
+    {
+      id: 2, zone: 'RE-02 · 洋館東翼植物室', theme: 're_abyss_mansion', accent: '#22c55e', boss: null,
+      storyBeats: [
+        { speaker: '【S.T.A.R.S. 偵查報告】', line: '東翼植物室藤蔓肆虐，鎮暴盾喪屍正堵住撤離走廊！' }
+      ],
+      segments: [
+        { dir: 1, label: '↗ 右轉穿過溫室', quota: 26, radio: '常春藤植物屍數量暴增，切換散彈槍或火焰壓制！' },
+        { dir: -1, label: '↖ 左轉繞過雕像室', quota: 26, radio: '打斷鎮暴盾喪屍的反擊蓄力環！' },
+        { dir: 0, label: '⬆ 突破密道往警局', quota: 26, radio: '前方直通拉昆市警察局封鎖線！' }
+      ],
+      pool: ['re_mob_ivy_plant', 're_mob_mansion_noble', 're_mob_riot_shield_zmb', 're_mob_hive_hunter_beta']
+    },
+    {
+      id: 3, zone: 'RE-03 · 拉昆市警察局 (R.P.D.)', theme: 're_abyss_rpd', accent: '#38bdf8', boss: null,
+      storyBeats: [
+        { speaker: '【警局廣播 · 緊急封鎖】', line: '所有警力退守二樓！一樓監獄鐵門已被暴徒撞毀！' }
+      ],
+      segments: [
+        { dir: 0, label: '⬆ 突入 R.P.D. 主廊', quota: 26, radio: '警局地下室傳出劇烈撞擊聲！' },
+        { dir: -1, label: '↖ 左轉支援證物室', quota: 26, radio: '鎮暴盾喪屍成群逼近，瞄準弱點打斷！' },
+        { dir: 1, label: '↗ 右轉衝向地下車庫', quota: 26, radio: '準備下探地下停車場！' }
+      ],
+      pool: ['re_mob_riot_shield_zmb', 're_mob_hive_trooper', 're_mob_hospital_patient', 're_mob_subway_spark']
+    },
+    {
+      id: 4, zone: 'RE-04 · 警局地下停車場', theme: 're_abyss_rpd', accent: '#f59e0b', boss: null,
+      storyBeats: [
+        { speaker: '【無線電攔截】', line: '停車場照明閃爍，電弧畸變體與寄生蟲群正四處竄動！' }
+      ],
+      segments: [
+        { dir: 1, label: '↗ 右轉穿越警車陣', quota: 28, radio: '高爆油桶就位，引爆清光整排屍潮！' },
+        { dir: -1, label: '↖ 左轉逼近排氣井', quota: 28, radio: '異變外科醫師出現！攔截病毒針筒！' },
+        { dir: 0, label: '⬆ 直通醫院地下聯道', quota: 28, radio: '偵測到大量強酸反應，進入 5 區務必小心！' }
+      ],
+      pool: ['re_mob_subway_spark', 're_mob_train_swarm', 're_mob_riot_shield_zmb', 're_elite_mutated_doctor']
+    },
+    {
+      id: 5, zone: 'RE-05 · 污染處理場・酸液巢穴', theme: 're_abyss_sewer', accent: '#84cc16', boss: 're_boss_05_acid_broodmother',
+      storyBeats: [
+        { speaker: '【生化偵測警報】', line: '警告！偵測到超大型強酸母巢個體「酸液蛛后」！' }
+      ],
+      segments: [
+        { dir: -1, label: '↖ 左轉踏入酸霧池', quota: 26, radio: '強酸孢子瀰漫，注意水蛭人伏擊！' },
+        { dir: 1, label: '↗ 右轉靠近孵化槽', quota: 26, radio: '母巢甦醒了，準備高爆火力！' },
+        { dir: 0, label: '⚠ 魔王 5 · 酸液蛛后', quota: 10, spawnBoss: true, radio: '轟爆腐蝕酸囊核，攔截強酸孢子球！' }
+      ],
+      pool: ['re_mob_sewer_leechman', 're_mob_train_swarm', 're_mob_hive_hunter_beta', 're_elite_mutated_doctor']
+    },
+    {
+      id: 6, zone: 'RE-06 · 史賓塞紀念醫院病房', theme: 're_abyss_hospital', accent: '#10b981', boss: null,
+      storyBeats: [
+        { speaker: '【醫療通訊 · 病棟失守】', line: '醫院全面隔離失效！異變外科醫師正在指揮病患屍潮！' }
+      ],
+      segments: [
+        { dir: 0, label: '⬆ 突入急診廊道', quota: 28, radio: '潮濕磁磚反射著警報紅光，留意側襲！' },
+        { dir: -1, label: '↖ 左轉清理手術室', quota: 28, radio: '擊殺醫師可奪取急救與副武彈藥！' },
+        { dir: 1, label: '↗ 右轉前往停屍間', quota: 28, radio: '前方傳來金屬利爪刮擦牆壁的聲音！' }
+      ],
+      pool: ['re_mob_hospital_patient', 're_elite_mutated_doctor', 're_mob_sewer_leechman', 're_mob_ivy_plant']
+    },
+    {
+      id: 7, zone: 'RE-07 · 醫院地下停屍間', theme: 're_abyss_hospital', accent: '#f43f5e', boss: 're_boss_07_alpha_licker',
+      storyBeats: [
+        { speaker: '【S.T.A.R.S. 緊急警報】', line: '天花板上有高速移動物體——是「究極舔食者」！' }
+      ],
+      segments: [
+        { dir: -1, label: '↖ 左轉穿越冷凍櫃', quota: 26, radio: '保持靜音推進，打爆蓄力紅環！' },
+        { dir: 1, label: '↗ 右轉鎖定主走廊', quota: 26, radio: '準備攔截高速血舌鞭擊波！' },
+        { dir: 0, label: '⚠ 魔王 7 · 究極舔食者', quota: 10, spawnBoss: true, radio: '猛攻牠的外露腦核！抓準時機完美掩護！' }
+      ],
+      pool: ['re_mob_hospital_patient', 're_mob_hive_hunter_beta', 're_elite_mutated_doctor', 're_mob_subway_spark']
+    },
+    {
+      id: 8, zone: 'RE-08 · 廢棄地鐵站台', theme: 're_abyss_rpd', accent: '#eab308', boss: null,
+      storyBeats: [
+        { speaker: '【撤離計畫更新】', line: '唯一離開市區的列車停在深層月台，但軌道已被蟲群佔領！' }
+      ],
+      segments: [
+        { dir: 1, label: '↗ 右轉突破檢票口', quota: 28, radio: '電弧畸變體干擾視線，優先點殺！' },
+        { dir: -1, label: '↖ 左轉清空 B2 月台', quota: 28, radio: '大批列車寄生蟲群沿鐵軌衝來！' },
+        { dir: 0, label: '⬆ 下行進入排水暗渠', quota: 28, radio: '前方即是城市主下水道系統！' }
+      ],
+      pool: ['re_mob_subway_spark', 're_mob_train_swarm', 're_mob_riot_shield_zmb', 're_mob_hive_trooper']
+    },
+    {
+      id: 9, zone: 'RE-09 · 拉昆主下水道暗渠', theme: 're_abyss_sewer', accent: '#14b8a6', boss: null,
+      storyBeats: [
+        { speaker: '【水質監測異常】', line: '整條水道都是水蛭人！遠方水面浮起巨大的鱷魚脊背！' }
+      ],
+      segments: [
+        { dir: -1, label: '↖ 左轉沿維修棧道', quota: 28, radio: '水蛭人與獵殺者同時出沒！' },
+        { dir: 1, label: '↗ 右轉開啟蓄水閘', quota: 28, radio: '善用磁軌砲貫穿整列怪群！' },
+        { dir: 0, label: '⬆ 迫近主蓄水池', quota: 28, radio: '巨型陰影正高速朝我方潛近！' }
+      ],
+      pool: ['re_mob_sewer_leechman', 're_mob_hive_hunter_beta', 're_mob_ivy_plant', 're_elite_parasite_knight']
+    },
+    {
+      id: 10, zone: 'RE-10 · 主蓄水池・巨顎水域', theme: 're_abyss_sewer', accent: '#22c55e', boss: 're_boss_10_sewer_gator',
+      storyBeats: [
+        { speaker: '【警報】', line: '變異「下水道巨鱷」衝出水面！立刻攻擊牠張開的咽喉核！' }
+      ],
+      segments: [
+        { dir: 0, label: '⬆ 守住水閘高台', quota: 26, radio: '清理周邊水蛭人，避免腹背受敵！' },
+        { dir: -1, label: '↖ 左轉繞過破裂堤防', quota: 26, radio: '檢查重武器彈藥，準備迎戰巨顎！' },
+        { dir: 0, label: '⚠ 魔王 10 · 下水道巨鱷', quota: 10, spawnBoss: true, radio: '下水道巨鱷來襲！擊破咽喉核心！' }
+      ],
+      pool: ['re_mob_sewer_leechman', 're_mob_hive_hunter_beta', 're_elite_mutated_doctor', 're_elite_parasite_knight']
+    },
+    {
+      id: 11, zone: 'RE-11 · 地下古城地窖', theme: 're_abyss_crypt', accent: '#a855f7', boss: null,
+      storyBeats: [
+        { speaker: '【機密檔案解密】', line: '這裡是保護傘早期寄生體封印地窖，重甲寄生兵正在甦醒！' }
+      ],
+      segments: [
+        { dir: 1, label: '↗ 右轉穿過骨牆長廊', quota: 30, radio: '地窖重甲寄生兵防禦極高，瞄準爆頭！' },
+        { dir: -1, label: '↖ 左轉突破祭壇大門', quota: 30, radio: '寄生體騎士發動斬波，抓準時機閃避！' },
+        { dir: 0, label: '⬆ 直逼鐘樓石像殿', quota: 30, radio: '魔翼振動聲震耳欲聾！' }
+      ],
+      pool: ['re_mob_crypt_armor', 're_elite_parasite_knight', 're_mob_mansion_noble', 're_mob_hive_hunter_beta']
+    },
+    {
+      id: 12, zone: 'RE-12 · 地下鐘樓・魔翼祭壇', theme: 're_abyss_crypt', accent: '#c084fc', boss: 're_boss_12_winged_gargoyle',
+      storyBeats: [
+        { speaker: '【緊急通訊】', line: '古代「石像鬼暴君」展翅降臨！擊碎牠的胸骨魔核！' }
+      ],
+      segments: [
+        { dir: -1, label: '↖ 左轉封鎖側翼', quota: 28, radio: '攔截腐化羽刃可補充副武彈藥！' },
+        { dir: 1, label: '↗ 右轉佔領高台', quota: 28, radio: '準備最後決戰的地下實驗室通行證！' },
+        { dir: 0, label: '⚠ 魔王 12 · 石像鬼暴君', quota: 10, spawnBoss: true, radio: '石像鬼暴君降臨！集中火力擊破魔核！' }
+      ],
+      pool: ['re_mob_crypt_armor', 're_elite_parasite_knight', 're_mob_hive_trooper', 're_elite_mutated_doctor']
+    },
+    {
+      id: 13, zone: 'RE-13 · NEST 地下實驗室・追跡封鎖區', theme: 're_abyss_lab', accent: '#f97316', boss: 're_boss_13_nemesis_p2',
+      storyBeats: [
+        { speaker: '【自毀倒數啟動 · 90 秒】', line: '警報！追跡者第二形態已突破隔離閘門！' }
+      ],
+      segments: [
+        { dir: 0, label: '⬆ 突破蜂巢防爆廊', quota: 30, radio: '蜂巢突擊兵屍體與獵殺者全數出動！' },
+        { dir: -1, label: '↖ 左轉切斷電源閥', quota: 30, radio: '追跡者的咆哮震動整座實驗室！' },
+        { dir: 0, label: '⚠ 魔王 13 · 追跡者 P2', quota: 10, spawnBoss: true, radio: '猛攻胸前寄生心核，攔截火箭觸鬚轟擊！' }
+      ],
+      pool: ['re_mob_hive_trooper', 're_mob_hive_hunter_beta', 're_elite_parasite_knight', 're_elite_mutated_doctor']
+    },
+    {
+      id: 14, zone: 'RE-14 · NEST 生化反應堆核心', theme: 're_abyss_lab', accent: '#ef4444', boss: 're_boss_14_super_tyrant',
+      storyBeats: [
+        { speaker: '【保護傘 AI 紅后】', line: '「超級暴君限制器已解除。清除所有未授權入侵者。」' }
+      ],
+      segments: [
+        { dir: 1, label: '↗ 右轉穿越冷卻環', quota: 30, radio: '反應堆溫度飆升，利用高爆油桶開路！' },
+        { dir: -1, label: '↖ 左轉直衝升降梯', quota: 30, radio: '完全體暴君現身，全體戒備！' },
+        { dir: 0, label: '⚠ 魔王 14 · 超級暴君', quota: 10, spawnBoss: true, radio: '鎖定外露暴君心核！小心裂地巨爪波！' }
+      ],
+      pool: ['re_mob_hive_trooper', 're_mob_crypt_armor', 're_elite_parasite_knight', 're_mob_subway_spark']
+    },
+    {
+      id: 15, zone: 'RE-15 · 撤離列車・自毀最終戰', theme: 're_abyss_train', accent: '#4ade80', boss: 're_boss_15_omega_bioweapon',
+      storyBeats: [
+        { speaker: '【撤離列車廣播 · 最終倒數】', line: '警告！拉昆深淵即將核爆淨化！終極生化兵器「OMEGA 巨獸」攔住最後一節車廂！' },
+        { speaker: '【S.T.A.R.S. 最終指令】', line: '傾瀉所有火力擊碎雙重 OMEGA 核心，奪回破曉生機！' }
+      ],
+      segments: [
+        { dir: 0, label: '⬆ 衝刺撤離列車頂', quota: 30, radio: '全系列菁英傾巢而出，保持連擊輸出！' },
+        { dir: 1, label: '↗ 右轉穿越燃燒車廂', quota: 30, radio: '列車即將駛出隧道，最終決戰倒數！' },
+        { dir: 0, label: '⚠ 最終魔王 · OMEGA 生化巨獸', quota: 10, spawnBoss: true, radio: '雙核心暴露！全力轟爆 OMEGA 雙核！' }
+      ],
+      pool: ['re_mob_train_swarm', 're_mob_hive_trooper', 're_mob_crypt_armor', 're_elite_parasite_knight', 're_elite_mutated_doctor']
+    }
+  ];
+
+  function getActiveStages() {
+    return settings.campaign === 'raccoon' ? RE_STAGES : STAGES;
+  }
+
   const ALL_NORMAL_SCPS = [
     'e_infected','e_scp0492','e_scp3008','e_scp1048','e_scp053','e_scp035',
     'e_scp939','e_scp3199','e_scp058','e_scp173','e_scp096','e_scp049',
@@ -528,7 +760,19 @@ const GAME_ASSETS = {
     devDualOverdriveBtn: document.getElementById('devDualOverdriveBtn'),
     devBossDBtn: document.getElementById('devBossDBtn'),
     lobbyQuickBossDBtn: document.getElementById('lobbyQuickBossDBtn'),
+    lobbyQuickReBossBtn: document.getElementById('lobbyQuickReBossBtn'),
     deployBossDBtn: document.getElementById('deployBossDBtn'),
+    campaignSite19Btn: document.getElementById('campaignSite19Btn'),
+    campaignRaccoonBtn: document.getElementById('campaignRaccoonBtn'),
+    lobbyStageJumpSite19: document.getElementById('lobbyStageJumpSite19'),
+    lobbyStageJumpRaccoon: document.getElementById('lobbyStageJumpRaccoon'),
+    deployReBossNemesisBtn: document.getElementById('deployReBossNemesisBtn'),
+    deployReBossFinalBtn: document.getElementById('deployReBossFinalBtn'),
+    pauseJumpTabS19: document.getElementById('pauseJumpTabS19'),
+    pauseJumpTabRe: document.getElementById('pauseJumpTabRe'),
+    pauseStageJumpSite19: document.getElementById('pauseStageJumpSite19'),
+    pauseStageJumpRaccoon: document.getElementById('pauseStageJumpRaccoon'),
+    devReBossFinalBtn: document.getElementById('devReBossFinalBtn'),
     lobbyBossRushStdBtn: document.getElementById('lobbyBossRushStdBtn'),
     lobbyBossRushAbyssBtn: document.getElementById('lobbyBossRushAbyssBtn'),
     pauseBossRushStdBtn: document.getElementById('pauseBossRushStdBtn'),
@@ -596,6 +840,7 @@ const GAME_ASSETS = {
     op1: 'mtf',
     op2: 'heavy',
     secLoadout: ['sg', 'rpg'],
+    campaign: 'site19',
     mode: 'campaign',
     bossRushRoute: 'standard',
     players: 1,
@@ -1032,6 +1277,8 @@ const GAME_ASSETS = {
       pbrPack: null,
       vfxPack: null,
       tripoPack: null,
+      s19Packs: { bg: null, mobs: null, elites: null, bosses: null, ubosses: null },
+      rePacks: { pbr: null, mobsElites: null, bosses: null, itemsWeapons: null, vfx: null },
       liveEnvMats: null,
       vfxPlanes: [],
       shieldPulseMesh: null,
@@ -1112,7 +1359,15 @@ const GAME_ASSETS = {
       armory:          { fog: 0x1d160d, fogDen: 0.031, wall: 0x3a2e20, floor: 0x241c13, ceil: 0x18120c, accent: 0xeab308, alert: 0xf59e0b, style: 'mansion' },
       sra_core:        { fog: 0x051e2e, fogDen: 0.028, wall: 0x133247, floor: 0x0d2233, ceil: 0x06131f, accent: 0x22d3ee, alert: 0x67e8f9, style: 'sra' },
       zombie_street:   { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
-      helipad:         { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' }
+      helipad:         { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
+      // v11.1 Raccoon Abyss (RE 15-Stage) oppressive horror 3D sector themes (dense FogExp2, dark palette)
+      re_abyss_mansion:  { fog: 0x0c0706, fogDen: 0.054, wall: 0x261c14, floor: 0x17100b, ceil: 0x0b0806, accent: 0x4ade80, alert: 0xdc2626, style: 'mansion' },
+      re_abyss_rpd:      { fog: 0x060b12, fogDen: 0.052, wall: 0x1a2430, floor: 0x111820, ceil: 0x080c12, accent: 0x38bdf8, alert: 0xdc2626, style: 'corridor' },
+      re_abyss_hospital: { fog: 0x04100d, fogDen: 0.056, wall: 0x152723, floor: 0x0e1b18, ceil: 0x07100e, accent: 0x10b981, alert: 0xe11d48, style: 'biolab' },
+      re_abyss_sewer:    { fog: 0x060e08, fogDen: 0.058, wall: 0x18241a, floor: 0x0f1811, ceil: 0x070c08, accent: 0x84cc16, alert: 0xdc2626, style: 'flesh' },
+      re_abyss_crypt:    { fog: 0x11050c, fogDen: 0.057, wall: 0x29121f, floor: 0x180a12, ceil: 0x0d0509, accent: 0xa855f7, alert: 0xe11d48, style: 'flesh' },
+      re_abyss_lab:      { fog: 0x0d0508, fogDen: 0.054, wall: 0x211726, floor: 0x140e18, ceil: 0x0a070c, accent: 0xf97316, alert: 0xdc2626, style: 'reactor' },
+      re_abyss_train:    { fog: 0x0f0507, fogDen: 0.048, wall: 0x221417, floor: 0x140e11, ceil: 0x080406, accent: 0x4ade80, alert: 0xdc2626, style: 'helipad' }
     };
 
     function makeCanvasTex(w, h, drawFn, repeatX, repeatY) {
@@ -2605,45 +2860,52 @@ const GAME_ASSETS = {
           T.enemyMeshes.set(e.uid, entry);
         }
 
-        // Resolve standee texture: prefer #58 lazy exp boss pack or #54 Tripo3D fallback standees
+        // Resolve standee texture: RE packs / S19 exp packs / #58 lazy exp boss pack / #54 Tripo3D fallback standees
         let desiredRefKey = null;
-        let useExpPack = false;
-        if (e.isBoss && e.expRefKey && T.expBossPack && T.expBossPack.ready && T.expBossPack.assets && T.expBossPack.assets[e.expRefKey]) {
+        let resolvedPack = null;
+        let resolvedGetter = null;
+
+        if (e.packSource === 're_boss' && e.packRefKey && T.rePacks && T.rePacks.bosses && T.rePacks.bosses.ready && T.rePacks.bosses.assets && T.rePacks.bosses.assets[e.packRefKey]) {
+          desiredRefKey = e.packRefKey;
+          resolvedPack = T.rePacks.bosses;
+          resolvedGetter = 'getTexture';
+        } else if (e.packSource === 're_mob' && e.packRefKey && T.rePacks && T.rePacks.mobsElites && T.rePacks.mobsElites.ready && T.rePacks.mobsElites.assets && T.rePacks.mobsElites.assets[e.packRefKey]) {
+          desiredRefKey = e.packRefKey;
+          resolvedPack = T.rePacks.mobsElites;
+          resolvedGetter = 'getTexture';
+        } else if (e.isBoss && e.expRefKey && T.expBossPack && T.expBossPack.ready && T.expBossPack.assets && T.expBossPack.assets[e.expRefKey]) {
           desiredRefKey = e.expRefKey;
-          useExpPack = true;
-        } else if (T.tripoPack && T.tripoPack.ready) {
-          if (e.isBoss && !e.partBroken && TRIPO_REF_BOSS_MAP[e.key]) {
-            desiredRefKey = TRIPO_REF_BOSS_MAP[e.key];
-          } else if (!e.isBoss && TRIPO_REF_ELITE_MAP[e.key] && !(e.key === 'e_scp096' && e.raged)) {
-            desiredRefKey = TRIPO_REF_ELITE_MAP[e.key];
+          resolvedPack = T.expBossPack;
+          resolvedGetter = 'getExpTexture';
+        } else if (e.isBoss && S19_UBOSS_MAP[e.key] && T.s19Packs && T.s19Packs.ubosses && T.s19Packs.ubosses.ready && T.s19Packs.ubosses.assets && T.s19Packs.ubosses.assets[S19_UBOSS_MAP[e.key]]) {
+          desiredRefKey = S19_UBOSS_MAP[e.key];
+          resolvedPack = T.s19Packs.ubosses;
+          resolvedGetter = 'getTexture';
+        } else if (T.tripoPack && T.tripoPack.ready && ((e.isBoss && !e.partBroken && TRIPO_REF_BOSS_MAP[e.key]) || (!e.isBoss && TRIPO_REF_ELITE_MAP[e.key] && !(e.key === 'e_scp096' && e.raged)))) {
+          const triKey = e.isBoss ? TRIPO_REF_BOSS_MAP[e.key] : TRIPO_REF_ELITE_MAP[e.key];
+          if (T.tripoPack.assets && T.tripoPack.assets[triKey]) {
+            desiredRefKey = triKey;
+            resolvedPack = T.tripoPack;
+            resolvedGetter = 'getRefTexture';
           }
+        } else if (e.isBoss && !e.partBroken && S19_BOSS_MAP[e.key] && T.s19Packs && T.s19Packs.bosses && T.s19Packs.bosses.ready && T.s19Packs.bosses.assets && T.s19Packs.bosses.assets[S19_BOSS_MAP[e.key]]) {
+          desiredRefKey = S19_BOSS_MAP[e.key];
+          resolvedPack = T.s19Packs.bosses;
+          resolvedGetter = 'getTexture';
+        } else if (!e.isBoss && S19_ELITE_MAP[e.key] && T.s19Packs && T.s19Packs.elites && T.s19Packs.elites.ready && T.s19Packs.elites.assets && T.s19Packs.elites.assets[S19_ELITE_MAP[e.key]]) {
+          desiredRefKey = S19_ELITE_MAP[e.key];
+          resolvedPack = T.s19Packs.elites;
+          resolvedGetter = 'getTexture';
+        } else if (!e.isBoss && S19_MOB_MAP[e.key] && T.s19Packs && T.s19Packs.mobs && T.s19Packs.mobs.ready && T.s19Packs.mobs.assets && T.s19Packs.mobs.assets[S19_MOB_MAP[e.key]]) {
+          desiredRefKey = S19_MOB_MAP[e.key];
+          resolvedPack = T.s19Packs.mobs;
+          resolvedGetter = 'getTexture';
         }
+
         const activeTexKey = desiredRefKey || sprKey;
         if (entry.sprKey !== activeTexKey || !entry.mat.map) {
-          if (useExpPack && desiredRefKey) {
-            const cachedExp = T.expBossPack.getCachedTexture ? T.expBossPack.getCachedTexture(desiredRefKey) : null;
-            if (cachedExp) {
-              entry.mat.map = cachedExp;
-              entry.mat.needsUpdate = true;
-              entry.sprKey = desiredRefKey;
-            } else {
-              const fallbackTex = getSpriteTexture(sprKey);
-              if (fallbackTex && !entry.mat.map) {
-                entry.mat.map = fallbackTex;
-                entry.mat.needsUpdate = true;
-              }
-              if (T.expBossPack.getExpTexture) {
-                T.expBossPack.getExpTexture(desiredRefKey).then((expTex) => {
-                  if (expTex && entry.mat && T.enemyMeshes.get(e.uid) === entry) {
-                    entry.mat.map = expTex;
-                    entry.mat.needsUpdate = true;
-                    entry.sprKey = desiredRefKey;
-                  }
-                });
-              }
-            }
-          } else if (desiredRefKey && T.tripoPack && T.tripoPack.assets && T.tripoPack.assets[desiredRefKey]) {
-            const cachedRef = T.tripoPack.getCachedTexture(desiredRefKey);
+          if (resolvedPack && desiredRefKey) {
+            const cachedRef = resolvedPack.getCachedTexture ? resolvedPack.getCachedTexture(desiredRefKey) : null;
             if (cachedRef) {
               entry.mat.map = cachedRef;
               entry.mat.needsUpdate = true;
@@ -2654,13 +2916,16 @@ const GAME_ASSETS = {
                 entry.mat.map = fallbackTex;
                 entry.mat.needsUpdate = true;
               }
-              T.tripoPack.getRefTexture(desiredRefKey).then((refTex) => {
-                if (refTex && entry.mat && T.enemyMeshes.get(e.uid) === entry) {
-                  entry.mat.map = refTex;
-                  entry.mat.needsUpdate = true;
-                  entry.sprKey = desiredRefKey;
-                }
-              });
+              const fn = resolvedPack[resolvedGetter];
+              if (typeof fn === 'function') {
+                fn.call(resolvedPack, desiredRefKey).then((refTex) => {
+                  if (refTex && entry.mat && T.enemyMeshes.get(e.uid) === entry) {
+                    entry.mat.map = refTex;
+                    entry.mat.needsUpdate = true;
+                    entry.sprKey = desiredRefKey;
+                  }
+                });
+              }
             }
           } else {
             const newTex = getSpriteTexture(sprKey);
@@ -3094,7 +3359,17 @@ const GAME_ASSETS = {
           grp.add(box);
           grp.add(wire);
           grp.add(crateRefPlane);
-          if (T.tripoPack && T.tripoPack.ready && T.tripoPack.assets && T.tripoPack.assets[TRIPO_PROP_KEYS.hangingCrate]) {
+          if (c.reKey && T.rePacks && T.rePacks.itemsWeapons && T.rePacks.itemsWeapons.ready && T.rePacks.itemsWeapons.assets && T.rePacks.itemsWeapons.assets[c.reKey]) {
+            T.rePacks.itemsWeapons.getTexture(c.reKey).then((tex) => {
+              if (tex && crateRefMat) {
+                crateRefMat.map = tex;
+                crateRefMat.needsUpdate = true;
+                crateRefPlane.visible = true;
+                box.visible = false;
+                wire.visible = false;
+              }
+            });
+          } else if (T.tripoPack && T.tripoPack.ready && T.tripoPack.assets && T.tripoPack.assets[TRIPO_PROP_KEYS.hangingCrate]) {
             T.tripoPack.getRefTexture(TRIPO_PROP_KEYS.hangingCrate).then((tex) => {
               if (tex && crateRefMat) {
                 crateRefMat.map = tex;
@@ -3222,11 +3497,15 @@ const GAME_ASSETS = {
       const isPhase2Boss = (typeof state !== 'undefined' && state.bossEntity && state.bossEntity.hp > 0 && !!state.bossEntity.phase2Triggered);
 
       // Emergency pulsing lights & PBR metallic-framed warning light bands (+ Phase 2 crimson override)
+      const isReTheme = !!(T.currentTheme && T.currentTheme.indexOf('re_abyss_') === 0);
       for (let i = 0; i < T.alertLights.length; i++) {
         const al = T.alertLights[i];
         if (isPhase2Boss) {
           al.light.color.setHex(0xef4444);
           al.light.intensity = al.baseInt * (1.15 + 0.65 * Math.sin(t * 9.5 + al.phase));
+        } else if (isReTheme) {
+          al.light.color.setHex(0xb91c1c);
+          al.light.intensity = al.baseInt * (0.28 + 0.52 * Math.max(0, Math.sin(t * 1.8 + al.phase)));
         } else {
           if (al.baseColor !== undefined) al.light.color.setHex(al.baseColor);
           al.light.intensity = al.baseInt * (0.65 + 0.45 * Math.sin(t * 4.5 + al.phase));
@@ -3234,29 +3513,50 @@ const GAME_ASSETS = {
       }
       if (T.liveEnvMats && T.liveEnvMats.pillarMats) {
         const pm = T.liveEnvMats.pillarMats;
-        if (pm.warnBandMat) pm.warnBandMat.emissiveIntensity = (isPhase2Boss ? 1.45 : 1.05) + 0.55 * Math.sin(t * (isPhase2Boss ? 9.5 : 3.6));
-        if (pm.accentBandMat) pm.accentBandMat.emissiveIntensity = 0.95 + 0.35 * Math.sin(t * 2.4 + 1.0);
+        if (pm.warnBandMat) pm.warnBandMat.emissiveIntensity = isReTheme ? (0.45 + 0.85 * Math.max(0, Math.sin(t * 1.6))) : ((isPhase2Boss ? 1.45 : 1.05) + 0.55 * Math.sin(t * (isPhase2Boss ? 9.5 : 3.6)));
+        if (pm.accentBandMat) pm.accentBandMat.emissiveIntensity = isReTheme ? (0.38 + 0.22 * Math.sin(t * 1.9 + 1.0)) : (0.95 + 0.35 * Math.sin(t * 2.4 + 1.0));
       }
       if (T.ambientLight && !T.rainPoints) {
-        if (isPhase2Boss) {
+        if (isReTheme) {
+          const redPulse = 0.5 + 0.5 * Math.sin(t * 1.45);
+          T.ambientLight.color.setHex(isPhase2Boss ? 0xdc2626 : (redPulse > 0.65 ? 0x7f1d1d : 0x3f2329));
+          T.ambientLight.intensity = isPhase2Boss ? (0.34 + 0.16 * Math.sin(t * 6.5)) : (0.24 + 0.12 * redPulse);
+          if (T.hemiLight) T.hemiLight.intensity = 0.22;
+          if (T.dirLight) T.dirLight.intensity = 0.36;
+        } else if (isPhase2Boss) {
           T.ambientLight.color.setHex(0xfca5a5);
           T.ambientLight.intensity = 0.88 + 0.24 * Math.sin(t * 8.8);
+          if (T.hemiLight) T.hemiLight.intensity = 0.75;
+          if (T.dirLight) T.dirLight.intensity = 0.8;
         } else if (T.currentTheme === 'underwater') {
           T.ambientLight.color.setHex(0x93e5ff);
           T.ambientLight.intensity = 0.84 + 0.18 * Math.sin(t * 1.6);
           if (T.hemiLight) T.hemiLight.intensity = 0.74 + 0.14 * Math.sin(t * 1.6 + 0.9);
+          if (T.dirLight) T.dirLight.intensity = 0.8;
         } else {
           T.ambientLight.color.setHex(0xdbeafe);
           T.ambientLight.intensity = 0.85;
+          if (T.hemiLight) T.hemiLight.intensity = 0.75;
+          if (T.dirLight) T.dirLight.intensity = 0.8;
         }
       }
       if (T.muzzleFlashTimer > 0 && T.qualityMode !== 'eco') {
         T.muzzleFlashTimer = Math.max(0, T.muzzleFlashTimer - rDt);
         const mf = T.muzzleFlashTimer / 0.06;
-        T.muzzleLight.intensity = mf * mf * 7.5;
-      } else if (T.muzzleLight && T.muzzleLight.intensity > 0) {
-        T.muzzleLight.intensity = 0;
+        T.muzzleLight.color.setHex(0xffae34);
+        T.muzzleLight.intensity = mf * mf * (isReTheme ? 8.8 : 7.5);
+      } else if (T.muzzleLight) {
         T.muzzleFlashTimer = 0;
+        if (isReTheme && T.qualityMode !== 'eco') {
+          // Reuse existing muzzleLight as high-contrast first-person flashlight (zero extra PointLights!)
+          const aimNx = (typeof state !== 'undefined' && state.p1 && W > 0) ? ((state.p1.aimX / W) - 0.5) * 4.2 : 0;
+          const aimNy = (typeof state !== 'undefined' && state.p1 && H > 0) ? (0.5 - (state.p1.aimY / H)) * 2.2 : 0;
+          T.muzzleLight.color.setHex(0xfff1d0);
+          T.muzzleLight.position.set(aimNx, 2.05 + aimNy, -2.6);
+          T.muzzleLight.intensity = 4.2 + 0.25 * Math.sin(t * 24);
+        } else if (T.muzzleLight.intensity > 0) {
+          T.muzzleLight.intensity = 0;
+        }
       }
 
       // Rising 3D Volcanic Embers / Sparks
@@ -3461,12 +3761,15 @@ const GAME_ASSETS = {
             if (typeof state !== 'undefined') state.lightningScreenFlash = 0.08;
             if (typeof AudioEngine !== 'undefined' && AudioEngine.sfxThunder) AudioEngine.sfxThunder();
           } else {
+            const targetAmb = isReTheme ? 0.28 : 0.85;
+            const targetDir = isReTheme ? 0.38 : 0.8;
             if (T.ambientLight) {
-              T.ambientLight.color.setHex(isPhase2Boss ? 0xfca5a5 : 0xdbeafe);
-              T.ambientLight.intensity += (0.85 - T.ambientLight.intensity) * Math.min(1, rDt * 10);
+              T.ambientLight.color.setHex(isReTheme ? 0x7f1d1d : (isPhase2Boss ? 0xfca5a5 : 0xdbeafe));
+              T.ambientLight.intensity += (targetAmb - T.ambientLight.intensity) * Math.min(1, rDt * 10);
             }
-            if (T.dirLight) T.dirLight.intensity += (0.8 - T.dirLight.intensity) * Math.min(1, rDt * 10);
-            if (T.scene && T.scene.background && T.scene.background.setHex) T.scene.background.setHex(0x170f22);
+            if (T.hemiLight && isReTheme) T.hemiLight.intensity = 0.22;
+            if (T.dirLight) T.dirLight.intensity += (targetDir - T.dirLight.intensity) * Math.min(1, rDt * 10);
+            if (T.scene && T.scene.background && T.scene.background.setHex) T.scene.background.setHex(isReTheme ? 0x0f0507 : 0x170f22);
           }
         }
       }
@@ -3928,6 +4231,16 @@ const GAME_ASSETS = {
       setExpBossPack(pack) {
         T.expBossPack = pack || null;
       },
+      setS19Pack(kind, pack) {
+        if (!T.s19Packs || !kind) return;
+        T.s19Packs[kind] = pack || null;
+      },
+      setRePack(kind, pack) {
+        if (!T.rePacks || !kind) return;
+        T.rePacks[kind] = pack || null;
+        if (kind === 'pbr' && T.currentTheme) applyRemotePbrToEnv(T.currentTheme);
+        if (kind === 'vfx') syncEnvVfxTextures();
+      },
       triggerDualOverdriveBeam(nx = 0, z = 0.48, duration = 2.5) {
         if (!T.dualOverdriveFx) return false;
         T.dualOverdriveFx.targetNx = nx;
@@ -3944,9 +4257,26 @@ const GAME_ASSETS = {
       spawnImpactSparks3D,
       triggerJustGuardPulse,
       getV98Diagnostics() {
+        const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.2.0' };
         return {
-          version: '10.0.0',
-          cacheTag: 'site19-v10.0',
+          version: '11.1.0',
+          cacheTag: PACK_CACHE_TAG,
+          campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
+          s19ExpLoaded: {
+            bg: !!(T.s19Packs && T.s19Packs.bg && T.s19Packs.bg.ready),
+            mobs: !!(T.s19Packs && T.s19Packs.mobs && T.s19Packs.mobs.ready),
+            elites: !!(T.s19Packs && T.s19Packs.elites && T.s19Packs.elites.ready),
+            bosses: !!(T.s19Packs && T.s19Packs.bosses && T.s19Packs.bosses.ready),
+            ubosses: !!(T.s19Packs && T.s19Packs.ubosses && T.s19Packs.ubosses.ready)
+          },
+          rePacksLoaded: {
+            pbr: !!(T.rePacks && T.rePacks.pbr && T.rePacks.pbr.ready),
+            mobsElites: !!(T.rePacks && T.rePacks.mobsElites && T.rePacks.mobsElites.ready),
+            bosses: !!(T.rePacks && T.rePacks.bosses && T.rePacks.bosses.ready),
+            itemsWeapons: !!(T.rePacks && T.rePacks.itemsWeapons && T.rePacks.itemsWeapons.ready),
+            vfx: !!(T.rePacks && T.rePacks.vfx && T.rePacks.vfx.ready)
+          },
+          audioLibVersion: audioInfo.version,
           impactSparkPoolSize: T.impactSparkPool ? T.impactSparkPool.length : 0,
           softParticlePoolSize: T.softParticles ? T.softParticles.length : 0,
           activeTraps: (typeof state !== 'undefined' && state.traps) ? state.traps.length : 0,
@@ -4055,7 +4385,93 @@ const GAME_ASSETS = {
     state.shakeTimer = Math.max(state.shakeTimer, dur);
   }
 
-  function getStageData() { return STAGES[state.stageIdx % STAGES.length]; }
+  function getStageData() {
+    const list = getActiveStages();
+    return list[state.stageIdx % list.length];
+  }
+
+  // v11.0 Strict Lazy Pack Coordinators (NEVER called at bootApp)
+  let _s19BaseReq = false;
+  let _s19BossReq = false;
+  let _s19UbossReq = false;
+  function ensureSite19ExpansionPacks({ includeBosses = false, includeUbosses = false } = {}) {
+    if (!_s19BaseReq) {
+      _s19BaseReq = true;
+      loadSite19BgPack().then((pack) => {
+        if (pack && pack.ready) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setS19Pack) ThreeEngine.setS19Pack('bg', pack);
+          Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+        }
+      }).catch(() => {});
+      loadSite19MobsPack().then((pack) => {
+        if (pack && pack.ready) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setS19Pack) ThreeEngine.setS19Pack('mobs', pack);
+          Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+        }
+      }).catch(() => {});
+      loadSite19ElitesPack().then((pack) => {
+        if (pack && pack.ready) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setS19Pack) ThreeEngine.setS19Pack('elites', pack);
+          Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+        }
+      }).catch(() => {});
+    }
+    if (includeBosses && !_s19BossReq) {
+      _s19BossReq = true;
+      loadSite19BossesPack().then((pack) => {
+        if (pack && pack.ready) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setS19Pack) ThreeEngine.setS19Pack('bosses', pack);
+          Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+        }
+      }).catch(() => {});
+    }
+    if (includeUbosses && !_s19UbossReq) {
+      _s19UbossReq = true;
+      loadSite19UbossesPack().then((pack) => {
+        if (pack && pack.ready) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setS19Pack) ThreeEngine.setS19Pack('ubosses', pack);
+          Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+        }
+      }).catch(() => {});
+    }
+  }
+
+  let _rePacksReq = false;
+  function ensureRaccoonAbyssPacks() {
+    if (_rePacksReq) return;
+    _rePacksReq = true;
+    loadRePbrPack().then((pack) => {
+      if (pack && pack.ready) {
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('pbr', pack);
+        if (pack.assets && pack.assets.re_pbr_10_bunker_corridor_16x9) {
+          ensureRemoteImg('re_pbr_10_bunker_corridor_16x9', pack.assets.re_pbr_10_bunker_corridor_16x9);
+        }
+      }
+    }).catch(() => {});
+    loadReMobsElitesPack().then((pack) => {
+      if (pack && pack.ready) {
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('mobsElites', pack);
+        Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+      }
+    }).catch(() => {});
+    loadReBossesPack().then((pack) => {
+      if (pack && pack.ready) {
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('bosses', pack);
+        Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+      }
+    }).catch(() => {});
+    loadReItemsWeaponsPack().then((pack) => {
+      if (pack && pack.ready) {
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('itemsWeapons', pack);
+        Object.keys(pack.assets || {}).forEach((k) => ensureRemoteImg(k, pack.assets[k]));
+      }
+    }).catch(() => {});
+    loadReVfxPack().then((pack) => {
+      if (pack && pack.ready) {
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('vfx', pack);
+      }
+    }).catch(() => {});
+  }
   function getSegData() {
     const st = getStageData();
     return st.segments[state.segIdx % st.segments.length];
@@ -4106,6 +4522,11 @@ const GAME_ASSETS = {
     state.p1.firing = false; state.p2.firing = false;
 
     const st = getStageData();
+    if (settings.campaign === 'raccoon') {
+      ensureRaccoonAbyssPacks();
+    } else {
+      ensureSite19ExpansionPacks({ includeBosses: !!(st && st.boss) });
+    }
     if (typeof ThreeEngine !== 'undefined') {
       if (st && st.boss && ThreeEngine.isAvailableGlbBoss && ThreeEngine.isAvailableGlbBoss(st.boss)) {
         ThreeEngine.ensureBossGlb(st.boss);
@@ -4115,12 +4536,13 @@ const GAME_ASSETS = {
     }
     const seg = st.segments[0];
     const baseQuota = settings.mode === 'campaign' ? seg.quota : (6 + idx * 2);
-    state.segQuota = isOnlineCoop() ? baseQuota * 3 : baseQuota;
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    state.segQuota = isCoop2P ? Math.round(baseQuota * 3.2) : baseQuota;
     if (settings.mode === 'endless') state.waveNum = idx + 1;
 
     const beats = st.storyBeats || [{ speaker: '【MTF 現場指揮官】', line: '全隊進入區域，準備接敵！' }];
     state.cutsceneBeatIdx = 0;
-    dom.cineZone.textContent = settings.mode === 'campaign' ? st.zone : ('無盡 WAVE ' + state.waveNum + ' · ' + st.zone.split('·')[1]);
+    dom.cineZone.textContent = settings.mode === 'campaign' ? st.zone : ('無盡 WAVE ' + state.waveNum + ' · ' + (st.zone.split('·')[1] || st.zone));
     dom.cineSpeaker.textContent = beats[0].speaker + '  (1/' + beats.length + ')';
     dom.cineLine.textContent = beats[0].line;
 
@@ -4131,9 +4553,12 @@ const GAME_ASSETS = {
     state.cutsceneTimer = 3.0;
     dom.cutsceneBar.classList.add('show');
     dom.emptyReloadPrompt.style.display = 'none';
+    if (AudioEngine.setCampaign) AudioEngine.setCampaign(settings.campaign);
+    if (AudioEngine.setAbyssRush) AudioEngine.setAbyssRush(false);
     AudioEngine.setStageIdx(idx);
     AudioEngine.sfxBreachSiren();
-    if (idx === 6) AudioEngine.sfxAnchorHum();
+    if (settings.campaign === 'site19' && idx === 6) AudioEngine.sfxAnchorHum();
+    if (settings.campaign === 'raccoon' && AudioEngine.sfxReTypewriter) AudioEngine.sfxReTypewriter();
     AudioEngine.startBgm('combat', idx);
     updateHudDom(true);
   }
@@ -4171,7 +4596,8 @@ const GAME_ASSETS = {
       state.segKills = 0;
       const seg = st.segments[state.segIdx];
       const baseQuota = settings.mode === 'campaign' ? seg.quota : (6 + state.stageIdx * 2);
-      state.segQuota = isOnlineCoop() ? baseQuota * 3 : baseQuota;
+      const isCoop2P = settings.players === 2 || isOnlineCoop();
+      state.segQuota = isCoop2P ? Math.round(baseQuota * 3.2) : baseQuota;
       startRailWalk(seg.dir, seg.label, 2.0);
       if (seg.radio) showRadio(seg.radio, 3.0);
       // Small breath recovery between rooms
@@ -4186,13 +4612,13 @@ const GAME_ASSETS = {
       state.hp = Math.min(state.maxHp, state.hp + 20);
       const refill = (pl) => {
         pl.mgMag = pl.maxMag;
-        pl.ammo.sg += 4; pl.ammo.rail += 2; pl.ammo.flame += 6; pl.ammo.cryo += 2; pl.ammo.rpg += 1;
+        grantRandomSecondaryAmmo(pl, 1, 2);
       };
       refill(state.p1);
       if (settings.players === 2) refill(state.p2);
 
       if (settings.mode === 'campaign') {
-        if (state.stageIdx + 1 >= STAGES.length) endGame(true);
+        if (state.stageIdx + 1 >= getActiveStages().length) endGame(true);
         else openPerkChoice(state.stageIdx + 1);
       } else {
         openPerkChoice(state.stageIdx + 1);
@@ -4244,6 +4670,7 @@ const GAME_ASSETS = {
     if (isOnlineHost()) {
       netSend({
         t: 'start',
+        campaign: settings.campaign,
         mode: settings.mode,
         bossRushRoute: rushRoute,
         difficulty: settings.difficulty,
@@ -4254,6 +4681,8 @@ const GAME_ASSETS = {
         maxHp: state.maxHp
       });
     }
+    if (AudioEngine.setCampaign) AudioEngine.setCampaign(settings.campaign);
+    if (AudioEngine.setAbyssRush) AudioEngine.setAbyssRush(settings.mode === 'boss_rush' && rushRoute === 'abyss');
     if (settings.mode === 'boss_rush') {
       enterBossRushEncounter(0);
     } else {
@@ -4286,6 +4715,8 @@ const GAME_ASSETS = {
     state.phase = 'playing';
     dom.cutsceneBar.classList.remove('show');
     dom.emptyReloadPrompt.style.display = 'none';
+    if (AudioEngine.setCampaign) AudioEngine.setCampaign('site19');
+    if (AudioEngine.setAbyssRush) AudioEngine.setAbyssRush(route === 'abyss');
     AudioEngine.setStageIdx(entry.stageIdx);
     AudioEngine.startBgm('boss', entry.stageIdx);
     if (typeof ThreeEngine !== 'undefined') {
@@ -4304,11 +4735,13 @@ const GAME_ASSETS = {
 
   function startBossRush(route) {
     const r = route === 'abyss' ? 'abyss' : 'standard';
+    settings.campaign = 'site19';
     settings.mode = 'boss_rush';
     settings.bossRushRoute = r;
+    ensureSite19ExpansionPacks({ includeBosses: true, includeUbosses: r === 'abyss' });
     if (r === 'abyss' && !_expPackRequested) {
       _expPackRequested = true;
-      showRadio('👁 正在懶載入 #58 擴充 10 魔王立牌資源包...', 2.4);
+      showRadio('👁 正在懶載入 #58 / pack_s19_ubosses 擴充 10 魔王立牌...', 2.4);
       loadRemoteExpBossesPack().then((pack) => {
         if (pack && pack.ready && typeof ThreeEngine !== 'undefined' && ThreeEngine.setExpBossPack) {
           ThreeEngine.setExpBossPack(pack);
@@ -4331,25 +4764,58 @@ const GAME_ASSETS = {
     updateHudDom(true);
   }
 
+  // v11.1 Survival Ammo Economy: randomly refill ONLY 1 equipped secondary (+1~2 rounds, 0.7x in Raccoon Abyss)
+  function grantRandomSecondaryAmmo(pl, minAmt = 1, maxAmt = 2) {
+    if (!pl || !Array.isArray(pl.loadout)) return null;
+    const secs = pl.loadout.slice(1).filter((sw) => WEAPONS[sw] && !WEAPONS[sw].isPrimary);
+    if (secs.length === 0) return null;
+    const sw = secs[Math.floor(Math.random() * secs.length)];
+    let amt = minAmt + Math.floor(Math.random() * Math.max(1, maxAmt - minAmt + 1));
+    if (state.perks && state.perks.ammoDropBonus > 0 && Math.random() < 0.35) amt += 1;
+    if (settings.campaign === 'raccoon') {
+      const scaled = amt * 0.7;
+      amt = Math.floor(scaled) + (Math.random() < (scaled - Math.floor(scaled)) ? 1 : 0);
+      if (amt <= 0) return null;
+    }
+    const cap = Math.max(WEAPONS[sw].startAmmo * 2, WEAPONS[sw].startAmmo + 6);
+    if ((pl.ammo[sw] || 0) >= cap) return null;
+    const actual = Math.min(amt, cap - (pl.ammo[sw] || 0));
+    if (actual <= 0) return null;
+    pl.ammo[sw] = (pl.ammo[sw] || 0) + actual;
+    return { sw, amt: actual, name: WEAPONS[sw].name };
+  }
+
   // ---------- Spawners ----------
   function spawnEnemy(key, customNx, customZ) {
     const def = SCP_DEFS[key];
     if (!def) return null;
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    const isRe = settings.campaign === 'raccoon';
     const diffHp = settings.difficulty === 'hard' ? 1.38 : 1.0;
     const diffSpd = settings.difficulty === 'hard' ? 1.18 : 1.0;
     const scaleMult = settings.mode === 'endless' ? (1 + (state.waveNum - 1) * 0.16) : (1 + state.stageIdx * 0.12);
-    const onlineHpMult = isOnlineCoop() ? 1.5 : 1.0;
-    const maxHp = Math.round(def.hp * diffHp * scaleMult * onlineHpMult);
+    const coopHpMult = isCoop2P ? 2.2 : 1.0;
+    const coopDmgMult = isCoop2P ? 1.6 : 1.0;
+    const coopSpdMult = isCoop2P ? 1.35 : 1.0;
+    const reHpMult = isRe ? 1.45 : 1.0;
+    const reDmgMult = isRe ? 1.4 : 1.0;
+    const reSpdMult = isRe ? 1.25 : 1.0;
+
+    const maxHp = Math.round(def.hp * diffHp * scaleMult * coopHpMult * reHpMult);
+    const scaledDmg = Math.max(1, Math.round(def.dmg * coopDmgMult * reDmgMult));
     const isBoss = def.ability === 'boss';
     const nx = customNx !== undefined ? customNx : (isBoss ? 0 : (Math.random() * 1.48 - 0.74));
     const z = customZ !== undefined ? customZ : (isBoss ? 0.10 : 0.03);
 
     const tier = def.tier || (isBoss ? 'boss' : 'common');
     const isCounterUnit = !isBoss && (tier === 'elite' || tier === 'epic');
+    const bossRingTime = Math.max(1.5, (def.ringTime || 3.4) * (isCoop2P ? 0.8 : 1.0));
     const e = {
-      uid: nextUid++, key, spriteKey: def.spriteKey || key, expRefKey: def.expRefKey || null, dualBullseye: !!def.dualBullseye, dmgSprite: def.dmgSprite || null, breakText: def.breakText || '裝甲部位破壞！',
+      uid: nextUid++, key, spriteKey: def.spriteKey || key, expRefKey: def.expRefKey || null, packSource: def.packSource || null, packRefKey: def.packRefKey || null, dualBullseye: !!def.dualBullseye, dmgSprite: def.dmgSprite || null, breakText: def.breakText || '裝甲部位破壞！',
       partBroken: false, name: def.name, tier,
-      hp: maxHp, maxHp, displayHp: maxHp, phase2Triggered: false, spd: def.spd * diffSpd * (isBoss ? 1.0 : 1.55), dmg: def.dmg, score: def.score,
+      hp: maxHp, maxHp, displayHp: maxHp, phase2Triggered: false,
+      spd: def.spd * diffSpd * (isBoss ? 1.0 : 1.55) * coopSpdMult * reSpdMult,
+      dmg: scaledDmg, score: def.score,
       size: def.size, sway: def.sway, ability: def.ability, isBoss,
       nx, baseNx: nx, z, phaseT: Math.random() * 6.28,
       hitFlash: 0, stunTimer: 0, burnTimer: 0, freezeTimer: 0,
@@ -4374,8 +4840,8 @@ const GAME_ASSETS = {
       redRushMax: 1.15,
       lastBossMove: '',
       bullseyes: [],
-      ringHp: def.ringHp || 120,
-      ringTime: def.ringTime || 3.4
+      ringHp: Math.round((def.ringHp || 120) * (isCoop2P ? 1.5 : 1.0) * (isRe ? 1.25 : 1.0)),
+      ringTime: bossRingTime
     };
     state.enemies.push(e);
     if (tier === 'epic') {
@@ -4404,7 +4870,11 @@ const GAME_ASSETS = {
         ThreeEngine.ensureBossGlb(key);
       }
       AudioEngine.startBgm('boss');
-      AudioEngine.sfxBossRoar();
+      if (key === 're_boss_13_nemesis_p2' || key === 're_boss_14_super_tyrant' || key === 're_boss_15_omega_bioweapon') {
+        if (AudioEngine.sfxReTyrantStomp) AudioEngine.sfxReTyrantStomp();
+      } else {
+        AudioEngine.sfxBossRoar();
+      }
       state.bossStrobeTimer = 2.8;
       addShockwave(W * 0.5, H * 0.42, Math.min(W, H) * 0.52, '#f43f5e', 0.65, 10);
       addShockwave(W * 0.5, H * 0.42, Math.min(W, H) * 0.34, '#fde047', 0.50, 6);
@@ -4418,9 +4888,19 @@ const GAME_ASSETS = {
   function spawnBossForCurrentStage() {
     if (state.bossEntity && state.bossEntity.hp > 0) return;
     let bossKey = 'e_scp682';
-    if (settings.mode === 'campaign') {
-      bossKey = STAGES[state.stageIdx].boss || (state.stageIdx <= 1 ? 'e_scp682' : state.stageIdx <= 3 ? 'e_scp610_boss' : state.stageIdx <= 5 ? 'e_scp3000' : 'e_scp001');
+    const stagesList = getActiveStages();
+    if (settings.campaign === 'raccoon') {
+      ensureRaccoonAbyssPacks();
+      const st = stagesList[state.stageIdx % stagesList.length];
+      const reCycle = ['re_boss_01_cerberus_alpha', 're_boss_05_acid_broodmother', 're_boss_07_alpha_licker', 're_boss_10_sewer_gator', 're_boss_12_winged_gargoyle', 're_boss_13_nemesis_p2', 're_boss_14_super_tyrant', 're_boss_15_omega_bioweapon'];
+      bossKey = (settings.mode === 'campaign' && st && st.boss)
+        ? st.boss
+        : reCycle[Math.floor(state.stageIdx / 2) % reCycle.length];
+    } else if (settings.mode === 'campaign') {
+      ensureSite19ExpansionPacks({ includeBosses: true });
+      bossKey = STAGES[state.stageIdx % STAGES.length].boss || (state.stageIdx <= 1 ? 'e_scp682' : state.stageIdx <= 3 ? 'e_scp610_boss' : state.stageIdx <= 5 ? 'e_scp3000' : 'e_scp001');
     } else {
+      ensureSite19ExpansionPacks({ includeBosses: true });
       const cycle = ['e_scp682', 'e_scp610_boss', 'e_scp3000', 'e_scp001'];
       bossKey = cycle[Math.floor((state.waveNum - 1) / 3) % 4];
     }
@@ -4450,8 +4930,11 @@ const GAME_ASSETS = {
 
   function startBossRedRush(boss) {
     if (!boss || boss.hp <= 0) return;
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    const isRe = settings.campaign === 'raccoon';
     boss.bossAnim = 'red_rush';
-    boss.redRushMax = boss.phase2Triggered ? 0.92 : 1.15;
+    const baseRush = boss.phase2Triggered ? 0.92 : 1.15;
+    boss.redRushMax = Math.max(0.62, baseRush / ((isCoop2P ? 1.35 : 1.0) * (isRe ? 1.15 : 1.0)));
     boss.redRushTimer = boss.redRushMax;
     boss.lastBossMove = 'red_rush';
     state.bossStrobeTimer = Math.max(state.bossStrobeTimer, boss.redRushMax);
@@ -4462,12 +4945,15 @@ const GAME_ASSETS = {
 
   function spawnBossProjectile(boss) {
     const b = boss || state.bossEntity;
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    const isRe = settings.campaign === 'raccoon';
     const label = b ? b.throwLabel : '防爆鐵門';
     const color = b ? b.throwColor : '#f59e0b';
     const isP2 = !!(b && b.phase2Triggered);
     const isDual = !!(b && b.dualBullseye);
     const count = isP2 ? (isDual ? 3 : 2) : (isDual ? 2 : 1);
-    const baseSpd = isP2 ? 0.25 : 0.185;
+    const baseSpd = (isP2 ? 0.25 : 0.185) * (isCoop2P ? 1.25 : 1.0) * (isRe ? 1.18 : 1.0);
+    const projDmg = Math.round(16 * (isCoop2P ? 1.6 : 1.0) * (isRe ? 1.4 : 1.0));
     const baseTarget = (Math.random() - 0.5) * 0.55;
     for (let i = 0; i < count; i++) {
       const fan = count === 1 ? 0 : ((i - (count - 1) * 0.5) * 0.42);
@@ -4476,7 +4962,7 @@ const GAME_ASSETS = {
         nx: b ? Math.max(-0.82, Math.min(0.82, b.nx + fan * 0.28)) : (Math.random() - 0.5) * 0.7,
         targetNx: Math.max(-0.86, Math.min(0.86, baseTarget + fan)),
         z: b ? Math.max(0.28, b.z) : 0.42,
-        spd: baseSpd, hp: isP2 ? 50 : 54, maxHp: isP2 ? 50 : 54, dmg: 16, rot: 0, hitFlash: 0,
+        spd: baseSpd, hp: isP2 ? 50 : 54, maxHp: isP2 ? 50 : 54, dmg: projDmg, rot: 0, hitFlash: 0,
         trail: []
       });
     }
@@ -4485,21 +4971,26 @@ const GAME_ASSETS = {
   }
 
   function spawnEliteProjectile(e) {
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    const isRe = settings.campaign === 'raccoon';
+    const baseDmg = e.tier === 'epic' ? 14 : 10;
     state.projectiles.push({
       uid: nextUid++, label: e.counterLabel || '反擊彈', color: e.counterColor || '#fbbf24',
       nx: e.nx, targetNx: (Math.random() - 0.5) * 0.72,
-      z: Math.max(0.26, e.z), spd: 0.22, hp: 32, maxHp: 32,
-      dmg: e.tier === 'epic' ? 14 : 10, rot: 0, hitFlash: 0, rewardAmmo: true,
+      z: Math.max(0.26, e.z), spd: 0.22 * (isCoop2P ? 1.25 : 1.0) * (isRe ? 1.18 : 1.0), hp: 32, maxHp: 32,
+      dmg: Math.round(baseDmg * (isCoop2P ? 1.6 : 1.0) * (isRe ? 1.4 : 1.0)), rot: 0, hitFlash: 0, rewardAmmo: true,
       trail: []
     });
     AudioEngine.sfxBlink();
   }
 
   function spawnMobRedBolt(e) {
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    const isRe = settings.campaign === 'raccoon';
     state.projectiles.push({
       uid: nextUid++, label: '紅光能量彈', color: '#ef4444',
       nx: e.nx, targetNx: (Math.random() - 0.5) * 0.75,
-      z: Math.max(0.28, e.z), spd: 0.23, hp: 20, maxHp: 20,
+      z: Math.max(0.28, e.z), spd: 0.23 * (isCoop2P ? 1.22 : 1.0) * (isRe ? 1.15 : 1.0), hp: 20, maxHp: 20,
       dmg: Math.max(7, Math.round(e.dmg * 0.8)), rot: 0, hitFlash: 0,
       rewardAmmo: false, isRedBolt: true, trail: []
     });
@@ -4522,15 +5013,9 @@ const GAME_ASSETS = {
     addParticles(box.cx, box.y + box.h * 0.42, '#fb923c', 28);
     addParticles(box.cx, box.y + box.h * 0.42, '#f43f5e', 20);
     showMedal('💥 部位破壞！' + boss.breakText);
-    showRadio('漂亮！已擊碎 ' + boss.name + ' 裝甲部位，後續傷害大幅提升並掉落副武彈藥！', 3.4);
-    const drop = (pl) => {
-      for (let s = 1; s < pl.loadout.length; s++) {
-        const sw = pl.loadout[s];
-        pl.ammo[sw] += WEAPONS[sw].ammoDrop;
-      }
-    };
-    drop(state.p1);
-    if (settings.players === 2) drop(state.p2);
+    showRadio('漂亮！已擊碎 ' + boss.name + ' 裝甲部位，後續傷害大幅提升！', 3.4);
+    grantRandomSecondaryAmmo(state.p1, 1, 2);
+    if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
   }
 
   function showMedal(text, badgeKey) {
@@ -4687,12 +5172,10 @@ const GAME_ASSETS = {
     p.justGuardInvuln = 0.55;
     state.justGuardBannerTimer = 1.6;
 
-    // Free current weapon magazine refill (primary always refilled + secondary topped up if equipped)
+    // Free primary magazine refill + 1 random equipped secondary +1~2 rounds
     p.mgMag = p.maxMag;
     p.reloading = 0;
-    if (p.weapon && WEAPONS[p.weapon] && !WEAPONS[p.weapon].isPrimary) {
-      p.ammo[p.weapon] = Math.max(p.ammo[p.weapon] + WEAPONS[p.weapon].ammoDrop, WEAPONS[p.weapon].startAmmo);
-    }
+    grantRandomSecondaryAmmo(p, 1, 2);
 
     // Shield reflect shockwave (#56 vfx_s19_shield_pulse) + knockback & stun close enemies
     if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerJustGuardPulse) {
@@ -4765,12 +5248,13 @@ const GAME_ASSETS = {
   }
 
   function spawnSupplyCrate() {
+    const isRe = settings.campaign === 'raccoon';
     const types = [
-      { kind: 'ammo',    label: '3D 軍火箱',  color: '#fbbf24', icon: '彈', spriteKey: 'item_ammo_crate' },
-      { kind: 'hp',      label: '3D 醫療箱',  color: '#34d399', icon: '+',  spriteKey: 'item_medkit' },
-      { kind: 'skill',   label: '能量電池',   color: '#f472b6', icon: '⚡', spriteKey: 'item_energy_cell' },
-      { kind: 'grenade', label: '高爆破片雷', color: '#fb923c', icon: '💣', spriteKey: 'item_grenade_he' },
-      { kind: 'flash',   label: '戰術閃光彈', color: '#38bdf8', icon: '✦',  spriteKey: 'item_flashbang' }
+      { kind: 'ammo',    label: isRe ? '9mm 彈藥箱' : '3D 軍火箱',  color: '#fbbf24', icon: '彈', spriteKey: 'item_ammo_crate', reKey: RE_ITEM_MAP.ammo },
+      { kind: 'hp',      label: isRe ? '急救噴霧'   : '3D 醫療箱',  color: '#34d399', icon: '+',  spriteKey: 'item_medkit',     reKey: isRe && Math.random() < 0.5 ? RE_ITEM_MAP.herb : RE_ITEM_MAP.hp },
+      { kind: 'skill',   label: isRe ? '強化藥劑'   : '能量電池',   color: '#f472b6', icon: '⚡', spriteKey: 'item_energy_cell', reKey: RE_ITEM_MAP.skill },
+      { kind: 'grenade', label: isRe ? '紅草爆燃劑' : '高爆破片雷', color: '#fb923c', icon: '💣', spriteKey: 'item_grenade_he', reKey: RE_ITEM_MAP.grenade },
+      { kind: 'flash',   label: isRe ? '藍草解毒霧' : '戰術閃光彈', color: '#38bdf8', icon: '✦',  spriteKey: 'item_flashbang',  reKey: RE_ITEM_MAP.flash }
     ];
     let pick;
     const r = Math.random();
@@ -4782,7 +5266,7 @@ const GAME_ASSETS = {
     const side = Math.random() < 0.5 ? -1 : 1;
     state.crates.push({
       uid: nextUid++, kind: pick.kind, label: pick.label, color: pick.color,
-      icon: pick.icon, spriteKey: pick.spriteKey,
+      icon: pick.icon, spriteKey: pick.spriteKey, reKey: isRe ? pick.reKey : null,
       nx: side * (0.45 + Math.random() * 0.34), z: 0.44 + Math.random() * 0.32, life: 7.2
     });
   }
@@ -5084,10 +5568,9 @@ const GAME_ASSETS = {
           player.skillCharge = Math.min(100, player.skillCharge + 18);
           AudioEngine.sfxBreak();
           addParticles(pos.x, pos.y, '#fde047', 14);
-          if (pr.rewardAmmo) {
-            const sw = player.loadout[1] || 'sg';
-            player.ammo[sw] += 1;
-            addFloat(pos.x, pos.y - 16, '★ 攔截反擊 +500 & 副武+1!', '#fde047', 1.25);
+          if (pr.rewardAmmo && Math.random() < 0.45) {
+            const gain = grantRandomSecondaryAmmo(player, 1, 1);
+            addFloat(pos.x, pos.y - 16, gain ? ('★ 攔截 +500 · ' + gain.name + '+' + gain.amt) : '★ 攔截反擊 +500!', '#fde047', 1.25);
           } else {
             addFloat(pos.x, pos.y - 16, '★ 攔截破壞 +500!', '#fde047', 1.25);
           }
@@ -5103,12 +5586,13 @@ const GAME_ASSETS = {
       const pos = project(c.nx, c.z, -24);
       if (Math.hypot(x - pos.x, y - pos.y) <= 38 * pos.scale + w.radius * 0.35) {
         if (c.kind === 'ammo') {
-          const give = (pl) => { pl.ammo.sg += 5; pl.ammo.rail += 2; pl.ammo.flame += 8; pl.ammo.cryo += 3; pl.ammo.rpg += 2; pl.ammo.magnum += 6; };
-          give(state.p1); if (settings.players === 2) give(state.p2);
-          addFloat(pos.x, pos.y - 12, '3D 軍火箱！6種副武全部補充！', '#fbbf24', 1.2);
+          const g1 = grantRandomSecondaryAmmo(state.p1, 1, 2);
+          if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
+          addFloat(pos.x, pos.y - 12, g1 ? ('彈藥箱！' + g1.name + ' +' + g1.amt) : '彈藥箱！主武已滿', '#fbbf24', 1.2);
         } else if (c.kind === 'hp') {
           state.hp = Math.min(state.maxHp, state.hp + 28);
-          addFloat(pos.x, pos.y - 12, '醫療箱 +28 HP!', '#34d399', 1.15);
+          if (settings.campaign === 'raccoon' && AudioEngine.sfxReHerbHeal) AudioEngine.sfxReHerbHeal();
+          addFloat(pos.x, pos.y - 12, (settings.campaign === 'raccoon' ? '草藥／噴霧 +28 HP!' : '醫療箱 +28 HP!'), '#34d399', 1.15);
         } else if (c.kind === 'grenade') {
           state.flashTimer = 0.22; triggerShake(12, 0.28); AudioEngine.sfxBreak();
           spawnVfxSprite('vfx_fire_explosion', pos.x, pos.y, 260, 0.44, 0.8);
@@ -5317,14 +5801,11 @@ const GAME_ASSETS = {
                 e.hp -= 280;
                 state.score += 1000; player.score += 1000;
                 player.skillCharge = Math.min(100, player.skillCharge + 25);
-                for (let s = 1; s < player.loadout.length; s++) {
-                  const wk = player.loadout[s];
-                  player.ammo[wk] += Math.max(1, Math.ceil((WEAPONS[wk].ammoDrop || 2) * 0.65));
-                }
+                const bossGain = grantRandomSecondaryAmmo(player, 1, 2);
                 triggerShake(12, 0.32);
-                addFloat(box.cx, box.y + box.h * 0.25, '★ BREAK! 破防 -280 ＋補副武彈!', '#fde047', 1.5);
+                addFloat(box.cx, box.y + box.h * 0.25, bossGain ? ('★ BREAK! -280 · ' + bossGain.name + '+' + bossGain.amt) : '★ BREAK! 破防 -280!', '#fde047', 1.5);
                 if (!e.partBroken) triggerBossPartBreak(e);
-                else showRadio('漂亮！打爆魔王紅光靶心破防，並補充副武器彈藥！', 2.6);
+                else showRadio('漂亮！打爆魔王紅光靶心破防！', 2.6);
               }
             }
             if (!isAoE && !w.pierce && !isOd) break;
@@ -5359,12 +5840,11 @@ const GAME_ASSETS = {
             state.score += 450; player.score += 450;
             player.skillCharge = Math.min(100, player.skillCharge + 14);
             state.hp = Math.min(state.maxHp, state.hp + 8);
-            for (let s = 1; s < player.loadout.length; s++) {
-              player.ammo[player.loadout[s]] += Math.max(1, Math.ceil(WEAPONS[player.loadout[s]].ammoDrop * 0.5));
-            }
+            const ringGain = (Math.random() < 0.42) ? grantRandomSecondaryAmmo(player, 1, 2) : null;
             AudioEngine.sfxBreak();
             addParticles(rx, ry, wasTp ? '#c084fc' : '#34d399', 16);
-            addFloat(box.cx, box.y - 18, wasTp ? '⚡ 瞬移打斷硬直！+8HP & 補彈' : '💥 衝鋒倒地暴擊！+8HP & 補彈', wasTp ? '#e879f9' : '#34d399', 1.32);
+            const ammoTag = ringGain ? (' · ' + ringGain.name + '+' + ringGain.amt) : '';
+            addFloat(box.cx, box.y - 18, (wasTp ? '⚡ 瞬移打斷！+8HP' : '💥 衝鋒倒地！+8HP') + ammoTag, wasTp ? '#e879f9' : '#34d399', 1.32);
           }
           if (!isAoE && !w.pierce && !isOd) break;
         }
@@ -5514,21 +5994,19 @@ const GAME_ASSETS = {
         state.kills++;
         if (e.ability !== 'decoyUnit') state.segKills++;
         if (e.tier === 'elite' || e.tier === 'epic') {
-          const dropAmmo = (pl) => {
-            for (let s = 1; s < pl.loadout.length; s++) {
-              const sw = pl.loadout[s];
-              pl.ammo[sw] += (e.tier === 'epic' ? WEAPONS[sw].ammoDrop * 2 : WEAPONS[sw].ammoDrop) + state.perks.ammoDropBonus;
-            }
-          };
-          dropAmmo(state.p1);
-          if (settings.players === 2) dropAmmo(state.p2);
+          const dropChance = e.tier === 'epic' ? 0.45 : 0.40;
+          let g1 = null;
+          if (Math.random() < dropChance) {
+            g1 = grantRandomSecondaryAmmo(state.p1, 1, 2);
+            if (settings.players === 2 && Math.random() < dropChance) grantRandomSecondaryAmmo(state.p2, 1, 2);
+          }
           if (state.perks.vampHeal > 0) state.hp = Math.min(state.maxHp, state.hp + state.perks.vampHeal);
           if (e.tier === 'epic') {
             state.hp = Math.min(state.maxHp, state.hp + 10);
             if (killerPlayer) killerPlayer.skillCharge = Math.min(100, killerPlayer.skillCharge + 18);
-            addFloat(box.cx, box.y + box.h * 0.14, '🟣 史詩爆裝！副武大補 +10HP', '#e879f9', 1.25);
-          } else {
-            addFloat(box.cx, box.y + box.h * 0.18, '⭐ 菁英掉落副武彈藥！', '#fbbf24', 1.08);
+            addFloat(box.cx, box.y + box.h * 0.14, g1 ? ('🟣 史詩擊殺！' + g1.name + '+' + g1.amt + ' +10HP') : '🟣 史詩擊殺！+10HP', '#e879f9', 1.25);
+          } else if (g1) {
+            addFloat(box.cx, box.y + box.h * 0.18, '⭐ 菁英掉落 ' + g1.name + ' +' + g1.amt, '#fbbf24', 1.08);
           }
         }
         addParticles(box.cx, box.y + box.h * 0.5, e.isBoss ? '#fbbf24' : (e.tier === 'epic' ? '#e879f9' : (e.tier === 'elite' ? '#fbbf24' : '#38bdf8')), e.isBoss ? 22 : (e.tier === 'epic' ? 18 : (e.tier === 'elite' ? 12 : 8)));
@@ -5626,14 +6104,19 @@ const GAME_ASSETS = {
     else if (victory || state.score >= 12000) rank = 'A';
     else if (state.score >= 5000) rank = 'B';
 
+    const isReCampaign = settings.campaign === 'raccoon';
     dom.resultTitle.textContent = isRush
       ? (victory ? (state.bossRush.route === 'abyss' ? '深淵十巨獸連戰全制霸！' : '標準四巨獸連戰全制霸！') : '巨獸連戰挑戰結束')
-      : (victory ? 'SITE-19 突圍成功！' : '收容防線失守');
+      : (isReCampaign
+        ? (victory ? '拉昆深淵 15 關突圍成功！' : '拉昆深淵任務失敗')
+        : (victory ? 'SITE-19 突圍成功！' : '收容防線失守'));
     dom.resultRank.textContent = 'RANK ' + rank;
     dom.resultRank.style.color = rank === 'S' ? '#fde047' : (rank === 'A' ? '#38bdf8' : '#f472b6');
     dom.resultSub.textContent = (isRush
       ? ('BOSS RUSH 戰果：擊破 ' + state.bossRush.defeated + '/' + state.bossRush.total + ' 隻巨獸')
-      : (victory ? '全 8 大區域劇情突圍成功，擊敗 4 大魔王安全撤離！' : ('止步於 ' + getStageData().zone)))
+      : (isReCampaign
+        ? (victory ? '全 15 關惡靈古堡模式通關，成功摧毀 8 大生化魔王撤離！' : ('止步於 ' + getStageData().zone))
+        : (victory ? '全 8 大區域劇情突圍成功，擊敗 4 大魔王安全撤離！' : ('止步於 ' + getStageData().zone))))
       + '｜反擊破防 ' + state.eliteBreaks + '・攔截 ' + state.intercepts + '・爆桶擊殺 ' + state.barrelKills + '・完美掩護 ' + state.perfectDodges;
     dom.resScore.textContent = state.score.toLocaleString();
     dom.resKills.textContent = String(state.kills);
@@ -5664,18 +6147,19 @@ const GAME_ASSETS = {
     if (p.hitMarkerTimer > 0) p.hitMarkerTimer = Math.max(0, p.hitMarkerTimer - dt);
     if (p.recentFireTimer > 0) p.recentFireTimer = Math.max(0, p.recentFireTimer - dt);
 
-    // v9.8 Weapon Workshop: Secondary Ammo Auto-Regen (Lv.1/2/3 => 8/6/4s)
+    // v11.1 Weapon Workshop: Secondary Ammo Auto-Regen (lengthened Lv.1/2/3 => 16/13/10s, cap 1.6x)
     const regenLv = metaData.lv.ammo_regen || 0;
     if (state.phase === 'playing' && regenLv > 0) {
       p.secRegenTimer -= dt;
       if (p.secRegenTimer <= 0) {
-        p.secRegenTimer = [0, 8, 6, 4][Math.min(3, regenLv)];
+        const baseCd = [0, 16, 13, 10][Math.min(3, regenLv)];
+        p.secRegenTimer = settings.campaign === 'raccoon' ? Math.round(baseCd * 1.25) : baseCd;
         const secs = p.loadout.slice(1).filter((sw) => WEAPONS[sw] && !WEAPONS[sw].isPrimary);
         let bestSw = null;
         let bestRatio = 99;
         for (let i = 0; i < secs.length; i++) {
           const sw = secs[i];
-          const cap = WEAPONS[sw].startAmmo * 3;
+          const cap = Math.max(WEAPONS[sw].startAmmo + 2, Math.round(WEAPONS[sw].startAmmo * 1.6));
           if (p.ammo[sw] >= cap) continue;
           const ratio = p.ammo[sw] / Math.max(1, WEAPONS[sw].startAmmo);
           if (ratio < bestRatio) { bestRatio = ratio; bestSw = sw; }
@@ -5782,10 +6266,7 @@ const GAME_ASSETS = {
       if (!pl) return;
       pl.mgMag = Math.min(pl.maxMag, pl.mgMag + Math.ceil(pl.maxMag * 0.4));
       pl.reloading = 0;
-      for (let s = 1; s < pl.loadout.length; s++) {
-        const sw = pl.loadout[s];
-        if (WEAPONS[sw]) pl.ammo[sw] = (pl.ammo[sw] || 0) + 2;
-      }
+      grantRandomSecondaryAmmo(pl, 1, 2);
       pl.skillCharge = Math.min(100, pl.skillCharge + 15);
     });
 
@@ -5900,43 +6381,53 @@ const GAME_ASSETS = {
       advanceSegmentOrStage();
     }
 
-    // v8.7 Intensified AI Director Horde Spawner (suppressed in Boss Rush)
-    const onlineCoop = isOnlineCoop();
-    const maxOnScreen = onlineCoop ? 60 : (settings.players === 2 ? 40 : 32);
+    // v11.1 Intensified AI Director Horde Spawner (2P 3.2x density + Raccoon Abyss faster waves & RE pool)
+    const isCoop2P = settings.players === 2 || isOnlineCoop();
+    const isRe = settings.campaign === 'raccoon';
+    const maxOnScreen = isCoop2P ? 64 : (isRe ? 38 : 32);
     state.spawnTimer -= sdt;
     if (!isBossRush && !rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
-      const bossMinionCap = onlineCoop ? 6 : 3;
+      const bossMinionCap = isCoop2P ? 8 : (isRe ? 4 : 3);
       const stillNeed = state.segKills < state.segQuota || (state.bossEntity && state.enemies.length < bossMinionCap);
       if (stillNeed) {
         const baseBatch = state.bossEntity ? 1 : (5 + Math.floor(Math.random() * 4) + (state.stageIdx >= 1 ? 1 : 0) + (state.stageIdx >= 4 ? 1 : 0));
-        const batchSize = state.bossEntity ? (onlineCoop ? 2 : 1) : (onlineCoop ? baseBatch * 3 : baseBatch);
+        const batchSize = state.bossEntity ? (isCoop2P ? 3 : 1) : (isCoop2P ? Math.round(baseBatch * 3.2) : baseBatch);
+        const curStage = getStageData();
+        const reStagePool = (isRe && curStage && Array.isArray(curStage.pool) && curStage.pool.length > 0) ? curStage.pool : null;
         for (let b = 0; b < batchSize && state.enemies.length < maxOnScreen; b++) {
           const r = Math.random();
           let pickKey;
           const forceFirstACounter = (!state.bossEntity && state.stageIdx === 0 && state.segIdx === 0 && !state.firstCounterSpawned && b === 0);
-          if (forceFirstACounter) {
+          if (reStagePool) {
+            if (forceFirstACounter) {
+              pickKey = 're_mob_hive_hunter_beta';
+              state.firstCounterSpawned = true;
+            } else {
+              pickKey = reStagePool[Math.floor(Math.random() * reStagePool.length)];
+            }
+          } else if (forceFirstACounter) {
             pickKey = Math.random() < 0.5 ? 'e_scp096' : 'e_scp173';
             state.firstCounterSpawned = true;
-          } else if (!state.bossEntity && (b === 0 || b === 3 || (onlineCoop && b % 4 === 0)) && r < 0.18 + state.stageIdx * 0.032) {
+          } else if (!state.bossEntity && (b === 0 || b === 3 || (isCoop2P && b % 4 === 0)) && r < 0.18 + state.stageIdx * 0.032) {
             pickKey = EPIC_POOL[Math.floor(Math.random() * EPIC_POOL.length)];
           } else if (r < 0.48 + state.stageIdx * 0.035) {
             pickKey = ELITE_POOL[Math.floor(Math.random() * ELITE_POOL.length)];
           } else {
             pickKey = COMMON_POOL[Math.floor(Math.random() * COMMON_POOL.length)];
           }
-          const spreadStep = onlineCoop ? (1.60 / Math.max(1, batchSize - 1)) : (1.42 / Math.max(1, batchSize - 1));
+          const spreadStep = isCoop2P ? (1.60 / Math.max(1, batchSize - 1)) : (1.42 / Math.max(1, batchSize - 1));
           let nxSpread = Math.max(-0.86, Math.min(0.86, ((b - (batchSize - 1) * 0.5) * spreadStep) + (Math.random() - 0.5) * 0.22));
           if (state.bossEntity) {
             const side = Math.random() < 0.5 ? -1 : 1;
             nxSpread = side * (0.54 + Math.random() * 0.34);
           }
-          const zJitter = onlineCoop ? (0.01 + Math.random() * 0.16) : (0.01 + Math.random() * 0.11);
+          const zJitter = isCoop2P ? (0.01 + Math.random() * 0.16) : (0.01 + Math.random() * 0.11);
           const spawned = spawnEnemy(pickKey, nxSpread, forceFirstACounter ? 0.20 : zJitter);
           if (forceFirstACounter && spawned) { spawned.chargeCd = 0.65; }
         }
       }
-      const baseInt = state.bossEntity ? 4.2 : Math.max(0.72, 1.35 - state.stageIdx * 0.12);
-      state.spawnTimer = baseInt * (onlineCoop ? 0.76 : (settings.players === 2 ? 0.80 : 1.0));
+      const baseInt = state.bossEntity ? 4.2 : Math.max(0.68, 1.35 - Math.min(state.stageIdx, 8) * 0.11);
+      state.spawnTimer = baseInt * (isCoop2P ? 0.72 : 1.0) * (isRe ? 0.76 : 1.0);
     }
 
     // v8.0: Clutter supply crates removed; ammo & HP earned via active Elite/Epic counter-breaks & kills!
@@ -6130,15 +6621,16 @@ const GAME_ASSETS = {
 
       const slowMult = e.freezeTimer > 0 ? 0.35 : 1.0;
       const esdt = sdt * slowMult;
+      const moveSpdMult = ((settings.players === 2 || isOnlineCoop()) ? 1.35 : 1.0) * (settings.campaign === 'raccoon' ? 1.25 : 1.0);
       if (e.isBoss) {
-        // v10.0 Boss high-speed lateral orbit (+60%, Phase 2 additional +35%)
-        const bossOrbitSpd = 1.3 * 1.60 * (e.phase2Triggered ? 1.35 : 1.0);
+        // v11.1 Boss high-speed lateral orbit (+60%, Phase 2 +35%, scaled by 2P & RE)
+        const bossOrbitSpd = 1.3 * 1.60 * (e.phase2Triggered ? 1.35 : 1.0) * Math.min(1.65, moveSpdMult);
         e.phaseT += esdt * bossOrbitSpd;
         const bossAmp = Math.max(e.sway || 0.055, 0.065) * 3.2;
         e.nx = Math.max(-0.68, Math.min(0.68, e.baseNx + Math.sin(e.phaseT) * bossAmp));
       } else {
-        // v10.0 Non-boss lateral dodge & serpentine weaving frequency +70%
-        e.phaseT += esdt * (e.ability === 'zig' ? 2.5 : 1.3) * 1.70;
+        // v11.1 Non-boss lateral dodge & serpentine weaving frequency scaled by 2P & RE
+        e.phaseT += esdt * (e.ability === 'zig' ? 2.5 : 1.3) * 1.70 * Math.min(1.55, moveSpdMult);
         if (e.sway > 0) e.nx = Math.max(-0.84, Math.min(0.84, e.baseNx + Math.sin(e.phaseT) * e.sway * 2.25));
       }
 
@@ -6367,10 +6859,11 @@ const GAME_ASSETS = {
     }
 
     const isBossRush = settings.mode === 'boss_rush' && state.bossRush.active;
+    const totalStages = getActiveStages().length;
     const stStr = isBossRush
       ? ('BOSS RUSH ' + (state.bossRush.idx + 1) + '/' + state.bossRush.total)
       : (settings.mode === 'campaign'
-        ? '區域 ' + (state.stageIdx + 1) + '/' + STAGES.length + ' (' + (state.segIdx + 1) + '/3)'
+        ? (settings.campaign === 'raccoon' ? '拉昆 ' : '區域 ') + (state.stageIdx + 1) + '/' + totalStages + ' (' + (state.segIdx + 1) + '/3)'
         : 'WAVE ' + state.waveNum + ' (' + (state.segIdx + 1) + '/3)');
     setCached('st', stStr, () => { dom.plateStage.textContent = stStr; });
     setCached('nav', rail.navLabel, () => { dom.plateNav.textContent = rail.navLabel; });
@@ -6472,8 +6965,11 @@ const GAME_ASSETS = {
   function drawSceneEnvironment() {
     const st = getStageData();
     const bobY = rail.walking ? Math.abs(Math.sin(rail.stepClock * 8.5)) * 12 : Math.sin(state.elapsed * 2.0) * 3;
+    const reBgCfg = RE_SECTOR_PBR_KEYS[st.theme];
+    const remoteBgKey = reBgCfg ? reBgCfg.bgKey : S19_BG_MAP[st.theme];
     const bgKey = 'bg_' + st.theme;
-    const bg = IMG[bgKey] || IMG.bg_site19;
+    const fallbackBgKey = reBgCfg ? ('bg_' + reBgCfg.fallbackTheme) : 'bg_site19';
+    const bg = getReadyRemoteImg(remoteBgKey) || IMG[bgKey] || IMG[fallbackBgKey] || IMG.bg_site19;
 
     ctx.fillStyle = '#03060d';
     ctx.fillRect(0, 0, W, H);
@@ -6591,7 +7087,8 @@ const GAME_ASSETS = {
     const w = WEAPONS[rawId] || WEAPONS.p_mg;
     const wId = w.fpStyle || 'mg';
     const accent = p.odTimer > 0 ? '#f472b6' : w.color;
-    const spr = IMG['fp_' + wId] || IMG.fp_mg;
+    const reWpnKey = settings.campaign === 'raccoon' ? RE_FP_WEAPON_MAP[wId] : null;
+    const spr = getReadyRemoteImg(reWpnKey) || IMG['fp_' + wId] || IMG.fp_mg;
 
     const aimNormX = (p.aimX / W) - 0.5;
     const aimNormY = (p.aimY / H) - 0.5;
@@ -6704,7 +7201,7 @@ const GAME_ASSETS = {
       const pos = project(c.nx, c.z, -24);
       const sz = 66 * pos.scale;
       const bob = Math.sin(state.elapsed * 5.2 + c.uid) * 4 * pos.scale;
-      const spr = IMG[c.spriteKey || (c.kind === 'ammo' ? 'item_ammo_crate' : (c.kind === 'hp' ? 'item_medkit' : 'item_energy_cell'))];
+      const spr = (c.reKey ? getReadyRemoteImg(c.reKey) : null) || IMG[c.spriteKey || (c.kind === 'ammo' ? 'item_ammo_crate' : (c.kind === 'hp' ? 'item_medkit' : 'item_energy_cell'))];
       ctx.save();
       ctx.globalAlpha = (c.life < 1.8 && Math.floor(c.life * 8) % 2 === 0) ? 0.45 : 0.98;
       // Glowing floor halo ring
@@ -6827,7 +7324,8 @@ const GAME_ASSETS = {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       const box = getEnemyBox(e);
-      const spr = IMG[e.spriteKey] || IMG[e.key];
+      const s19RemoteKey = e.isBoss ? (S19_UBOSS_MAP[e.key] || S19_BOSS_MAP[e.key]) : (S19_ELITE_MAP[e.key] || S19_MOB_MAP[e.key]);
+      const spr = (e.packRefKey ? getReadyRemoteImg(e.packRefKey) : null) || (s19RemoteKey ? getReadyRemoteImg(s19RemoteKey) : null) || IMG[e.spriteKey] || IMG[e.key];
       let alpha = 1.0;
       if (e.ability === 'phase' && e.stunTimer <= 0 && e.z < 0.72) alpha = 0.4 + 0.45 * Math.abs(Math.sin(state.elapsed * 3.5 + e.uid));
       else if (e.ability === 'decoyUnit') alpha = 0.7;
@@ -7729,7 +8227,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v10.0 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v11.1 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -7926,6 +8424,7 @@ const GAME_ASSETS = {
     if (state.phase !== 'playing') return;
     state.phase = 'paused';
     activePointers.clear(); state.p1.firing = false; state.p2.firing = false;
+    if (typeof syncPauseJumpTab === 'function') syncPauseJumpTab(settings.campaign);
     AudioEngine.stopBgm(); dom.pauseModal.classList.remove('hidden');
     if (document.body) document.body.classList.add('pause-open');
   }
@@ -8067,12 +8566,55 @@ const GAME_ASSETS = {
     dom.devShakeBtn.textContent = '畫面震動：' + (settings.shakeEnabled ? '開' : '關');
     dom.devShakeBtn.classList.toggle('selected', settings.shakeEnabled);
   });
+  function syncPauseJumpTab(tab) {
+    const isRe = tab === 'raccoon';
+    if (dom.pauseJumpTabS19) dom.pauseJumpTabS19.classList.toggle('active', !isRe);
+    if (dom.pauseJumpTabRe) dom.pauseJumpTabRe.classList.toggle('active', isRe);
+    if (dom.pauseStageJumpSite19) dom.pauseStageJumpSite19.classList.toggle('hidden', isRe);
+    if (dom.pauseStageJumpRaccoon) dom.pauseStageJumpRaccoon.classList.toggle('hidden', !isRe);
+  }
+
+  function setCampaignMode(camp, silent) {
+    const next = camp === 'raccoon' ? 'raccoon' : 'site19';
+    settings.campaign = next;
+    const isRe = next === 'raccoon';
+    if (dom.campaignSite19Btn) dom.campaignSite19Btn.classList.toggle('selected', !isRe);
+    if (dom.campaignRaccoonBtn) dom.campaignRaccoonBtn.classList.toggle('selected', isRe);
+    if (dom.lobbyStageJumpSite19) dom.lobbyStageJumpSite19.classList.toggle('hidden', isRe);
+    if (dom.lobbyStageJumpRaccoon) dom.lobbyStageJumpRaccoon.classList.toggle('hidden', !isRe);
+    syncPauseJumpTab(next);
+    if (AudioEngine.setCampaign) AudioEngine.setCampaign(next);
+    if (AudioEngine.setAbyssRush) AudioEngine.setAbyssRush(false);
+    if (isRe) {
+      ensureRaccoonAbyssPacks();
+      if (!silent && AudioEngine.sfxReTypewriter) AudioEngine.sfxReTypewriter();
+    }
+    if (!silent && state.phase === 'lobby' && !AudioEngine.muted) {
+      AudioEngine.init();
+      AudioEngine.startBgm('lobby');
+    }
+  }
+
+  if (dom.campaignSite19Btn) dom.campaignSite19Btn.addEventListener('click', () => setCampaignMode('site19', false));
+  if (dom.campaignRaccoonBtn) dom.campaignRaccoonBtn.addEventListener('click', () => setCampaignMode('raccoon', false));
+  if (dom.pauseJumpTabS19) dom.pauseJumpTabS19.addEventListener('click', () => syncPauseJumpTab('site19'));
+  if (dom.pauseJumpTabRe) dom.pauseJumpTabRe.addEventListener('click', () => { syncPauseJumpTab('raccoon'); ensureRaccoonAbyssPacks(); });
+
   dom.devSkipBtn.addEventListener('click', function () {
     closePause();
-    enterStageWithCutscene((state.stageIdx + 1) % STAGES.length);
+    enterStageWithCutscene((state.stageIdx + 1) % getActiveStages().length);
   });
-  function jumpToStageTest(stageIdx, directBoss) {
-    const targetIdx = Math.max(0, Math.min(STAGES.length - 1, stageIdx));
+  function jumpToStageTest(stageIdx, directBoss, forceCampaign) {
+    if (forceCampaign === 'raccoon' || forceCampaign === 'site19') {
+      setCampaignMode(forceCampaign, true);
+    }
+    const stagesList = getActiveStages();
+    const targetIdx = Math.max(0, Math.min(stagesList.length - 1, stageIdx));
+    if (settings.campaign === 'raccoon') {
+      ensureRaccoonAbyssPacks();
+    } else {
+      ensureSite19ExpansionPacks({ includeBosses: !!directBoss });
+    }
     if (state.phase === 'lobby' || state.phase === 'gameover' || state.phase === 'victory') {
       startGame();
     } else if (state.phase === 'paused') {
@@ -8088,8 +8630,10 @@ const GAME_ASSETS = {
       rail.walking = false;
       state.phase = 'playing';
       dom.cutsceneBar.classList.remove('show');
-      const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; };
+      const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; pl.ammo.magnum = 12; };
       fill(state.p1); fill(state.p2);
+      if (AudioEngine.setCampaign) AudioEngine.setCampaign(settings.campaign);
+      if (AudioEngine.setAbyssRush) AudioEngine.setAbyssRush(false);
       AudioEngine.setStageIdx(targetIdx);
       AudioEngine.startBgm('boss', targetIdx);
       spawnBossForCurrentStage();
@@ -8101,17 +8645,31 @@ const GAME_ASSETS = {
   }
 
   dom.devBossBtn.addEventListener('click', function () { closePause(); spawnBossForCurrentStage(); });
-  if (dom.devBossDBtn) dom.devBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true); });
-  if (dom.lobbyQuickBossDBtn) dom.lobbyQuickBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true); });
-  if (dom.deployBossDBtn) dom.deployBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true); });
+  if (dom.devBossDBtn) dom.devBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true, 'site19'); });
+  if (dom.lobbyQuickBossDBtn) dom.lobbyQuickBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true, 'site19'); });
+  if (dom.deployBossDBtn) dom.deployBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true, 'site19'); });
+  if (dom.lobbyQuickReBossBtn) dom.lobbyQuickReBossBtn.addEventListener('click', function () { jumpToStageTest(14, true, 'raccoon'); });
+  if (dom.deployReBossNemesisBtn) dom.deployReBossNemesisBtn.addEventListener('click', function () { jumpToStageTest(12, true, 'raccoon'); });
+  if (dom.deployReBossFinalBtn) dom.deployReBossFinalBtn.addEventListener('click', function () { jumpToStageTest(14, true, 'raccoon'); });
+  if (dom.devReBossFinalBtn) dom.devReBossFinalBtn.addEventListener('click', function () { jumpToStageTest(14, true, 'raccoon'); });
   document.querySelectorAll('[data-lobby-stage]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      jumpToStageTest(parseInt(btn.getAttribute('data-lobby-stage'), 10) || 0, false);
+      jumpToStageTest(parseInt(btn.getAttribute('data-lobby-stage'), 10) || 0, false, 'site19');
     });
   });
   document.querySelectorAll('[data-pause-stage]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      jumpToStageTest(parseInt(btn.getAttribute('data-pause-stage'), 10) || 0, false);
+      jumpToStageTest(parseInt(btn.getAttribute('data-pause-stage'), 10) || 0, false, 'site19');
+    });
+  });
+  document.querySelectorAll('[data-re-lobby-stage]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      jumpToStageTest(parseInt(btn.getAttribute('data-re-lobby-stage'), 10) || 0, false, 'raccoon');
+    });
+  });
+  document.querySelectorAll('[data-re-pause-stage]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      jumpToStageTest(parseInt(btn.getAttribute('data-re-pause-stage'), 10) || 0, false, 'raccoon');
     });
   });
   dom.devSkillBtn.addEventListener('click', function () {
@@ -8611,8 +9169,13 @@ const GAME_ASSETS = {
     if (msg.t === 'start' && !net.isHost) {
       net.active = true;
       settings.players = 2;
+      settings.campaign = msg.campaign === 'raccoon' ? 'raccoon' : 'site19';
       settings.mode = msg.mode || 'campaign';
       settings.bossRushRoute = msg.bossRushRoute === 'abyss' ? 'abyss' : 'standard';
+      if (AudioEngine.setCampaign) AudioEngine.setCampaign(settings.campaign);
+      if (AudioEngine.setAbyssRush) AudioEngine.setAbyssRush(settings.mode === 'boss_rush' && settings.bossRushRoute === 'abyss');
+      if (settings.campaign === 'raccoon') ensureRaccoonAbyssPacks();
+      else ensureSite19ExpansionPacks({ includeBosses: settings.mode === 'boss_rush', includeUbosses: settings.mode === 'boss_rush' && settings.bossRushRoute === 'abyss' });
       settings.difficulty = msg.difficulty || 'normal';
       settings.op1 = msg.op1 || 'mtf';
       settings.op2 = msg.op2 || settings.op1;
@@ -9027,10 +9590,11 @@ const GAME_ASSETS = {
         AudioEngine.startBgm(mode, state.stageIdx);
       }
       if (typeof showRadio === 'function') {
+        const vInfo = AudioEngine.getV32Info ? AudioEngine.getV32Info() : { version: '3.2.0', tracks: 21 };
         showRadio(
           AudioEngine.getAudioSource() === 'mp3'
             ? '已切換【真實 MP3 雙軌音訊】（0.8s 淡入淡出）'
-            : '已切換【Web Audio v3.2 合成音訊】（21 曲低通搖滾）',
+            : ('已切換【Web Audio v' + vInfo.version + ' 合成音訊】（' + vInfo.tracks + ' 曲低通搖滾）'),
           1.8
         );
       }
@@ -9038,6 +9602,12 @@ const GAME_ASSETS = {
     syncAudioSrcBtns();
     if (audioSrcBtn) audioSrcBtn.addEventListener('click', onToggleAudioSrc);
     if (pauseAudioSrcBtn) pauseAudioSrcBtn.addEventListener('click', onToggleAudioSrc);
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+      try {
+        navigator.serviceWorker.register('./sw.js?v=11.1').catch(() => {});
+      } catch (_e) {}
+    }
 
     updateDiagStatus(true);
     rafId = requestAnimationFrame(loop);

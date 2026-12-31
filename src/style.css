@@ -1073,6 +1073,8 @@
       color: #020617;
       -webkit-text-fill-color: #020617;
       background: linear-gradient(90deg, #38bdf8, #fde047);
+      background-clip: border-box;
+      -webkit-background-clip: border-box;
       border-radius: 999px;
       padding: 2px 9px;
     }
@@ -1451,3 +1453,84 @@
       .boss-rush-btn { padding: 7px 5px; font-size: 11px; }
       .boss-rush-btn small { font-size: 9px; }
     }
+
+    /* v11.0 Dual-Campaign Switcher & Raccoon Abyss 15-Stage Jump Grid (zero shadowBlur) */
+    .campaign-switch-box {
+      margin: 6px 0 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.90), rgba(30, 12, 24, 0.72));
+    }
+    .campaign-switch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #bae6fd;
+    }
+    .re-campaign-btn {
+      border-color: rgba(244, 63, 94, 0.55) !important;
+      color: #fecdd3 !important;
+    }
+    .re-campaign-btn.selected {
+      background: linear-gradient(135deg, rgba(159, 18, 57, 0.92), rgba(22, 101, 52, 0.88)) !important;
+      border-color: #4ade80 !important;
+      color: #ecfdf5 !important;
+    }
+    .stage-jump-grid.re-grid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    @media (max-width: 640px) {
+      .stage-jump-grid.re-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .re-boss-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .re-boss-btn {
+      width: 100%;
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(74, 222, 128, 0.8);
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.94), rgba(20, 83, 45, 0.92));
+      color: #ecfdf5;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .re-boss-btn:active { transform: scale(0.97); }
+    .pause-jump-tabs {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .pause-jump-tab {
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pause-jump-tab.active {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.85);
+      color: #f0f9ff;
+    }
+    .pause-jump-tab.re.active {
+      border-color: #4ade80;
+      background: rgba(159, 18, 57, 0.88);
+      color: #ecfdf5;
+    }
+
