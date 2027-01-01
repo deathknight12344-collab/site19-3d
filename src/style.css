@@ -1954,6 +1954,8 @@
       .portal-mode-title { font-size: 17px; }
       .re-chapter-grid { grid-template-columns: repeat(2, 1fr); }
       .switch-game-btn { top: 8px; left: 8px; padding: 4px 9px; font-size: 11px; }
+      .hud-hero-portrait { width: 28px; height: 28px; }
+      .radio-portrait { width: 20px; height: 20px; }
     }
 
 

@@ -69,7 +69,9 @@ import {
   loadFpsWeaponsPack,
   loadLootItemsPack,
   loadHorrorPropsPack,
-  loadHorrorFrontFpsPack
+  loadHorrorFrontFpsPack,
+  RE_SURVIVORS_PUZZLES_79_PACK,
+  loadReSurvivorsPuzzles79Pack
 } from './packLoader.js';
 window.THREE = { ...THREE, GLTFLoader };
 
@@ -993,6 +995,12 @@ const GAME_ASSETS = {
     devRampageBtn: document.getElementById('devRampageBtn'),
     devStalkerBtn: document.getElementById('devStalkerBtn'),
     devRePuzzleBtn: document.getElementById('devRePuzzleBtn'),
+    devHordeBtn: document.getElementById('devHordeBtn') || document.getElementById('devRampageBtn'),
+    radioSubText: document.getElementById('radioSubText'),
+    radioPortrait: document.getElementById('radioPortrait'),
+    hudHeroPortrait: document.getElementById('hudHeroPortrait'),
+    reTypewriterIcon: document.getElementById('reTypewriterIcon'),
+    pauseTypewriterIcon: document.getElementById('pauseTypewriterIcon'),
     beamStyleBtn: document.getElementById('beamStyleBtn'),
     continueModal: document.getElementById('continueModal'),
     continueTimerNum: document.getElementById('continueTimerNum'),
@@ -1289,6 +1297,7 @@ const GAME_ASSETS = {
     renderReSaveCard();
   }
   function renderReSaveCard() {
+    if (typeof applyPack79UiIcons === 'function') applyPack79UiIcons();
     const sv = loadReSave();
     if (!dom.reSaveBadge || !dom.reSaveInfo || !dom.reContinueSaveBtn) return;
     if (!sv) {
@@ -1644,15 +1653,15 @@ const GAME_ASSETS = {
       sra_core:        { fog: 0x051e2e, fogDen: 0.028, wall: 0x133247, floor: 0x0d2233, ceil: 0x06131f, accent: 0x22d3ee, alert: 0x67e8f9, style: 'sra' },
       zombie_street:   { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
       helipad:         { fog: 0x170f22, fogDen: 0.023, wall: 0x272030, floor: 0x1d1a24, ceil: 0x0b0812, accent: 0xf43f5e, alert: 0x38bdf8, style: 'helipad' },
-      // v11.1 Raccoon Abyss (RE 15-Stage) oppressive horror 3D sector themes (dense FogExp2, dark palette)
-      re_abyss_mansion:  { fog: 0x0c0706, fogDen: 0.054, wall: 0x261c14, floor: 0x17100b, ceil: 0x0b0806, accent: 0x4ade80, alert: 0xdc2626, style: 'mansion' },
-      re_abyss_rpd:      { fog: 0x060b12, fogDen: 0.052, wall: 0x1a2430, floor: 0x111820, ceil: 0x080c12, accent: 0x38bdf8, alert: 0xdc2626, style: 'corridor' },
-      re_abyss_hospital: { fog: 0x04100d, fogDen: 0.056, wall: 0x152723, floor: 0x0e1b18, ceil: 0x07100e, accent: 0x10b981, alert: 0xe11d48, style: 'biolab' },
-      re_abyss_sewer:    { fog: 0x060e08, fogDen: 0.058, wall: 0x18241a, floor: 0x0f1811, ceil: 0x070c08, accent: 0x84cc16, alert: 0xdc2626, style: 'flesh' },
-      re_abyss_crypt:    { fog: 0x11050c, fogDen: 0.057, wall: 0x29121f, floor: 0x180a12, ceil: 0x0d0509, accent: 0xa855f7, alert: 0xe11d48, style: 'flesh' },
-      re_abyss_street:   { fog: 0x0e0808, fogDen: 0.044, wall: 0x241c1d, floor: 0x161314, ceil: 0x090506, accent: 0xf59e0b, alert: 0xdc2626, style: 'helipad' },
-      re_abyss_lab:      { fog: 0x0d0508, fogDen: 0.036, wall: 0x261d2b, floor: 0x18121c, ceil: 0x0e0a12, accent: 0xf97316, alert: 0xdc2626, style: 'biolab' },
-      re_abyss_train:    { fog: 0x0f0507, fogDen: 0.034, wall: 0x291a1e, floor: 0x1a1216, ceil: 0x0c0709, accent: 0x4ade80, alert: 0xdc2626, style: 'corridor' }
+      // v12.2 Raccoon Abyss (RE 16-Stage) eerie dark-blue/crimson moonlight 3D sector themes (visible PBR walls/floors, zero pitch black)
+      re_abyss_mansion:  { fog: 0x121826, fogDen: 0.036, wall: 0x2f251c, floor: 0x1f1712, ceil: 0x121018, accent: 0x4ade80, alert: 0xdc2626, style: 'mansion' },
+      re_abyss_rpd:      { fog: 0x0e1828, fogDen: 0.035, wall: 0x222e3d, floor: 0x17202c, ceil: 0x101622, accent: 0x38bdf8, alert: 0xdc2626, style: 'corridor' },
+      re_abyss_hospital: { fog: 0x0c1e22, fogDen: 0.038, wall: 0x1d3430, floor: 0x142622, ceil: 0x0e191b, accent: 0x10b981, alert: 0xe11d48, style: 'biolab' },
+      re_abyss_sewer:    { fog: 0x0f1c1a, fogDen: 0.040, wall: 0x202e23, floor: 0x162218, ceil: 0x0f1814, accent: 0x84cc16, alert: 0xdc2626, style: 'flesh' },
+      re_abyss_crypt:    { fog: 0x1c0f1a, fogDen: 0.039, wall: 0x341a29, floor: 0x22101a, ceil: 0x160b14, accent: 0xa855f7, alert: 0xe11d48, style: 'flesh' },
+      re_abyss_street:   { fog: 0x141622, fogDen: 0.032, wall: 0x2e2629, floor: 0x1e1b20, ceil: 0x12131c, accent: 0xf59e0b, alert: 0xdc2626, style: 'helipad' },
+      re_abyss_lab:      { fog: 0x151324, fogDen: 0.030, wall: 0x2e2438, floor: 0x1f1928, ceil: 0x141220, accent: 0xf97316, alert: 0xdc2626, style: 'biolab' },
+      re_abyss_train:    { fog: 0x19121a, fogDen: 0.029, wall: 0x342328, floor: 0x23181e, ceil: 0x140e14, accent: 0x4ade80, alert: 0xdc2626, style: 'corridor' }
     };
 
     function makeCanvasTex(w, h, drawFn, repeatX, repeatY) {
@@ -1935,7 +1944,7 @@ const GAME_ASSETS = {
       const isReAbyss = typeof themeKey === 'string' && themeKey.indexOf('re_abyss_') === 0;
       T.scene.background = new THREE.Color(cfg.fog);
       T.scene.fog = isReAbyss
-        ? new THREE.Fog(cfg.fog, 16, 56)
+        ? new THREE.Fog(cfg.fog, 22, 66)
         : new THREE.FogExp2(cfg.fog, cfg.fogDen);
 
       const corridorW = 12.6;
@@ -2217,9 +2226,11 @@ const GAME_ASSETS = {
           const collar = new THREE.Mesh(collarGeo, metalTrimMat);
           collar.position.set(side * (corridorW * 0.5 - 0.35), collarY, z);
           T.corridorGroup.add(collar);
-          const warnStrip = new THREE.Mesh(colBandGeo, alertStripMat);
-          warnStrip.position.set(side * (corridorW * 0.5 - 0.35), collarY, z);
-          T.corridorGroup.add(warnStrip);
+          if (!isReAbyss) {
+            const warnStrip = new THREE.Mesh(colBandGeo, alertStripMat);
+            warnStrip.position.set(side * (corridorW * 0.5 - 0.35), collarY, z);
+            T.corridorGroup.add(warnStrip);
+          }
         }
 
         if (!isOpenAir) {
@@ -2228,16 +2239,18 @@ const GAME_ASSETS = {
           beam.position.set(0, corridorH - 0.25, z);
           T.corridorGroup.add(beam);
 
-          // Metallic housing + glowing ceiling fluorescent strip
-          const stripHousing = new THREE.Mesh(stripHousingGeo, metalTrimMat);
-          stripHousing.position.set(0, corridorH - 0.48, z);
-          T.corridorGroup.add(stripHousing);
-          const strip = new THREE.Mesh(stripGeo, lightStripMat);
-          strip.position.set(0, corridorH - 0.55, z);
-          T.corridorGroup.add(strip);
+          if (!isReAbyss) {
+            // Metallic housing + glowing ceiling fluorescent strip (SCP only)
+            const stripHousing = new THREE.Mesh(stripHousingGeo, metalTrimMat);
+            stripHousing.position.set(0, corridorH - 0.48, z);
+            T.corridorGroup.add(stripHousing);
+            const strip = new THREE.Mesh(stripGeo, lightStripMat);
+            strip.position.set(0, corridorH - 0.55, z);
+            T.corridorGroup.add(strip);
+          }
 
-          // Rotating emergency warning beacon on alternating containment beams
-          if (isContainment && Math.abs(Math.round(z)) % 13 === 2) {
+          // Rotating emergency warning beacon on alternating containment beams (SCP only)
+          if (isContainment && !isReAbyss && Math.abs(Math.round(z)) % 13 === 2) {
             const beaconGrp = new THREE.Group();
             beaconGrp.position.set(0, corridorH - 0.78, z);
             const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.22, 10), alertStripMat);
@@ -2265,7 +2278,7 @@ const GAME_ASSETS = {
         }
 
         // Sector-specific 3D set pieces (PBR textured + metallic framed warning rings!)
-        if (cfg.style === 'biolab') {
+        if (cfg.style === 'biolab' && !isReAbyss) {
           const tankMat = new THREE.MeshStandardMaterial({
             color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.48, transparent: true, opacity: 0.58, roughness: 0.14
           });
@@ -3909,8 +3922,21 @@ const GAME_ASSETS = {
           grp.add(box);
           grp.add(wire);
           grp.add(crateRefPlane);
-          if (c.reKey && T.rePacks && T.rePacks.itemsWeapons && T.rePacks.itemsWeapons.ready && T.rePacks.itemsWeapons.assets && T.rePacks.itemsWeapons.assets[c.reKey]) {
-            T.rePacks.itemsWeapons.getTexture(c.reKey).then((tex) => {
+          const pack79 = T.rePacks && T.rePacks.survivorsPuzzles79 && T.rePacks.survivorsPuzzles79.ready ? T.rePacks.survivorsPuzzles79 : null;
+          const pack76 = T.rePacks && T.rePacks.itemsWeapons && T.rePacks.itemsWeapons.ready ? T.rePacks.itemsWeapons : null;
+          if (c.reKey && pack79 && pack79.assets && pack79.assets[c.reKey]) {
+            pack79.getTexture(c.reKey).then((tex) => {
+              if (tex && crateRefMat) {
+                crateRefMat.map = tex;
+                crateRefMat.needsUpdate = true;
+                crateRefPlane.visible = true;
+                box.visible = false;
+                wire.visible = false;
+              }
+            });
+          } else if (pack76 && ((c.reKey && pack76.assets && pack76.assets[c.reKey]) || (c.reFallbackKey && pack76.assets && pack76.assets[c.reFallbackKey]))) {
+            const useKey = (c.reKey && pack76.assets[c.reKey]) ? c.reKey : c.reFallbackKey;
+            pack76.getTexture(useKey).then((tex) => {
               if (tex && crateRefMat) {
                 crateRefMat.map = tex;
                 crateRefMat.needsUpdate = true;
@@ -4074,25 +4100,54 @@ const GAME_ASSETS = {
       if (T.ambientLight && !T.rainPoints) {
         if (isReTheme) {
           const redPulse = 0.5 + 0.5 * Math.sin(t * 1.45);
-          T.ambientLight.color.setHex(isPhase2Boss ? 0xb91c1c : (redPulse > 0.65 ? 0x5c1820 : 0x26181e));
-          T.ambientLight.intensity = isPhase2Boss ? (0.28 + 0.14 * Math.sin(t * 6.5)) : (0.16 + 0.08 * redPulse);
-          if (T.hemiLight) T.hemiLight.intensity = 0.14;
-          if (T.dirLight) T.dirLight.intensity = 0.20;
+          const ecoBoost = T.qualityMode === 'eco' ? 0.18 : 0.0;
+          T.ambientLight.color.setHex(isPhase2Boss ? 0xb91c1c : (redPulse > 0.72 ? 0x4c2432 : 0x384b6e));
+          T.ambientLight.intensity = (isPhase2Boss ? (0.58 + 0.14 * Math.sin(t * 6.5)) : (0.54 + 0.08 * redPulse)) + ecoBoost;
+          if (T.hemiLight) {
+            T.hemiLight.color.setHex(0x6b89b8);
+            T.hemiLight.groundColor.setHex(0x2a1c22);
+            T.hemiLight.intensity = 0.52 + ecoBoost * 0.6;
+          }
+          if (T.dirLight) {
+            T.dirLight.color.setHex(0xc2d4f2);
+            T.dirLight.intensity = 0.50;
+          }
         } else if (isPhase2Boss) {
           T.ambientLight.color.setHex(0xfca5a5);
           T.ambientLight.intensity = 0.88 + 0.24 * Math.sin(t * 8.8);
-          if (T.hemiLight) T.hemiLight.intensity = 0.75;
-          if (T.dirLight) T.dirLight.intensity = 0.8;
+          if (T.hemiLight) {
+            T.hemiLight.color.setHex(0xbae6fd);
+            T.hemiLight.groundColor.setHex(0x1e293b);
+            T.hemiLight.intensity = 0.75;
+          }
+          if (T.dirLight) {
+            T.dirLight.color.setHex(0xffffff);
+            T.dirLight.intensity = 0.8;
+          }
         } else if (T.currentTheme === 'underwater') {
           T.ambientLight.color.setHex(0x93e5ff);
           T.ambientLight.intensity = 0.84 + 0.18 * Math.sin(t * 1.6);
-          if (T.hemiLight) T.hemiLight.intensity = 0.74 + 0.14 * Math.sin(t * 1.6 + 0.9);
-          if (T.dirLight) T.dirLight.intensity = 0.8;
+          if (T.hemiLight) {
+            T.hemiLight.color.setHex(0xbae6fd);
+            T.hemiLight.groundColor.setHex(0x1e293b);
+            T.hemiLight.intensity = 0.74 + 0.14 * Math.sin(t * 1.6 + 0.9);
+          }
+          if (T.dirLight) {
+            T.dirLight.color.setHex(0xffffff);
+            T.dirLight.intensity = 0.8;
+          }
         } else {
           T.ambientLight.color.setHex(0xdbeafe);
           T.ambientLight.intensity = 0.85;
-          if (T.hemiLight) T.hemiLight.intensity = 0.75;
-          if (T.dirLight) T.dirLight.intensity = 0.8;
+          if (T.hemiLight) {
+            T.hemiLight.color.setHex(0xbae6fd);
+            T.hemiLight.groundColor.setHex(0x1e293b);
+            T.hemiLight.intensity = 0.75;
+          }
+          if (T.dirLight) {
+            T.dirLight.color.setHex(0xffffff);
+            T.dirLight.intensity = 0.8;
+          }
         }
       }
       // 60ms dedicated muzzle flash light (both modes)
@@ -4106,7 +4161,7 @@ const GAME_ASSETS = {
         T.muzzleLight.intensity = 0;
       }
 
-      // v12.0 RE Exclusive 3D Tactical Flashlight SpotLight + Aim Halo (flickers on hit / boss appear)
+      // v12.2 RE Exclusive 3D Tactical Flashlight SpotLight + Aim Halo (flickers on hit / boss appear)
       if (T.flashlight && T.flashlightTarget) {
         if (T.flashlightFlickerTimer > 0) T.flashlightFlickerTimer = Math.max(0, T.flashlightFlickerTimer - rDt);
         if (isReTheme && T.qualityMode !== 'eco' && T.camera) {
@@ -4120,14 +4175,14 @@ const GAME_ASSETS = {
           T.flashlightTarget.position.copy(aimPt);
           const isFlickering = T.flashlightFlickerTimer > 0;
           const flickerMul = isFlickering
-            ? ((Math.sin(t * 78) + Math.cos(t * 53)) > 0.25 ? 1.0 : 0.12)
+            ? ((Math.sin(t * 78) + Math.cos(t * 53)) > 0.25 ? 1.0 : 0.18)
             : (0.94 + 0.06 * Math.sin(t * 17));
-          T.flashlight.intensity = 10.5 * flickerMul;
+          T.flashlight.intensity = 34.0 * flickerMul;
           if (T.flashlightHalo) {
             T.flashlightHalo.visible = flickerMul > 0.3;
             T.flashlightHalo.position.copy(aimPt);
             T.flashlightHalo.lookAt(T.camera.position);
-            T.flashlightHalo.material.opacity = (isFlickering ? 0.16 : 0.28) * flickerMul;
+            T.flashlightHalo.material.opacity = (isFlickering ? 0.14 : 0.22) * flickerMul;
           }
         } else {
           T.flashlight.intensity = 0;
@@ -4159,15 +4214,16 @@ const GAME_ASSETS = {
         bp.needsUpdate = true;
       }
 
-      // Continuous Arcade 3D Lightning Chain & Thick Laser Beams (Hold-to-Sweep!)
-      const playersArr = (typeof state !== 'undefined' && state.phase === 'playing')
+      // Continuous Arcade 3D Lightning Chain & Thick Laser Beams (SCP Mode only; suppressed in RE Mode!)
+      const isReCampaign = (typeof settings !== 'undefined' && settings.campaign === 'raccoon') || isReTheme;
+      const playersArr = (!isReCampaign && typeof state !== 'undefined' && state.phase === 'playing')
         ? (settings.players === 2 ? [state.p1, state.p2] : [state.p1])
         : [];
       const widenMul = 1 + ((typeof metaData !== 'undefined' && metaData.lv && metaData.lv.beam_widen) || 0) * 0.22;
       for (let bIdx = 0; bIdx < T.contBeams.length; bIdx++) {
         const cb = T.contBeams[bIdx];
         const pl = playersArr[bIdx];
-        const active = pl && pl.firing && pl.reloading <= 0 && !pl.inCover;
+        const active = !isReCampaign && pl && pl.firing && pl.reloading <= 0 && !pl.inCover;
         if (!active) {
           cb.coreMesh.visible = false;
           cb.haloMesh.visible = false;
@@ -4861,6 +4917,23 @@ const GAME_ASSETS = {
         }
         return themeKey;
       },
+      restoreScpTheme(themeKey = 're_corridor') {
+        const target = (themeKey && SECTOR_THEMES[themeKey] && String(themeKey).indexOf('re_abyss_') !== 0)
+          ? themeKey
+          : 're_corridor';
+        T.pendingReTheme = null;
+        T.flashlightFlickerTimer = 0;
+        if (T.flashlight) T.flashlight.intensity = 0;
+        if (T.flashlightHalo) T.flashlightHalo.visible = false;
+        if (!T.ready) return target;
+        if (T.currentTheme !== target) {
+          buildSectorEnvironment(target);
+        } else {
+          applyRemotePbrToEnv(target);
+          syncEnvVfxTextures();
+        }
+        return target;
+      },
       triggerFlashlightFlicker(dur = 1.0) {
         T.flashlightFlickerTimer = Math.max(T.flashlightFlickerTimer || 0, dur);
         if (typeof state !== 'undefined') state.flashlightFlickerTimer = Math.max(state.flashlightFlickerTimer || 0, dur);
@@ -4888,7 +4961,7 @@ const GAME_ASSETS = {
       getV98Diagnostics() {
         const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.5.0' };
         return {
-          version: '12.1.0',
+          version: '12.2.0',
           cacheTag: PACK_CACHE_TAG,
           campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
           s19ExpLoaded: {
@@ -4912,7 +4985,8 @@ const GAME_ASSETS = {
             horrorProps: !!(T.rePacks && T.rePacks.horrorProps && T.rePacks.horrorProps.ready),
             horrorFrontFps: !!(T.rePacks && T.rePacks.horrorFrontFps && T.rePacks.horrorFrontFps.ready),
             fpsWeapons: !!(T.rePacks && T.rePacks.fpsWeapons && T.rePacks.fpsWeapons.ready),
-            lootItems: !!(T.rePacks && T.rePacks.lootItems && T.rePacks.lootItems.ready)
+            lootItems: !!(T.rePacks && T.rePacks.lootItems && T.rePacks.lootItems.ready),
+            survivorsPuzzles79: !!(T.rePacks && T.rePacks.survivorsPuzzles79 && T.rePacks.survivorsPuzzles79.ready)
           },
           audioLibVersion: audioInfo.version,
           impactSparkPoolSize: T.impactSparkPool ? T.impactSparkPool.length : 0,
@@ -4945,20 +5019,78 @@ const GAME_ASSETS = {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (typeof ThreeEngine !== 'undefined' && ThreeEngine.ready) ThreeEngine.resize(W, H);
     if (typeof state !== 'undefined' && state && state.p1) {
-      state.p1.aimX = Math.max(24, Math.min(W - 24, state.p1.aimX || W * 0.5));
-      state.p1.aimY = Math.max(24, Math.min(H - 24, state.p1.aimY || H * 0.45));
+      state.p1.aimX = Math.max(30, Math.min(W - 30, state.p1.aimX || W * 0.5));
+      state.p1.aimY = Math.max(32, Math.min(Math.max(64, H - 64), state.p1.aimY || H * 0.45));
       if (state.p2) {
-        state.p2.aimX = Math.max(24, Math.min(W - 24, state.p2.aimX || W * 0.64));
-        state.p2.aimY = Math.max(24, Math.min(H - 24, state.p2.aimY || H * 0.45));
+        state.p2.aimX = Math.max(30, Math.min(W - 30, state.p2.aimX || W * 0.64));
+        state.p2.aimY = Math.max(32, Math.min(Math.max(64, H - 64), state.p2.aimY || H * 0.45));
       }
     }
   }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
+  function getActiveReSurvivorPortraitSrc() {
+    const opId = (state && state.p1 && state.p1.op && state.p1.op.id && state.p1.op.id.indexOf('re_') === 0)
+      ? state.p1.op.id
+      : (settings.reOp1 || 're_victor');
+    const keyMap = { re_victor: 're_hero_victor', re_elena: 're_hero_elena', re_zero: 're_hero_zero' };
+    const fbMap = { re_victor: 'hero_mtf', re_elena: 'hero_sniper', re_zero: 'hero_heavy' };
+    const rem = getReadyRemoteImg(keyMap[opId] || 're_hero_victor');
+    if (rem && rem.src) return rem.src;
+    const fb = IMG[fbMap[opId] || 'hero_mtf'];
+    return (fb && fb.src) ? fb.src : '';
+  }
+
+  function syncActiveSurvivorPortrait() {
+    const isRe = settings.campaign === 'raccoon';
+    const isInPlay = state.phase === 'playing' || state.phase === 'cutscene' || state.phase === 'paused';
+    const src = isRe ? getActiveReSurvivorPortraitSrc() : '';
+    if (dom.hudHeroPortrait) {
+      if (isRe && isInPlay && src) {
+        if (dom.hudHeroPortrait.src !== src) dom.hudHeroPortrait.src = src;
+        dom.hudHeroPortrait.classList.remove('hidden');
+      } else {
+        dom.hudHeroPortrait.classList.add('hidden');
+      }
+    }
+  }
+
+  function applyPack79UiIcons() {
+    const twImg = getReadyRemoteImg('re_puz_typewriter_hd');
+    const twSrc = (twImg && twImg.src) ? twImg.src : '';
+    [dom.reTypewriterIcon, dom.pauseTypewriterIcon].forEach((el) => {
+      if (!el) return;
+      if (twSrc) {
+        if (el.src !== twSrc) el.src = twSrc;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    });
+    syncActiveSurvivorPortrait();
+  }
+
   function showRadio(text, dur) {
-    dom.radioSub.textContent = text;
-    dom.radioSub.classList.add('show');
+    if (dom.radioSubText) {
+      dom.radioSubText.textContent = text;
+    } else if (dom.radioSub) {
+      dom.radioSub.textContent = text;
+    }
+    if (dom.radioPortrait) {
+      if (settings.campaign === 'raccoon') {
+        const src = getActiveReSurvivorPortraitSrc();
+        if (src) {
+          if (dom.radioPortrait.src !== src) dom.radioPortrait.src = src;
+          dom.radioPortrait.classList.remove('hidden');
+        } else {
+          dom.radioPortrait.classList.add('hidden');
+        }
+      } else {
+        dom.radioPortrait.classList.add('hidden');
+      }
+    }
+    if (dom.radioSub) dom.radioSub.classList.add('show');
     state.radioTimer = dur || 2.5;
   }
 
@@ -5075,9 +5207,35 @@ const GAME_ASSETS = {
     }
   }
 
+  let _pack79Req = false;
+  function ensurePack79Lazy() {
+    if (_pack79Req) return;
+    _pack79Req = true;
+    loadReSurvivorsPuzzles79Pack().then((pack) => {
+      if (!pack || !pack.ready || !pack.assets) return;
+      registerRemotePackImages(pack.assets);
+      const keys = Object.keys(pack.assets);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const im = typeof window !== 'undefined' && window.ensureRemoteImg ? window.ensureRemoteImg(k, pack.assets[k]) : null;
+        if (im && typeof im.decode === 'function') {
+          im.decode().catch(() => {});
+        }
+      }
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) {
+        ThreeEngine.setRePack('survivorsPuzzles79', pack);
+      }
+      if (typeof renderReHeroCarousel === 'function') renderReHeroCarousel();
+      if (typeof applyPack79UiIcons === 'function') applyPack79UiIcons();
+      if (typeof renderReSaveCard === 'function') renderReSaveCard();
+      if (typeof syncActiveSurvivorPortrait === 'function') syncActiveSurvivorPortrait();
+    }).catch(() => {});
+  }
+
   let _rePacksReq = false;
   let _reExtraPacksReq = false;
   function ensureRaccoonAbyssPacks() {
+    ensurePack79Lazy();
     if (!_rePacksReq) {
       _rePacksReq = true;
       loadRePbrPack().then((pack) => {
@@ -5098,6 +5256,12 @@ const GAME_ASSETS = {
           registerRemotePackImages(pack.assets);
         }
       }).catch(() => {});
+      loadReItemsWeaponsPack().then((pack) => {
+        if (pack && pack.ready) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('itemsWeapons', pack);
+          registerRemotePackImages(pack.assets);
+        }
+      }).catch(() => {});
       loadHorrorFrontFpsPack().then((pack) => {
         if (pack && pack.ready) {
           if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) ThreeEngine.setRePack('horrorFrontFps', pack);
@@ -5115,15 +5279,14 @@ const GAME_ASSETS = {
     if (!_reExtraPacksReq) {
       _reExtraPacksReq = true;
       const staggered = [
-        [120, 'itemsWeapons', loadReItemsWeaponsPack],
-        [170, 'vfx', loadReVfxPack],
-        [220, 'pbrFloorsHorror', loadPbrFloorsHorrorPack],
-        [270, 'zombieSurvival', loadZombieSurvivalPack],
+        [140, 'vfx', loadReVfxPack],
+        [200, 'pbrFloorsHorror', loadPbrFloorsHorrorPack],
+        [260, 'zombieSurvival', loadZombieSurvivalPack],
         [320, 'hotdHorror', loadHotdHorrorPack],
-        [370, 'reBiohazard', loadReBiohazardPack],
-        [420, 'horrorProps', loadHorrorPropsPack],
-        [470, 'lootItems', loadLootItemsPack],
-        [520, 'scenesHorror', loadScenesHorrorPack]
+        [380, 'reBiohazard', loadReBiohazardPack],
+        [440, 'horrorProps', loadHorrorPropsPack],
+        [500, 'lootItems', loadLootItemsPack],
+        [560, 'scenesHorror', loadScenesHorrorPack]
       ];
       staggered.forEach(([delay, slot, loader]) => {
         setTimeout(() => {
@@ -5176,18 +5339,26 @@ const GAME_ASSETS = {
   }
 
   // =========================================================================
-  // v12.1 16-Stage 48-Segment Random Escape Puzzle System (zero #79 fetch, zero shadowBlur)
+  // v12.2 16-Stage 48-Segment Random Escape Puzzle System (#79 lazy cutouts, zero shadowBlur)
   // =========================================================================
   function resolvePuzzleAssetImg(slotName) {
     if (typeof RE_PUZZLE_KEYS_79 !== 'undefined' && RE_PUZZLE_KEYS_79[slotName]) {
-      const reserved = getReadyRemoteImg(RE_PUZZLE_KEYS_79[slotName]);
-      if (reserved) return reserved;
+      const entry = RE_PUZZLE_KEYS_79[slotName];
+      const key79 = typeof entry === 'string' ? entry : (entry && entry.key79);
+      if (key79) {
+        const ready79 = getReadyRemoteImg(key79);
+        if (ready79) return ready79;
+      }
     }
     const fallbackMap = {
-      keypad: ['prop_horror_panel', 'prop_metal_door', 'tripo_prop_tesla_gate'],
-      crate: ['prop_wood_crate', 'prop_supply_box', 'tripo_prop_hanging_crate'],
-      key: ['loot_keycard', 'loot_key', 'item_re_med_capsule'],
-      valve: ['prop_valve_wheel', 'prop_electric_box', 'tripo_prop_barrel_cryo'],
+      fusebox: ['re_puz_fusebox', 'prop_electric_box', 'prop_horror_panel'],
+      keypad: ['re_puz_keypad', 'prop_horror_panel', 'prop_metal_door', 'tripo_prop_tesla_gate'],
+      crate: ['re_puz_ammo_locker', 'prop_wood_crate', 'prop_supply_box', 'tripo_prop_hanging_crate'],
+      ammoLocker: ['re_puz_ammo_locker', 'prop_wood_crate', 'prop_supply_box'],
+      key: ['re_puz_crest_key', 'loot_keycard', 'loot_key', 'item_re_med_capsule'],
+      fuse: ['re_puz_fuse_item', 'item_energy_cell', 'loot_key'],
+      valve: ['re_puz_valve_wheel', 'prop_valve_wheel', 'prop_electric_box', 'tripo_prop_barrel_cryo'],
+      typewriter: ['re_puz_typewriter_hd', 'prop_typewriter_save'],
       barrel: ['tripo_prop_barrel_red', 'prop_oil_barrel', 'barrel']
     };
     const list = fallbackMap[slotName] || [];
@@ -5198,10 +5369,11 @@ const GAME_ASSETS = {
     return null;
   }
 
-  function startReEscapePuzzle(forceType) {
-    if (settings.campaign !== 'raccoon' && !forceType) return false;
-    if (state.rePuzzle && state.rePuzzle.active) return false;
-    const pool = ['combat_keypad', 'combat_keycrate', 'escape_valves', 'escape_barrels'];
+  function startReEscapePuzzle(forceType, forceTrigger) {
+    if (settings.campaign !== 'raccoon' && !forceType && !forceTrigger) return false;
+    if (state.rePuzzle && state.rePuzzle.active && !forceTrigger) return false;
+    ensurePack79Lazy();
+    const pool = ['combat_keypad', 'combat_keycrate', 'escape_fusebox', 'escape_valves', 'escape_barrels'];
     const kind = (forceType && pool.indexOf(forceType) >= 0) ? forceType : pool[Math.floor(Math.random() * pool.length)];
     const isCombat = (kind === 'combat_keypad' || kind === 'combat_keycrate');
     const maxTimer = isCombat ? 12.0 : 14.0;
@@ -5219,9 +5391,15 @@ const GAME_ASSETS = {
       ];
     } else if (kind === 'combat_keycrate') {
       targets = [
-        { id: 0, nx: -0.38, ny: 0.56, r: 48, label: '木箱1', hit: false, kind: 'crate' },
-        { id: 1, nx: 0.04, ny: 0.52, r: 48, label: '木箱2', hit: false, kind: 'crate' },
-        { id: 2, nx: 0.40, ny: 0.56, r: 48, label: '木箱3', hit: false, kind: 'crate' }
+        { id: 0, nx: -0.38, ny: 0.56, r: 48, label: '補給箱1', hit: false, kind: 'crate' },
+        { id: 1, nx: 0.04, ny: 0.52, r: 48, label: '紋章鑰匙', hit: false, kind: 'key' },
+        { id: 2, nx: 0.40, ny: 0.56, r: 48, label: '補給箱2', hit: false, kind: 'crate' }
+      ];
+    } else if (kind === 'escape_fusebox') {
+      targets = [
+        { id: 0, nx: -0.36, ny: 0.48, r: 46, label: '保險絲1', hit: false, kind: 'fuse' },
+        { id: 1, nx: 0.0, ny: 0.44, r: 46, label: '保險絲2', hit: false, kind: 'fuse' },
+        { id: 2, nx: 0.36, ny: 0.48, r: 48, label: '配電箱', hit: false, kind: 'fusebox' }
       ];
     } else if (kind === 'escape_valves') {
       targets = [
@@ -5241,8 +5419,9 @@ const GAME_ASSETS = {
       kind,
       isCombat,
       title: kind === 'combat_keypad' ? '血字密碼鎖（邊打邊解）'
-        : (kind === 'combat_keycrate' ? '尋鑰匙破箱（邊打邊解）'
-        : (kind === 'escape_valves' ? '高壓配電閥（依序 1→2→3）' : '引爆封鎖紅油桶')),
+        : (kind === 'combat_keycrate' ? '尋紋章鑰匙與補給箱'
+        : (kind === 'escape_fusebox' ? '保險絲配電箱（依序 1→2→3）'
+        : (kind === 'escape_valves' ? '高壓配電閥（依序 1→2→3）' : '引爆封鎖紅油桶'))),
       code,
       step: 0,
       keyFound: false,
@@ -5401,6 +5580,9 @@ const GAME_ASSETS = {
       state.rePuzzle = null;
     } else {
       ensureSite19ExpansionPacks({ includeBosses: !!(st && st.boss) });
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.restoreScpTheme && st && st.theme) {
+        ThreeEngine.restoreScpTheme(st.theme);
+      }
     }
     if (typeof ThreeEngine !== 'undefined') {
       if (st && st.boss && ThreeEngine.isAvailableGlbBoss && ThreeEngine.isAvailableGlbBoss(st.boss)) {
@@ -5628,7 +5810,7 @@ const GAME_ASSETS = {
 
   function startBossRush(route) {
     const r = route === 'abyss' ? 'abyss' : 'standard';
-    settings.campaign = 'site19';
+    setCampaignMode('site19', true);
     settings.mode = 'boss_rush';
     settings.bossRushRoute = r;
     ensureSite19ExpansionPacks({ includeBosses: true, includeUbosses: r === 'abyss' });
@@ -5679,13 +5861,19 @@ const GAME_ASSETS = {
     return { sw, amt: actual, name: WEAPONS[sw].name };
   }
 
+  // ---------- Boss Classifier (fixes v12.1 [Update] isBossUnit ReferenceError) ----------
+  function isBossUnit(target) {
+    if (!target || typeof target !== 'object') return false;
+    return Boolean(target.isBoss || target.ability === 'boss' || target.tier === 'boss');
+  }
+
   // ---------- Spawners ----------
   function spawnEnemy(key, customNx, customZ) {
     const def = SCP_DEFS[key];
     if (!def) return null;
     const isCoop2P = settings.players === 2 || isOnlineCoop();
     const isRe = settings.campaign === 'raccoon';
-    const isBoss = def.ability === 'boss';
+    const isBoss = isBossUnit(def);
     const diffHp = settings.difficulty === 'hard' ? 1.38 : 1.0;
     const diffSpd = settings.difficulty === 'hard' ? 1.18 : 1.0;
     const scaleMult = settings.mode === 'endless' ? (1 + (state.waveNum - 1) * 0.16) : (1 + state.stageIdx * 0.12);
@@ -5693,7 +5881,7 @@ const GAME_ASSETS = {
     const coopDmgMult = isCoop2P ? 1.6 : 1.0;
     const coopSpdMult = isCoop2P ? 1.35 : 1.0;
     const reHpMult = isRe ? 1.35 : 1.0;
-    const reDmgMult = isRe ? (isBossUnit ? 1.0 : 0.88) : 1.0;
+    const reDmgMult = isRe ? (isBossUnit(def) ? 1.0 : 0.88) : 1.0;
     const reSpdMult = isRe ? 1.22 : 1.0;
     const bossHpMult = isBoss ? 2.0 : 1.0;
 
@@ -5792,8 +5980,9 @@ const GAME_ASSETS = {
     return e;
   }
 
-  function triggerStalkerDoorAmbush() {
-    if (state.bossEntity && state.bossEntity.hp > 0) return;
+  function triggerStalkerDoorAmbush(forceTest) {
+    if (!forceTest && settings.mode === 'boss_rush' && state.bossRush && state.bossRush.active) return;
+    if (!forceTest && state.bossEntity && state.bossEntity.hp > 0) return;
     state.stalkerAmbushDone = true;
     state.stalkerAlertTimer = 3.2;
     if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerDoorBreach) {
@@ -5824,7 +6013,8 @@ const GAME_ASSETS = {
     }
   }
 
-  function triggerHordeRampageEvent() {
+  function triggerHordeRampageEvent(forceTest) {
+    if (!forceTest && settings.mode === 'boss_rush' && state.bossRush && state.bossRush.active) return;
     state.hordeRampage = { active: true, doneInStage: true, remaining: 56, total: 56, bannerTimer: 3.6 };
     const crate = spawnHangingCrateTrap((Math.random() < 0.5 ? -0.22 : 0.22), 0.48);
     if (crate) crate.highlighted = true;
@@ -6233,7 +6423,7 @@ const GAME_ASSETS = {
   function spawnSupplyCrate() {
     const isRe = settings.campaign === 'raccoon';
     const types = [
-      { kind: 'ammo',    label: isRe ? '9mm 彈藥箱' : '3D 軍火箱',  color: '#fbbf24', icon: '彈', spriteKey: 'item_ammo_crate', reKey: RE_ITEM_MAP.ammo },
+      { kind: 'ammo',    label: isRe ? '9mm 彈藥箱' : '3D 軍火箱',  color: '#fbbf24', icon: '彈', spriteKey: 'item_ammo_crate', reKey: 're_puz_ammo_locker', reFallbackKey: RE_ITEM_MAP.ammo },
       { kind: 'hp',      label: isRe ? '急救噴霧'   : '3D 醫療箱',  color: '#34d399', icon: '+',  spriteKey: 'item_medkit',     reKey: isRe && Math.random() < 0.5 ? RE_ITEM_MAP.herb : RE_ITEM_MAP.hp },
       { kind: 'skill',   label: isRe ? '強化藥劑'   : '能量電池',   color: '#f472b6', icon: '⚡', spriteKey: 'item_energy_cell', reKey: RE_ITEM_MAP.skill },
       { kind: 'grenade', label: isRe ? '紅草爆燃劑' : '高爆破片雷', color: '#fb923c', icon: '💣', spriteKey: 'item_grenade_he', reKey: RE_ITEM_MAP.grenade },
@@ -6250,6 +6440,7 @@ const GAME_ASSETS = {
     state.crates.push({
       uid: nextUid++, kind: pick.kind, label: pick.label, color: pick.color,
       icon: pick.icon, spriteKey: pick.spriteKey, reKey: isRe ? pick.reKey : null,
+      reFallbackKey: isRe ? (pick.reFallbackKey || null) : null,
       nx: side * (0.45 + Math.random() * 0.34), z: 0.44 + Math.random() * 0.32, life: 7.2
     });
   }
@@ -6630,7 +6821,7 @@ const GAME_ASSETS = {
     if (isOnlineHost() && net.pendingBeams.length < 12) { const _lb = state.beams[state.beams.length - 1]; net.pendingBeams.push([+(_lb.x1 / Math.max(1, W)).toFixed(3), +(_lb.y1 / Math.max(1, H)).toFixed(3), +(_lb.x2 / Math.max(1, W)).toFixed(3), +(_lb.y2 / Math.max(1, H)).toFixed(3), _lb.color, _lb.width, _lb.ringR, _lb.wpn]); }
     // v8.6 Gun-only vibration on firing (ZERO full-screen camera shake when shooting!)
 
-    const rePrimaryMult = (settings.campaign === 'raccoon' && w.isPrimary && String(rawId || w.id || '').indexOf('re_p_') !== 0) ? 0.60 : 1.0;
+    const rePrimaryMult = (settings.campaign === 'raccoon' && w.isPrimary && String(wId || w.id || '').indexOf('re_p_') !== 0) ? 0.60 : 1.0;
     const dmgMult = (isOd ? 2.0 : 1.0) * state.perks.dmgMult * rePrimaryMult;
     const isAoE = !!w.aoe;
     let hitAny = false;
@@ -8300,14 +8491,104 @@ const GAME_ASSETS = {
 
   // ---------- Third-Person Operator (Fix #5: Auto-Fade when reticle aims near operator) ----------
   // ---------- DOOM 2016 Style First-Person Hands & 6-Weapon Viewmodel ----------
+  function drawFallbackRealisticWeapon(c, wId, rawId, spriteW, spriteH, isReMode) {
+    c.save();
+    const isPistol = rawId === 're_p_9mm' || wId === 'magnum';
+    const isSmg = rawId === 're_p_smg' || wId === 'mg';
+    const isShotgun = wId === 'sg';
+    const isRpg = wId === 'rpg';
+    // Gloved tactical hand
+    c.fillStyle = '#1f2937';
+    c.strokeStyle = '#0f172a';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(-spriteW * 0.14, -spriteH * 0.34, spriteW * 0.34, spriteH * 0.36, 12);
+    c.fill(); c.stroke();
+    // Main gun body / slide / receiver
+    const gunGrad = c.createLinearGradient(-spriteW * 0.28, -spriteH * 0.72, spriteW * 0.18, -spriteH * 0.25);
+    gunGrad.addColorStop(0, '#475569');
+    gunGrad.addColorStop(0.5, '#1e293b');
+    gunGrad.addColorStop(1, '#090d16');
+    c.fillStyle = gunGrad;
+    c.strokeStyle = isReMode ? '#64748b' : '#38bdf8';
+    c.lineWidth = 1.6;
+    if (isPistol) {
+      c.beginPath();
+      c.moveTo(-spriteW * 0.22, -spriteH * 0.66);
+      c.lineTo(spriteW * 0.08, -spriteH * 0.62);
+      c.lineTo(spriteW * 0.16, -spriteH * 0.38);
+      c.lineTo(spriteW * 0.04, -spriteH * 0.36);
+      c.lineTo(-spriteW * 0.02, -spriteH * 0.50);
+      c.lineTo(-spriteW * 0.22, -spriteH * 0.54);
+      c.closePath();
+      c.fill(); c.stroke();
+      // Red tactical laser sight module under barrel for Victor's 9mm
+      if (rawId === 're_p_9mm') {
+        c.fillStyle = '#ef4444';
+        c.fillRect(-spriteW * 0.21, -spriteH * 0.55, spriteW * 0.06, spriteH * 0.04);
+      }
+      // Barrel tip
+      c.fillStyle = '#020617';
+      c.fillRect(-spriteW * 0.24, -spriteH * 0.64, spriteW * 0.04, spriteH * 0.06);
+    } else if (isShotgun || isRpg) {
+      c.beginPath();
+      c.roundRect(-spriteW * 0.34, -spriteH * 0.72, spriteW * 0.56, spriteH * 0.16, 4);
+      c.fill(); c.stroke();
+      c.fillStyle = isShotgun ? '#78350f' : '#365314';
+      c.fillRect(-spriteW * 0.18, -spriteH * 0.56, spriteW * 0.24, spriteH * 0.08);
+      c.fillStyle = '#020617';
+      c.fillRect(-spriteW * 0.38, -spriteH * 0.70, spriteW * 0.05, spriteH * 0.12);
+    } else if (isSmg) {
+      c.beginPath();
+      c.roundRect(-spriteW * 0.28, -spriteH * 0.68, spriteW * 0.44, spriteH * 0.17, 5);
+      c.fill(); c.stroke();
+      // Curved magazine & holo sight
+      c.fillStyle = '#0f172a';
+      c.fillRect(-spriteW * 0.10, -spriteH * 0.51, spriteW * 0.06, spriteH * 0.16);
+      c.fillRect(-spriteW * 0.08, -spriteH * 0.74, spriteW * 0.10, spriteH * 0.06);
+      c.fillStyle = '#4ade80';
+      c.fillRect(-spriteW * 0.04, -spriteH * 0.725, spriteW * 0.025, spriteH * 0.025);
+    } else {
+      // Tactical silenced burst rifle (ZERO)
+      c.beginPath();
+      c.roundRect(-spriteW * 0.30, -spriteH * 0.68, spriteW * 0.50, spriteH * 0.15, 4);
+      c.fill(); c.stroke();
+      // Suppressor
+      c.fillStyle = '#0f172a';
+      c.fillRect(-spriteW * 0.42, -spriteH * 0.65, spriteW * 0.13, spriteH * 0.075);
+      // Scope
+      c.fillStyle = '#1e293b';
+      c.fillRect(-spriteW * 0.08, -spriteH * 0.76, spriteW * 0.16, spriteH * 0.08);
+      c.fillStyle = '#f43f5e';
+      c.fillRect(-spriteW * 0.01, -spriteH * 0.73, spriteW * 0.025, spriteH * 0.025);
+    }
+    c.restore();
+  }
+
   function drawFirstPersonWeapon(p) {
     const isPortrait = H > W;
-    const rawId = p.odTimer > 0 ? 'rail' : p.weapon;
-    const w = WEAPONS[rawId] || WEAPONS.p_mg;
+    const isReMode = settings.campaign === 'raccoon';
+    const rawId = (p.odTimer > 0 && !isReMode) ? 'rail' : p.weapon;
+    const w = WEAPONS[rawId] || (isReMode ? WEAPONS.re_p_9mm : WEAPONS.p_mg);
     const wId = w.fpStyle || 'mg';
-    const accent = p.odTimer > 0 ? '#f472b6' : w.color;
-    const reWpnKey = settings.campaign === 'raccoon' ? RE_FP_WEAPON_MAP[wId] : null;
-    const spr = getReadyRemoteImg(reWpnKey) || IMG['fp_' + wId] || IMG.fp_mg;
+    const accent = isReMode ? '#fbbf24' : (p.odTimer > 0 ? '#f472b6' : w.color);
+    let spr = null;
+    if (isReMode) {
+      const reKeys = [
+        w.reFpKey,
+        w.reFpFallbackKey,
+        RE_FP_WEAPON_MAP[rawId],
+        RE_FP_WEAPON_MAP[wId],
+        (typeof RE_WEAPON_CARD_KEYS_20 !== 'undefined' && RE_WEAPON_CARD_KEYS_20[rawId]) || null
+      ];
+      for (let k = 0; k < reKeys.length; k++) {
+        if (reKeys[k]) {
+          const im = getReadyRemoteImg(reKeys[k]);
+          if (im) { spr = im; break; }
+        }
+      }
+    }
+    if (!spr) spr = IMG['fp_' + wId] || IMG.fp_rifle || IMG.fp_mg;
 
     const aimNormX = (p.aimX / W) - 0.5;
     const aimNormY = (p.aimY / H) - 0.5;
@@ -8322,12 +8603,12 @@ const GAME_ASSETS = {
     const vibRot = p.recoil > 0.02 ? Math.sin(state.elapsed * 88 + (p.gunVibSeed || 0)) * 0.042 * vibPower : 0;
     const recoilKick = p.recoil * 28 * (p.gunVib || 1.0);
 
-    // v8.6 Sleek Non-Obstructive Weapon Scale + Crisp Gun-Only Recoil Vibration
+    // v12.2 Sleek Non-Obstructive Weapon Scale + Crisp Gun-Only Recoil Vibration (raised slightly on portrait mobile)
     const spriteW = isPortrait ? Math.min(W * 0.56, 224) : Math.min(W * 0.32, 315);
     const spriteH = spriteW * 0.75; // 4:3 viewmodel aspect ratio
     const splitFp = settings.players === 2 && !net.active;
     const baseX = (splitFp ? (p.id === 1 ? W * 0.32 : W * 0.76) : (isPortrait ? W * 0.66 : W * 0.74)) + aimNormX * 44 + walkBobX + vibX;
-    const baseY = H - (isPortrait ? 44 : 26) + walkBobY + recoilKick + vibY + reloadDrop + dodgeDip;
+    const baseY = H - (isPortrait ? 78 : 32) + walkBobY + recoilKick + vibY + reloadDrop + dodgeDip;
 
     // Auto-fade weapon to 44% opacity if aiming into lower-right or a close monster enters gun zone!
     let obstructsView = (p.aimX > baseX - spriteW * 0.5 && p.aimY > baseY - spriteH * 0.9);
@@ -8339,19 +8620,28 @@ const GAME_ASSETS = {
     }
 
     ctx.save();
-    ctx.globalAlpha = obstructsView ? 0.44 : 0.94;
+    ctx.globalAlpha = obstructsView ? 0.52 : 0.96;
     ctx.translate(baseX, baseY);
     ctx.rotate(aimNormX * 0.14 + reloadTilt - p.recoil * 0.055 + vibRot);
 
-    // 3D Self-Luminous Muzzle Flash Burst (Pack #23, 60ms additive blending, zero shadowBlur!)
+    // Muzzle Flash Burst (60ms additive blending, zero shadowBlur!)
     if ((p.muzzleTimer > 0 || p.recoil > 0.34) && p.reloading <= 0) {
-      const fx = -spriteW * 0.22, fy = -spriteH * 0.68;
+      const fx = -spriteW * 0.22, fy = -spriteH * 0.66;
       const mfSpr = IMG.vfx_muzzle_flash;
       const mfAmt = Math.max(p.recoil, (p.muzzleTimer || 0) / 0.06);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(0.98, mfAmt * 1.15);
-      if (mfSpr && mfSpr.complete && mfSpr.naturalWidth > 0) {
+      ctx.globalAlpha = Math.min(0.95, mfAmt * (isReMode ? 0.92 : 1.15));
+      if (isReMode) {
+        // Realistic compact amber-orange gunfire flash (zero sci-fi starburst)
+        const rOut = spriteW * (0.11 + mfAmt * 0.08);
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.ellipse(fx, fy, rOut * 1.2, rOut * 0.78, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.ellipse(fx, fy, rOut * 0.78, rOut * 0.52, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath(); ctx.arc(fx, fy, rOut * 0.32, 0, Math.PI * 2); ctx.fill();
+      } else if (mfSpr && mfSpr.complete && mfSpr.naturalWidth > 0) {
         const ms = spriteW * (0.36 + mfAmt * 0.24);
         ctx.translate(fx, fy);
         ctx.rotate((state.elapsed * 37) % (Math.PI * 2));
@@ -8363,9 +8653,11 @@ const GAME_ASSETS = {
       ctx.restore();
     }
 
-    // Draw hyper-detailed DOOM 2016 transparent WebP weapon viewmodel!
+    // Draw transparent WebP weapon viewmodel OR built-in realistic metallic gun fallback
     if (spr && spr.complete && spr.naturalWidth > 0) {
       ctx.drawImage(spr, -spriteW * 0.52, -spriteH * 0.94, spriteW, spriteH);
+    } else {
+      drawFallbackRealisticWeapon(ctx, wId, rawId, spriteW, spriteH, isReMode);
     }
 
     // Compact diegetic ammo chip tucked cleanly on lower receiver
@@ -8421,7 +8713,7 @@ const GAME_ASSETS = {
       const pos = project(c.nx, c.z, -24);
       const sz = 66 * pos.scale;
       const bob = Math.sin(state.elapsed * 5.2 + c.uid) * 4 * pos.scale;
-      const spr = (c.reKey ? getReadyRemoteImg(c.reKey) : null) || IMG[c.spriteKey || (c.kind === 'ammo' ? 'item_ammo_crate' : (c.kind === 'hp' ? 'item_medkit' : 'item_energy_cell'))];
+      const spr = (c.reKey ? getReadyRemoteImg(c.reKey) : null) || (c.reFallbackKey ? getReadyRemoteImg(c.reFallbackKey) : null) || IMG[c.spriteKey || (c.kind === 'ammo' ? 'item_ammo_crate' : (c.kind === 'hp' ? 'item_medkit' : 'item_energy_cell'))];
       ctx.save();
       ctx.globalAlpha = (c.life < 1.8 && Math.floor(c.life * 8) % 2 === 0) ? 0.45 : 0.98;
       // Glowing floor halo ring
@@ -8955,8 +9247,8 @@ const GAME_ASSETS = {
         pct = 1 - Math.min(1, p.reloading / (w.reloadTime || 1.1));
         low = true;
       } else if (w.isPrimary) {
-        const cap = p.primaryMaxMag || w.magSize || 48;
-        pct = Math.max(0, Math.min(1, p.primaryMag / cap));
+        const cap = Math.max(1, p.maxMag || w.mag || 48);
+        pct = Math.max(0, Math.min(1, (p.mgMag || 0) / cap));
         low = pct <= 0.22;
       } else {
         const cap = Math.max(1, w.startAmmo || 8);
@@ -8986,6 +9278,76 @@ const GAME_ASSETS = {
       ctx.lineCap = 'round';
       for (let i = 0; i < state.beams.length; i++) {
         const b = state.beams[i], a = Math.max(0, b.life / b.maxLife);
+        if (b.reBallistic || settings.campaign === 'raccoon') {
+          // v12.2 RE Realistic Gunfire: compact directional muzzle flash + thin sharp ballistic tracer (NO SCP laser/starburst!)
+          const dx = b.x2 - b.x1, dy = b.y2 - b.y1;
+          const ang = Math.atan2(dy, dx);
+          if (b.wpn === 'sg') {
+            ctx.globalAlpha = a * 0.78;
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 1.5;
+            for (let pIdx = -1; pIdx <= 1; pIdx++) {
+              const ox = Math.sin(ang) * pIdx * 10;
+              const oy = -Math.cos(ang) * pIdx * 10;
+              ctx.beginPath();
+              ctx.moveTo(b.x1 + dx * 0.25, b.y1 + dy * 0.25);
+              ctx.lineTo(b.x2 + ox, b.y2 + oy);
+              ctx.stroke();
+            }
+          } else if (b.wpn === 'flame') {
+            ctx.globalAlpha = a * 0.52;
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = Math.max(6, 16 * a);
+            ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+            ctx.globalAlpha = a * 0.75;
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = Math.max(2, 7 * a);
+            ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+          } else {
+            // Sharp thin fast-moving bullet tracer along final 70% of path
+            const sx = b.x1 + dx * 0.28, sy = b.y1 + dy * 0.28;
+            ctx.globalAlpha = a * 0.72;
+            ctx.strokeStyle = b.wpn === 'rpg' ? '#fb923c' : '#fbbf24';
+            ctx.lineWidth = Math.max(1.4, Math.min(3.5, b.width * 0.85 * a));
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+            ctx.globalAlpha = a * 0.92;
+            ctx.strokeStyle = '#fffbeb';
+            ctx.lineWidth = Math.max(0.8, Math.min(1.8, b.width * 0.42 * a));
+            ctx.beginPath(); ctx.moveTo(sx + dx * 0.16, sy + dy * 0.16); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+          }
+          // Directional realistic muzzle flash cone
+          if (a > 0.25) {
+            ctx.save();
+            ctx.translate(b.x1, b.y1);
+            ctx.rotate(ang);
+            const flLen = (b.wpn === 'sg' || b.wpn === 'magnum' ? 30 : 20) * a;
+            const flWid = flLen * 0.45;
+            ctx.globalAlpha = a * 0.88;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(flLen, -flWid * 0.55); ctx.lineTo(flLen * 1.25, 0); ctx.lineTo(flLen, flWid * 0.55); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(flLen * 0.58, -flWid * 0.26); ctx.lineTo(flLen * 0.76, 0); ctx.lineTo(flLen * 0.58, flWid * 0.26); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          // Compact impact spark (fireball only for RPG)
+          if (b.wpn === 'rpg') {
+            ctx.globalAlpha = a * 0.45;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath(); ctx.arc(b.x2, b.y2, b.ringR * (1.1 - a * 0.35), 0, Math.PI * 2); ctx.fill();
+          }
+          const ir = (6 + Math.min(6, b.width)) * a;
+          ctx.globalAlpha = a * 0.90;
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(b.x2 - ir, b.y2); ctx.lineTo(b.x2 + ir, b.y2);
+          ctx.moveTo(b.x2, b.y2 - ir); ctx.lineTo(b.x2, b.y2 + ir);
+          ctx.stroke();
+          continue;
+        }
+        // SCP Mode: vibrant sci-fi energy beams & starburst (preserved intact!)
         // Outer additive energy aura (zero shadowBlur!)
         ctx.globalAlpha = a * 0.32;
         ctx.strokeStyle = b.color;
@@ -9154,13 +9516,13 @@ const GAME_ASSETS = {
       const fx = state.p1 ? state.p1.aimX : W * 0.5;
       const fy = state.p1 ? state.p1.aimY : H * 0.45;
       const flick = (state.flashlightFlickerTimer > 0)
-        ? (Math.sin(state.elapsed * 78) > -0.15 ? 0.35 : 0.82)
-        : 0.56;
-      const rad = Math.min(W, H) * (state.flashlightFlickerTimer > 0 ? 0.42 : 0.56);
-      const flGrad = ctx.createRadialGradient(fx, fy, rad * 0.14, fx, fy, rad);
-      flGrad.addColorStop(0, 'rgba(255, 250, 224, 0.06)');
-      flGrad.addColorStop(0.55, 'rgba(0, 0, 0, ' + (flick * 0.42).toFixed(2) + ')');
-      flGrad.addColorStop(1, 'rgba(2, 6, 14, ' + flick.toFixed(2) + ')');
+        ? (Math.sin(state.elapsed * 78) > -0.15 ? 0.24 : 0.62)
+        : 0.36;
+      const rad = Math.min(W, H) * (state.flashlightFlickerTimer > 0 ? 0.50 : 0.64);
+      const flGrad = ctx.createRadialGradient(fx, fy, rad * 0.16, fx, fy, rad);
+      flGrad.addColorStop(0, 'rgba(255, 250, 224, 0.08)');
+      flGrad.addColorStop(0.55, 'rgba(8, 12, 24, ' + (flick * 0.38).toFixed(2) + ')');
+      flGrad.addColorStop(1, 'rgba(6, 10, 20, ' + flick.toFixed(2) + ')');
       ctx.save();
       ctx.fillStyle = flGrad;
       ctx.fillRect(0, 0, W, H);
@@ -9536,7 +9898,7 @@ const GAME_ASSETS = {
         ctx.fillStyle = e.tier === 'epic' ? '#f59e0b' : (e.tier === 'elite' ? '#c084fc' : '#ef4444');
         ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (e.hp / e.maxHp)), 5);
       }
-      if (e.chargeRing && e.chargeRing.timer > 0) {
+      if (e.chargeRing && e.chargeRing.timer > 0 && box.y + box.h * 0.42 < H - 44) {
         const prog = 1 - (e.chargeRing.timer / (e.chargeRing.maxTime || e.chargeRing.max || 2.5));
         const r = Math.max(24, 52 * box.scale * (1.2 - prog * 0.5));
         ctx.save();
@@ -9553,6 +9915,7 @@ const GAME_ASSETS = {
           const be = e.bullseyes[b];
           const rx = box.cx + be.offX * box.w;
           const ry = box.y + box.h * (0.44 + be.offY);
+          if (ry > H - 44) continue;
           const rr = Math.max(26, box.w * 0.13);
           ctx.save();
           ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
@@ -9586,7 +9949,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v12.1 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v12.2 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -9796,6 +10159,27 @@ const GAME_ASSETS = {
     AudioEngine.startBgm(state.bossEntity ? 'boss' : 'combat');
   }
 
+  function forceExitPauseToPlay(ensureCampaign) {
+    if (ensureCampaign === 'raccoon' || ensureCampaign === 'site19') {
+      setCampaignMode(ensureCampaign, true);
+    }
+    [
+      dom.pauseModal, dom.portalModal, dom.lobbyModal, dom.reLobbyModal,
+      dom.resultModal, dom.continueModal, dom.perkModal, dom.armoryModal
+    ].forEach((m) => { if (m) m.classList.add('hidden'); });
+    if (document.body) document.body.classList.remove('pause-open');
+    activePointers.clear();
+    if (state.p1) state.p1.firing = false;
+    if (state.p2) state.p2.firing = false;
+    if (state.phase === 'lobby' || state.phase === 'portal' || state.phase === 'continue' || state.phase === 'gameover' || state.phase === 'victory') {
+      startGame();
+    }
+    state.phase = 'playing';
+    state.cutsceneTimer = 0;
+    rail.walking = false;
+    if (dom.cutsceneBar) dom.cutsceneBar.classList.remove('show');
+  }
+
   // ---------- UI Bindings ----------
   dom.skipCineBtn.addEventListener('click', () => localAction('skip_cutscene'));
   dom.emptyReloadPrompt.addEventListener('click', () => localAction('reload'));
@@ -9940,7 +10324,12 @@ const GAME_ASSETS = {
     settings.campaign = next;
     const isRe = next === 'raccoon';
     document.body.classList.toggle('re-mode', isRe);
-    if (dom.beamStyleBtn) dom.beamStyleBtn.style.display = isRe ? 'none' : '';
+    if (dom.beamStyleBtn) {
+      dom.beamStyleBtn.style.display = isRe ? 'none' : '';
+      if (!isRe && typeof ThreeEngine !== 'undefined' && ThreeEngine.getBeamStyleLabel) {
+        dom.beamStyleBtn.textContent = ThreeEngine.getBeamStyleLabel();
+      }
+    }
     if (dom.campaignSite19Btn) dom.campaignSite19Btn.classList.toggle('selected', !isRe);
     if (dom.campaignRaccoonBtn) dom.campaignRaccoonBtn.classList.toggle('selected', isRe);
     if (dom.lobbyStageJumpSite19) dom.lobbyStageJumpSite19.classList.toggle('hidden', isRe);
@@ -9952,10 +10341,19 @@ const GAME_ASSETS = {
       ensureRaccoonAbyssPacks();
       if (typeof ThreeEngine !== 'undefined' && ThreeEngine.applyReTheme) ThreeEngine.applyReTheme(1);
       if (!silent && AudioEngine.sfxReTypewriter) AudioEngine.sfxReTypewriter();
+    } else {
+      if (dom.hudHeroPortrait) dom.hudHeroPortrait.classList.add('hidden');
+      state.rePuzzle = null;
+      state.flashlightFlickerTimer = 0;
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.restoreScpTheme) {
+        ThreeEngine.restoreScpTheme('re_corridor');
+      }
+      if (typeof updateBossRushBestUi === 'function') updateBossRushBestUi();
     }
-    if (!silent && (state.phase === 'lobby' || state.phase === 'portal') && !AudioEngine.muted) {
+    if (!silent && !AudioEngine.muted) {
       AudioEngine.init();
-      AudioEngine.startBgm('lobby');
+      AudioEngine.stopBgm();
+      AudioEngine.startBgm((state.phase === 'lobby' || state.phase === 'portal') ? 'lobby' : (state.bossEntity ? 'boss' : 'combat'));
     }
   }
 
@@ -9965,7 +10363,9 @@ const GAME_ASSETS = {
   if (dom.pauseJumpTabRe) dom.pauseJumpTabRe.addEventListener('click', () => { syncPauseJumpTab('raccoon'); ensureRaccoonAbyssPacks(); });
 
   dom.devSkipBtn.addEventListener('click', function () {
-    closePause();
+    if (dom.pauseModal) dom.pauseModal.classList.add('hidden');
+    if (document.body) document.body.classList.remove('pause-open');
+    activePointers.clear();
     enterStageWithCutscene((state.stageIdx + 1) % getActiveStages().length);
   });
   function jumpToStageTest(stageIdx, directBoss, forceCampaign) {
@@ -9980,11 +10380,19 @@ const GAME_ASSETS = {
     } else {
       ensureSite19ExpansionPacks({ includeBosses: !!directBoss });
     }
+    if (dom.pauseModal) dom.pauseModal.classList.add('hidden');
+    if (dom.portalModal) dom.portalModal.classList.add('hidden');
+    if (dom.lobbyModal) dom.lobbyModal.classList.add('hidden');
+    if (dom.reLobbyModal) dom.reLobbyModal.classList.add('hidden');
+    if (document.body) document.body.classList.remove('pause-open');
+    activePointers.clear();
+    if (state.p1) state.p1.firing = false;
+    if (state.p2) state.p2.firing = false;
     if (state.phase === 'lobby' || state.phase === 'portal' || state.phase === 'continue' || state.phase === 'gameover' || state.phase === 'victory') {
       state.pendingStartStageIdx = targetIdx;
       startGame();
-    } else if (state.phase === 'paused') {
-      closePause();
+    } else {
+      state.phase = 'playing';
     }
     if (directBoss) {
       state.stageIdx = targetIdx;
@@ -10009,6 +10417,10 @@ const GAME_ASSETS = {
         state.p2.ammo = Object.assign({}, reAmmo);
         state.p2.mgMag = state.p2.maxMag;
       } else {
+        const stJump = getStageData();
+        if (typeof ThreeEngine !== 'undefined' && ThreeEngine.restoreScpTheme && stJump && stJump.theme) {
+          ThreeEngine.restoreScpTheme(stJump.theme);
+        }
         const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; pl.ammo.magnum = 12; };
         fill(state.p1); fill(state.p2);
       }
@@ -10026,7 +10438,13 @@ const GAME_ASSETS = {
     }
   }
 
-  dom.devBossBtn.addEventListener('click', function () { closePause(); spawnBossForCurrentStage(); });
+  dom.devBossBtn.addEventListener('click', function () {
+    forceExitPauseToPlay();
+    state.rePuzzle = null;
+    spawnBossForCurrentStage();
+    AudioEngine.startBgm('boss', state.stageIdx);
+    updateHudDom(true);
+  });
   if (dom.devBossDBtn) dom.devBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true, 'site19'); });
   if (dom.lobbyQuickBossDBtn) dom.lobbyQuickBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true, 'site19'); });
   if (dom.deployBossDBtn) dom.deployBossDBtn.addEventListener('click', function () { jumpToStageTest(3, true, 'site19'); });
@@ -10056,51 +10474,65 @@ const GAME_ASSETS = {
   });
   dom.devSkillBtn.addEventListener('click', function () {
     state.p1.skillCharge = 100; state.p2.skillCharge = 100;
-    closePause(); activateOperatorSkill(state.p1);
+    forceExitPauseToPlay(); activateOperatorSkill(state.p1);
   });
   dom.devAmmoBtn.addEventListener('click', function () {
     const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; };
     fill(state.p1); fill(state.p2);
-    closePause(); updateHudDom(true);
+    forceExitPauseToPlay(); updateHudDom(true);
   });
   if (dom.devTrapBtn) {
     dom.devTrapBtn.addEventListener('click', function () {
+      forceExitPauseToPlay();
       spawnTestInteractiveTraps();
+      updateHudDom(true);
     });
   }
-  if (dom.devRampageBtn) {
-    dom.devRampageBtn.addEventListener('click', function () {
-      closePause();
-      if (state.phase !== 'playing') startGame();
-      triggerHordeRampageEvent();
-    });
+  const onDevHordeClick = function () {
+    forceExitPauseToPlay();
+    triggerHordeRampageEvent(true);
+    AudioEngine.startBgm('combat', state.stageIdx);
+    updateHudDom(true);
+  };
+  if (dom.devRampageBtn) dom.devRampageBtn.addEventListener('click', onDevHordeClick);
+  if (dom.devHordeBtn && dom.devHordeBtn !== dom.devRampageBtn) {
+    dom.devHordeBtn.addEventListener('click', onDevHordeClick);
   }
   if (dom.devRePuzzleBtn) {
     dom.devRePuzzleBtn.addEventListener('click', function () {
-      closePause();
-      if (settings.campaign !== 'raccoon') setCampaignMode('raccoon', true);
-      if (state.phase !== 'playing') startGame();
-      startReEscapePuzzle(null);
+      forceExitPauseToPlay('raccoon');
+      ensurePack79Lazy();
+      state.rePuzzle = null;
+      startReEscapePuzzle(null, true);
+      updateHudDom(true);
     });
   }
   if (dom.devStalkerBtn) {
     dom.devStalkerBtn.addEventListener('click', function () {
-      closePause();
-      if (state.phase !== 'playing') startGame();
-      triggerStalkerDoorAmbush();
+      forceExitPauseToPlay();
+      triggerStalkerDoorAmbush(true);
+      updateHudDom(true);
     });
   }
   if (dom.devDualOverdriveBtn) {
     dom.devDualOverdriveBtn.addEventListener('click', function () {
-      closePause();
-      if (state.phase !== 'playing') startGame();
+      forceExitPauseToPlay();
       triggerDualResonanceOverdrive(state.bossEntity, true);
+      updateHudDom(true);
     });
   }
   if (dom.lobbyBossRushStdBtn) dom.lobbyBossRushStdBtn.addEventListener('click', function () { startBossRush('standard'); });
   if (dom.lobbyBossRushAbyssBtn) dom.lobbyBossRushAbyssBtn.addEventListener('click', function () { startBossRush('abyss'); });
-  if (dom.pauseBossRushStdBtn) dom.pauseBossRushStdBtn.addEventListener('click', function () { closePause(); startBossRush('standard'); });
-  if (dom.pauseBossRushAbyssBtn) dom.pauseBossRushAbyssBtn.addEventListener('click', function () { closePause(); startBossRush('abyss'); });
+  if (dom.pauseBossRushStdBtn) dom.pauseBossRushStdBtn.addEventListener('click', function () {
+    if (dom.pauseModal) dom.pauseModal.classList.add('hidden');
+    if (document.body) document.body.classList.remove('pause-open');
+    startBossRush('standard');
+  });
+  if (dom.pauseBossRushAbyssBtn) dom.pauseBossRushAbyssBtn.addEventListener('click', function () {
+    if (dom.pauseModal) dom.pauseModal.classList.add('hidden');
+    if (document.body) document.body.classList.remove('pause-open');
+    startBossRush('abyss');
+  });
   updateBossRushBestUi();
 
   dom.playAgainBtn.addEventListener('click', startGame);
@@ -10120,7 +10552,18 @@ const GAME_ASSETS = {
     activePointers.clear();
     if (state.p1) state.p1.firing = false;
     if (state.p2) state.p2.firing = false;
-    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setGlbStandby) ThreeEngine.setGlbStandby();
+    if (document.body) {
+      document.body.classList.remove('re-mode');
+      document.body.classList.remove('pause-open');
+    }
+    if (dom.beamStyleBtn) dom.beamStyleBtn.style.display = '';
+    if (dom.hudHeroPortrait) dom.hudHeroPortrait.classList.add('hidden');
+    state.rePuzzle = null;
+    state.flashlightFlickerTimer = 0;
+    if (typeof ThreeEngine !== 'undefined') {
+      if (ThreeEngine.setGlbStandby) ThreeEngine.setGlbStandby();
+      if (ThreeEngine.restoreScpTheme) ThreeEngine.restoreScpTheme('re_corridor');
+    }
     if (dom.lobbyModal) dom.lobbyModal.classList.add('hidden');
     if (dom.reLobbyModal) dom.reLobbyModal.classList.add('hidden');
     if (dom.pauseModal) dom.pauseModal.classList.add('hidden');
@@ -10159,8 +10602,10 @@ const GAME_ASSETS = {
     if (dom.lobbyModal) dom.lobbyModal.classList.add('hidden');
     if (dom.reLobbyModal) dom.reLobbyModal.classList.remove('hidden');
     setCampaignMode('raccoon', true);
+    ensurePack79Lazy();
     ensureRaccoonAbyssPacks();
     renderReHeroCarousel();
+    applyPack79UiIcons();
     syncReSecLoadoutUi();
     renderReSaveCard();
     renderReChapterGrids();
@@ -10231,8 +10676,9 @@ const GAME_ASSETS = {
     const displayName = slot.title || slot.name || '維克多・陳';
     if (dom.reHeroTitle) dom.reHeroTitle.textContent = displayName;
     const op = OPERATORS[settings.reOp1] || OPERATORS.re_victor;
-    if (dom.reHeroHpPill) dom.reHeroHpPill.textContent = 'HP ' + (slot.hp || op.maxHp || 100);
-    const primName = slot.primary || (WEAPONS[op.primary] ? WEAPONS[op.primary].name : '雷射9mm手槍');
+    const hpVal = String(slot.hp != null ? slot.hp : (op.maxHp || 100)).replace(/^HP\s*/i, '');
+    if (dom.reHeroHpPill) dom.reHeroHpPill.textContent = 'HP ' + hpVal;
+    const primName = String(slot.primary || (WEAPONS[op.primary] ? WEAPONS[op.primary].name : '雷射9mm手槍')).replace(/^主武[：:]\s*/, '');
     if (dom.reHeroPrimaryPill) dom.reHeroPrimaryPill.textContent = '主武：' + primName;
     if (dom.reHeroDesc) dom.reHeroDesc.textContent = String(slot.desc || '搭配 3D 戰術手電筒與稀缺副武配裝。').replace(/<br\s*\/?>/gi, '\n');
     [dom.reHeroDot0, dom.reHeroDot1, dom.reHeroDot2].forEach((d, i) => {
@@ -10256,7 +10702,7 @@ const GAME_ASSETS = {
       const curSlot = slots[reHeroIdx] || { title: '維克多・陳' };
       const curName = curSlot.title || curSlot.name || '維克多・陳';
       const op = OPERATORS[settings.reOp1] || OPERATORS.re_victor;
-      const primName = curSlot.primary || (WEAPONS[op.primary] ? WEAPONS[op.primary].name : '雷射9mm手槍');
+      const primName = String(curSlot.primary || (WEAPONS[op.primary] ? WEAPONS[op.primary].name : '雷射9mm手槍')).replace(/^主武[：:]\s*/, '');
       const ammoPreview = getReScarceAmmo((metaData && metaData.lv && metaData.lv.ammo) || 0);
       const secText = secList.map((id) => {
         const wn = WEAPONS[id] ? WEAPONS[id].name : id;
@@ -11335,7 +11781,7 @@ const GAME_ASSETS = {
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       try {
-        navigator.serviceWorker.register('./sw.js?v=12.1').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=12.2').catch(() => {});
       } catch (_e) {}
     }
 

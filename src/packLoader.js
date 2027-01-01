@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 export const LOCAL_PACK_BASE_URL = './assets/packs/';
-export const PACK_CACHE_TAG = 'site19-v12.1';
-export const PACK_QUERY_VERSION = 'v=12.1';
+export const PACK_CACHE_TAG = 'site19-v12.2';
+export const PACK_QUERY_VERSION = 'v=12.2';
 
 function appendPackVersion(url) {
   if (!url || !/^https?:/i.test(url)) return url;
@@ -568,7 +568,10 @@ export const RE_WEAPON_CARD_KEYS_20 = {
   rpg: 'fps_rocket_launcher'
 };
 
-// Balanced 3 Raccoon Abyss Survivors (clean display copy, zero raw HTML or dev notes)
+// #79: Lazy-loaded Survivors & 3D Escape Puzzle Props (never fetched at bootApp)
+export const RE_SURVIVORS_PUZZLES_79_PACK = 'pack_re_survivors_puzzles_3d.json';
+
+// Balanced 3 Raccoon Abyss Survivors (clean display copy, aligned to final #79 artwork)
 export const RE_SURVIVOR_SLOTS_79 = [
   {
     id: 're_surv_victor',
@@ -577,14 +580,14 @@ export const RE_SURVIVOR_SLOTS_79 = [
     badge: 'R.P.D. · 01 / 03',
     roleTag: '平衡型・精準點射',
     title: '維克多・陳（R.P.D. 戰術警官）',
-    portraitKey79: 'hero_re79_leon',
+    portraitKey79: 're_hero_victor',
     fallbackImg: 'hero_mtf',
     fallbackUnit: 'u_mtf',
     emblem: '🔦',
-    hp: 'HP 100',
-    primary: '主武：雷射9mm手槍',
+    hp: 100,
+    primary: '雷射9mm手槍',
     color: '#38bdf8',
-    desc: '精準控槍與敏捷換彈的平衡型警官，搭配雷射瞄具穩定爆頭。\n大招【精準雷射連射】：7秒無限彈藥高暴擊連發！'
+    desc: '身穿 R.P.D. 戰術背心與警徽的歷戰警官，手持紅點雷射 9mm 手槍精準控槍、敏捷換彈。\n大招【精準雷射連射】：7秒無限彈藥高暴擊連發！'
   },
   {
     id: 're_surv_elena',
@@ -593,14 +596,14 @@ export const RE_SURVIVOR_SLOTS_79 = [
     badge: 'S.T.A.R.S. · 02 / 03',
     roleTag: '機動型・近距壓制',
     title: '艾蓮娜・羅斯（S.T.A.R.S. 突擊醫護）',
-    portraitKey79: 'hero_re79_claire',
+    portraitKey79: 're_hero_elena',
     fallbackImg: 'hero_sniper',
     fallbackUnit: 'u_sniper',
     emblem: '🩺',
-    hp: 'HP 105',
-    primary: '主武：輕型微衝',
+    hp: 105,
+    primary: '輕型微衝',
     color: '#4ade80',
-    desc: '高機動與強化生存力的突擊手，輕型微衝快速壓制逼近屍群。\n大招【緊急醫療防線】：回血＋4.5秒防護震退近身喪屍！'
+    desc: '酒紅皮衣配戰術背帶的 S.T.A.R.S. 突擊醫護，手持全息瞄具輕型微衝高速壓制逼近屍群。\n大招【緊急醫療防線】：回血＋4.5秒防護震退近身喪屍！'
   },
   {
     id: 're_surv_zero',
@@ -609,14 +612,14 @@ export const RE_SURVIVOR_SLOTS_79 = [
     badge: 'U.S.S. · 03 / 03',
     roleTag: '特戰型・消音破甲',
     title: 'ZERO（U.S.S. 隱秘特務）',
-    portraitKey79: 'hero_re79_hunk',
+    portraitKey79: 're_hero_zero',
     fallbackImg: 'hero_heavy',
     fallbackUnit: 'u_heavy',
     emblem: '☣',
-    hp: 'HP 100',
-    primary: '主武：消音點射步槍',
+    hp: 100,
+    primary: '消音點射步槍',
     color: '#f43f5e',
-    desc: '冷靜致命的隱秘特務，消音點射具備貫穿力與高弱點倍率。\n大招【戰術時停鎖定】：震懾全場喪屍＋5.5秒必爆擊！'
+    desc: '紅鏡防毒面具與暗黑連帽斗篷下的 U.S.S. 隱秘特務，手持消音點射步槍具備貫穿力與高弱點倍率。\n大招【戰術時停鎖定】：震懾全場喪屍＋5.5秒必爆擊！'
   }
 ];
 
@@ -631,32 +634,17 @@ export const RE_CHAPTER_THEME_KEYS = [
   're_abyss_train'
 ];
 
-// Reserved #79 Escape Puzzle Prop Keys (zero remote fetch; falls back to #26/#21/#54)
+// #79 Exact 7 Transparent Cutout 3D Escape Puzzle Prop Keys (lazy-loaded on RE lobby / puzzle trigger)
 export const RE_PUZZLE_KEYS_79 = {
-  keypad: {
-    key79: 'prop_re79_keypad_lock',
-    fallbacks: ['prop_terminal_scp', 'item_energy_cell', 'tripo_prop_tesla_gate']
-  },
-  keyCrate: {
-    key79: 'prop_re79_key_crate',
-    fallbacks: ['prop_bloody_crate', 'item_gold_gems', 'tripo_prop_hanging_crate']
-  },
-  keyItem: {
-    key79: 'item_re79_master_key',
-    fallbacks: ['item_gold_gems', 'prop_typewriter_save', 'item_re_med_capsule']
-  },
-  valve: {
-    key79: 'prop_re79_power_valve',
-    fallbacks: ['prop_generator', 'item_energy_cell', 'tripo_prop_tesla_gate']
-  },
-  redBarrel: {
-    key79: 'prop_re79_red_barrel',
-    fallbacks: ['prop_rusty_barrel', 'item_grenade_he', 'tripo_prop_barrel_red']
-  },
-  blastDoor: {
-    key79: 'prop_re79_sealed_door',
-    fallbacks: ['prop_security_door', 'prop_warning_beacon', 'tripo_prop_tesla_gate']
-  }
+  fusebox: 're_puz_fusebox',
+  keypad: 're_puz_keypad',
+  key: 're_puz_crest_key',
+  fuse: 're_puz_fuse_item',
+  valve: 're_puz_valve_wheel',
+  typewriter: 're_puz_typewriter_hd',
+  ammoLocker: 're_puz_ammo_locker',
+  keyCrate: 're_puz_ammo_locker',
+  keyItem: 're_puz_crest_key'
 };
 
 export const RE_SECTOR_PBR_KEYS = {
@@ -812,10 +800,17 @@ export const RE_VFX_FALLBACK_MAP = {
 };
 
 export const RE_FP_WEAPON_MAP = {
+  re_p_9mm: 'fps_re_tactical_9mm',
+  re_p_smg: 'fps_re_smg_tactical',
+  re_p_burst: 'fps_assault_rifle',
   mg: 'fps_re_smg_tactical',
   sg: 'fps_re_pump_shotgun',
   rifle: 'fps_re_tactical_9mm',
-  magnum: 'fps_re_revolver_magnum'
+  magnum: 'fps_re_revolver_magnum',
+  flame: 'fps_flamethrower',
+  cryo: 'fps_cryo_cannon',
+  rail: 'fps_railgun',
+  rpg: 'fps_rocket_launcher'
 };
 
 export const RE_ITEM_MAP = {
@@ -984,3 +979,4 @@ export function loadFpsWeaponsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS
 export function loadLootItemsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.lootItems, { wrap: false }); }
 export function loadHorrorPropsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.horrorProps, { wrap: false }); }
 export function loadHorrorFrontFpsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.horrorFrontFps, { wrap: false }); }
+export function loadReSurvivorsPuzzles79Pack() { return loadLazyTexturePack(RE_SURVIVORS_PUZZLES_79_PACK, { wrap: false }); }

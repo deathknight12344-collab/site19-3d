@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-version" content="v12.1" />
-  <meta name="cache-tag" content="site19-v12.1" />
-  <title>SITE-19 × 拉昆深淵 v12.1 — 雙遊戲獨立門戶 3D WebGL</title>
+  <meta name="app-version" content="v12.2" />
+  <meta name="cache-tag" content="site19-v12.2" />
+  <title>SITE-19 × 拉昆深淵 v12.2 — 雙遊戲獨立門戶 3D WebGL</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%2338bdf8'%3E19%3C/text%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="./assets/hero_mtf.webp" />
   <link rel="preload" as="image" href="./assets/hero_heavy.webp" />
   <link rel="preload" as="image" href="./assets/hero_sniper.webp" />
-  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.3.js?v=12.1" defer></script>
-  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.4.js?v=12.1" defer></script>
+  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.3.js?v=12.2" defer></script>
+  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.4.js?v=12.2" defer></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
@@ -19,7 +19,7 @@
   <div id="debugErrorBanner" role="alert"></div>
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v12.1 | GL:INIT | GLB:2D待機 | 2D:0</span></div>
+  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v12.2 | GL:INIT | GLB:2D待機 | 2D:0</span></div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -75,7 +75,7 @@
   <button id="emptyReloadPrompt" type="button">⚠ 機槍彈盡 (0/20)！點此立即補充子彈</button>
 
   <!-- Tactical Radio Subtitle -->
-  <div id="radioSub">快瞄準魔王弱點靶心！</div>
+  <div id="radioSub"><img id="radioPortrait" class="radio-portrait hidden" alt="" /><span id="radioSubText">快瞄準魔王弱點靶心！</span></div>
 
   <!-- Right-Edge Ergonomic Thumb Quick Dock (1P Easy Swap & Reload) -->
   <div id="thumbDock">
@@ -87,6 +87,7 @@
   <!-- Bottom Ergonomic Command Deck -->
   <div id="bottomPods">
     <div id="podP1" class="pod">
+      <img id="hudHeroPortrait" class="hud-hero-portrait hidden" alt="倖存者" />
       <div class="pod-col">
         <div class="bar-row">
           <span style="color:#6ee7b7;">HP</span>
@@ -119,12 +120,12 @@
     </div>
   </div>
 
-  <!-- v12.1 Dual-Game Entry Portal (First Screen) -->
+  <!-- v12.2 Dual-Game Entry Portal (First Screen) -->
   <div id="portalModal" class="overlay">
     <div class="card portal-card">
       <div class="portal-head">
         <div>
-          <h1 class="card-title portal-title">SITE-19 × 拉昆深淵 <span class="lobby-ver-badge">v12.1</span></h1>
+          <h1 class="card-title portal-title">SITE-19 × 拉昆深淵 <span class="lobby-ver-badge">v12.2</span></h1>
           <p class="card-sub" style="margin-bottom:0;">雙遊戲獨立門戶 · Three.js 3D WebGL · Web Audio v3.5</p>
         </div>
         <div id="portalMeritTxt" class="portal-coin-pill">🪙 遊戲幣：0</div>
@@ -153,7 +154,7 @@
   <div id="lobbyModal" class="overlay hidden">
     <div class="card lobby-with-switch">
       <button id="s19SwitchGameBtn" class="switch-game-btn" type="button">← 切換遊戲</button>
-      <h1 class="card-title">SITE-19 廊道突圍 12.1 3D <span class="lobby-ver-badge">BUILD v12.1</span></h1>
+      <h1 class="card-title">SITE-19 廊道突圍 12.2 3D <span class="lobby-ver-badge">BUILD v12.2</span></h1>
       <p class="card-sub">MODE A · SCP 異常收容突破（8 區主線 × 4 大巨獸 × 雙路線 Boss Rush）</p>
 
       <div class="armory-bar">
@@ -288,7 +289,7 @@
         <div class="campaign-switch-box hidden" aria-hidden="true">
           <div class="campaign-switch-head">
             <span>🎮 獨立模式切換已移至入口門戶</span>
-            <span style="color:#fde047;">v12.1</span>
+            <span style="color:#fde047;">v12.2</span>
           </div>
           <div class="opt-row" style="margin:0;">
             <button id="campaignSite19Btn" class="seg-btn selected" type="button">🏢 SITE-19 本傳</button>
@@ -347,7 +348,7 @@
         <div class="stage-jump-box">
           <div class="stage-jump-head">
             <span>🧪 選關測試鈕（直接跳轉指定區域開打）</span>
-            <span style="color:#fde047;">v12.1 驗收專用</span>
+            <span style="color:#fde047;">v12.2 驗收專用</span>
           </div>
           <div id="lobbyStageJumpSite19">
             <div class="stage-jump-grid">
@@ -378,7 +379,7 @@
   <div id="reLobbyModal" class="overlay hidden">
     <div class="card re-lobby-card lobby-with-switch">
       <button id="reSwitchGameBtn" class="switch-game-btn re-switch" type="button">← 切換遊戲</button>
-      <h1 class="card-title re-lobby-title">拉昆深淵・生化逃脫 <span class="lobby-ver-badge re-ver-badge">BUILD v12.1</span></h1>
+      <h1 class="card-title re-lobby-title">拉昆深淵・生化逃脫 <span class="lobby-ver-badge re-ver-badge">BUILD v12.2</span></h1>
       <p class="card-sub">MODE B · 8 大劇情章節 × 16 關 · 3D 手電筒探照燈 · 密室解謎 · 打字機存檔</p>
 
       <div class="armory-bar re-armory-bar">
@@ -491,7 +492,7 @@
       <div id="reTabPane2" class="tab-pane">
         <div id="reSaveCard" class="re-save-card">
           <div class="re-save-head">
-            <span>⌨️ 打字機獨立存檔（site19_re15_save_v1）</span>
+            <span><img id="reTypewriterIcon" class="re-typewriter-icon hidden" alt="" />⌨️ 打字機獨立存檔（site19_re15_save_v1）</span>
             <span id="reSaveBadge" class="re-save-badge">無存檔</span>
           </div>
           <div id="reSaveInfo" class="re-save-info">尚未建立打字機進度。每通過 1 關將自動記錄進度。</div>
@@ -513,7 +514,7 @@
         <div class="stage-jump-box re-stage-box">
           <div class="stage-jump-head">
             <span>📖 8 大劇情章節 × 每章 2 關（共 16 關）</span>
-            <span style="color:#4ade80;">v12.1</span>
+            <span style="color:#4ade80;">v12.2</span>
           </div>
           <div id="reChapterGrid" class="re-chapter-grid"></div>
           <div class="re-boss-row">
@@ -630,7 +631,7 @@
       <h2 class="card-title">作戰暫停</h2>
       <p class="card-sub">即時調整參數、測試左右轉彎推進或直接對決巨型魔王</p>
       <button id="resumeBtn" class="primary-btn" type="button">繼續作戰</button>
-      <button id="pauseTypewriterSaveBtn" class="secondary-btn hidden" type="button" style="border-color:#4ade80;color:#86efac;">⌨️ 打字機立即存檔 (site19_re15_save_v1)</button>
+      <button id="pauseTypewriterSaveBtn" class="secondary-btn hidden" type="button" style="border-color:#4ade80;color:#86efac;"><img id="pauseTypewriterIcon" class="re-typewriter-icon hidden" alt="" />⌨️ 打字機立即存檔 (site19_re15_save_v1)</button>
       <button id="restartBtn" class="secondary-btn" type="button">重新開始本局</button>
       <button id="backLobbyBtn" class="secondary-btn" type="button">返回大廳更換角色</button>
       <button id="pauseSwitchPortalBtn" class="secondary-btn" type="button" style="border-color:#fbbf24;color:#fde047;">← 切換遊戲入口</button>
@@ -647,7 +648,7 @@
           <button id="devSkillBtn" class="seg-btn" type="button">立即滿能量（大招）</button>
           <button id="devAmmoBtn" class="seg-btn" type="button">補滿全副武器</button>
           <button id="devTrapBtn" class="seg-btn" type="button">🧪 測試生成互動陷阱</button>
-          <button id="devRampageBtn" class="seg-btn" type="button" style="border-color:rgba(249,115,22,0.8);color:#fdba74;">🌊 測試 8×怪潮＋陷阱</button>
+          <button id="devRampageBtn" data-alias="devHordeBtn" class="seg-btn" type="button" style="border-color:rgba(249,115,22,0.8);color:#fdba74;">🌊 測試 8×怪潮＋陷阱</button>
           <button id="devStalkerBtn" class="seg-btn" type="button" style="border-color:rgba(244,63,94,0.85);color:#fda4af;">🚪 測試追蹤者破門突襲</button>
           <button id="devRePuzzleBtn" class="seg-btn" type="button" style="border-color:rgba(74,222,128,0.8);color:#bbf7d0;">🔐 測試密室解謎</button>
           <button id="devDualOverdriveBtn" class="seg-btn" type="button" style="border-color:rgba(253,224,71,0.75);color:#fef08a;">⚡ 測試雙極共鳴</button>
@@ -657,7 +658,7 @@
         <div class="boss-rush-box" style="margin-top:8px;">
           <div class="boss-rush-head">
             <span class="boss-rush-title"><span id="pauseBossRushBadge">🔥</span> 巨獸連戰 Boss Rush</span>
-            <span style="color:#fde047;font-size:10px;font-weight:800;">v12.1</span>
+            <span style="color:#fde047;font-size:10px;font-weight:800;">v12.2</span>
           </div>
           <div class="boss-rush-row">
             <button id="pauseBossRushStdBtn" class="boss-rush-btn std" type="button">🔥 標準四巨獸連戰 (4)</button>
@@ -694,7 +695,7 @@
     </div>
   </div>
 
-  <!-- v12.1 Arcade Coin Revive Modal (CONTINUE? 10s countdown, 300/600/1000 coins) -->
+  <!-- v12.2 Arcade Coin Revive Modal (CONTINUE? 10s countdown, 300/600/1000 coins) -->
   <div id="continueModal" class="overlay hidden">
     <div class="card continue-card">
       <div class="continue-title">CONTINUE?</div>
