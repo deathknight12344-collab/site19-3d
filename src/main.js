@@ -1032,12 +1032,54 @@ const GAME_ASSETS = {
   let hudCache = {};
   const activePointers = new Map();
 
+  const SEC_LOADOUT_KEY = 'site19_sec_loadout_v1';
+  const RE_SEC_LOADOUT_KEY = 'site19_re_sec_loadout_v1';
+  const SECONDARY_POOL = ['sg', 'rpg', 'magnum', 'flame', 'cryo', 'rail'];
+
+  function normalizeSecondaryLoadout(arr, fallback) {
+    const out = [];
+    const pushIfValid = (id) => {
+      if (typeof id === 'string' && WEAPONS[id] && !WEAPONS[id].isPrimary && !out.includes(id)) {
+        out.push(id);
+      }
+    };
+    if (Array.isArray(arr)) arr.forEach(pushIfValid);
+    if (out.length < 2 && Array.isArray(fallback)) fallback.forEach(pushIfValid);
+    for (let i = 0; i < SECONDARY_POOL.length && out.length < 2; i++) {
+      pushIfValid(SECONDARY_POOL[i]);
+    }
+    return out.slice(0, 2);
+  }
+
+  function loadPersistedLoadout(key, fallback) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return normalizeSecondaryLoadout(parsed, fallback);
+          }
+        }
+      }
+    } catch (_e) {}
+    return normalizeSecondaryLoadout(fallback, ['sg', 'rpg']);
+  }
+
+  function savePersistedLoadout(key, arr) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, JSON.stringify(normalizeSecondaryLoadout(arr, ['sg', 'rpg'])));
+      }
+    } catch (_e) {}
+  }
+
   const settings = {
     op1: 'mtf',
     op2: 'heavy',
-    secLoadout: ['sg', 'rpg'],
+    secLoadout: loadPersistedLoadout(SEC_LOADOUT_KEY, ['sg', 'rpg']),
     reOp1: 're_victor',
-    reSecLoadout: ['sg', 'rpg'],
+    reSecLoadout: loadPersistedLoadout(RE_SEC_LOADOUT_KEY, ['sg', 'rpg']),
     campaign: 'site19',
     mode: 'campaign',
     bossRushRoute: 'standard',
@@ -1050,6 +1092,15 @@ const GAME_ASSETS = {
     thumbSide: 'right',
     viewMode: 'fp'
   };
+
+  function getActiveSecondaryLoadout(campaignOverride) {
+    const camp = campaignOverride || settings.campaign;
+    const isRe = camp === 'raccoon';
+    const norm = normalizeSecondaryLoadout(isRe ? settings.reSecLoadout : settings.secLoadout, ['sg', 'rpg']);
+    if (isRe) settings.reSecLoadout = norm;
+    else settings.secLoadout = norm;
+    return norm.slice(0, 2);
+  }
 
   // Performance Optimization #6: Pre-rendered Offscreen Shadow Sprite (avoids 25x ellipse paths/frame)
   const SHADOW_CANVAS = document.createElement('canvas');
@@ -1187,9 +1238,11 @@ const GAME_ASSETS = {
       ? OPERATORS[opId]
       : (isReAmmo ? fallbackOp : (OPERATORS[opId] || OPERATORS.mtf));
     const pId = op.primary;
-    const baseSec = isReAmmo ? settings.reSecLoadout : settings.secLoadout;
-    const sec = (Array.isArray(customSec) && customSec.length >= 2 ? customSec : baseSec).slice(0, 2);
-    if (sec.length < 2) { sec.push('sg'); if (sec.length < 2) sec.push('rpg'); }
+    const baseSec = getActiveSecondaryLoadout(isReAmmo ? 'raccoon' : 'site19');
+    const sec = normalizeSecondaryLoadout(
+      Array.isArray(customSec) && customSec.length >= 2 ? customSec : baseSec,
+      baseSec
+    );
     const magLv = metaData.lv.mag || 0;
     const ammoLv = metaData.lv.ammo || 0;
     const relLv = metaData.lv.reload || 0;
@@ -1366,13 +1419,13 @@ const GAME_ASSETS = {
       const st = RE_STAGES[idx] || RE_STAGES[0];
       const mods = normalizeReWeaponMods((state && state.reWeaponMods) ? state.reWeaponMods : (loadReSave()?.reWeaponMods));
       const payload = {
-        v: '12.5.1',
+        v: '12.5.2',
         stageIdx: idx,
         chapter: st.chapter || 1,
         shortCode: st.shortCode || '1-1',
         zone: st.zone || '',
-        op1: settings.op1,
-        secLoadout: settings.secLoadout.slice(0, 2),
+        op1: settings.reOp1 || 're_victor',
+        secLoadout: getActiveSecondaryLoadout('raccoon'),
         hp: Math.max(25, Math.round(state.hp || state.maxHp || 100)),
         score: state.score || 0,
         reWeaponMods: mods,
@@ -5176,7 +5229,7 @@ const GAME_ASSETS = {
       getV98Diagnostics() {
         const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.5.0' };
         return {
-          version: '12.5.1',
+          version: '12.5.2',
           cacheTag: PACK_CACHE_TAG,
           campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
           s19ExpLoaded: {
@@ -6673,8 +6726,11 @@ const GAME_ASSETS = {
     state.stageBranchDone = false;
     state.lastStageRankReport = null;
     if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
-    state.p1 = makePlayerState(1, settings.op1, isOnlineGuest() ? settings.secLoadout : settings.secLoadout);
-    state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : settings.secLoadout);
+    const isReStart = settings.campaign === 'raccoon';
+    const activeOp1 = isReStart ? (settings.reOp1 || 're_victor') : settings.op1;
+    const activeSec = getActiveSecondaryLoadout(settings.campaign);
+    state.p1 = makePlayerState(1, activeOp1, activeSec);
+    state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : activeSec);
     if (typeof syncActiveSurvivorPortrait === 'function') syncActiveSurvivorPortrait();
     clampPlayerSecondaryAmmo(state.p1);
     clampPlayerSecondaryAmmo(state.p2);
@@ -11377,7 +11433,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v12.5.1 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v12.5.2 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -11636,17 +11692,25 @@ const GAME_ASSETS = {
   function updateLoadoutUi() {
     const op = OPERATORS[settings.op1] || OPERATORS.mtf;
     const pW = WEAPONS[op.primary];
+    const secList = getActiveSecondaryLoadout('site19');
     const secMap = { sg: dom.secSgBtn, rail: dom.secRailBtn, flame: dom.secFlameBtn, cryo: dom.secCryoBtn, rpg: dom.secRpgBtn, magnum: dom.secMagnumBtn };
-    Object.keys(secMap).forEach((id) => secMap[id].classList.toggle('selected', settings.secLoadout.includes(id)));
-    const summaryTxt = op.name + '（' + pW.name + ' ' + pW.mag + '發）＋ ' + settings.secLoadout.map((id) => WEAPONS[id].name).join(' ＋ ');
+    Object.keys(secMap).forEach((id) => {
+      if (secMap[id]) secMap[id].classList.toggle('selected', secList.includes(id));
+    });
+    const summaryTxt = op.name + '（' + pW.name + ' ' + pW.mag + '發）＋ ' + secList.map((id) => WEAPONS[id].name).join(' ＋ ');
     dom.loadoutSummary.textContent = '目前配裝：' + summaryTxt;
     if (dom.deployRecapBox) dom.deployRecapBox.textContent = '出擊配裝：' + summaryTxt;
   }
   function toggleSecondary(id) {
-    const idx = settings.secLoadout.indexOf(id);
-    if (idx !== -1) return; // keep 2 selected
-    settings.secLoadout.shift();
-    settings.secLoadout.push(id);
+    if (!id || !WEAPONS[id] || WEAPONS[id].isPrimary) return;
+    const secList = getActiveSecondaryLoadout('site19');
+    const idx = secList.indexOf(id);
+    if (idx === -1) {
+      secList.shift();
+      secList.push(id);
+      settings.secLoadout = secList;
+      savePersistedLoadout(SEC_LOADOUT_KEY, settings.secLoadout);
+    }
     updateLoadoutUi();
     if ((state.phase === 'lobby' || state.phase === 'portal') && !AudioEngine.muted) {
       AudioEngine.init();
@@ -11825,11 +11889,21 @@ const GAME_ASSETS = {
     activePointers.clear();
     if (state.p1) state.p1.firing = false;
     if (state.p2) state.p2.firing = false;
+    const activeJumpSec = getActiveSecondaryLoadout(settings.campaign);
+    const activeJumpOp1 = isReJump ? (settings.reOp1 || 're_victor') : settings.op1;
     if (state.phase === 'lobby' || state.phase === 'portal' || state.phase === 'continue' || state.phase === 'gameover' || state.phase === 'victory') {
       state.pendingStartStageIdx = targetIdx;
       startGame();
     } else {
       state.phase = 'playing';
+      const curSec1 = state.p1 && Array.isArray(state.p1.loadout) ? state.p1.loadout.slice(1, 3) : [];
+      if (!state.p1 || state.p1.op.id !== activeJumpOp1 || curSec1[0] !== activeJumpSec[0] || curSec1[1] !== activeJumpSec[1]) {
+        state.p1 = makePlayerState(1, activeJumpOp1, activeJumpSec);
+        state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : activeJumpSec);
+        clampPlayerSecondaryAmmo(state.p1);
+        clampPlayerSecondaryAmmo(state.p2);
+        if (typeof syncActiveSurvivorPortrait === 'function') syncActiveSurvivorPortrait();
+      }
     }
     if (directBoss) {
       state.stageIdx = targetIdx;
@@ -11850,16 +11924,21 @@ const GAME_ASSETS = {
           ThreeEngine.applyReTheme(stJump ? (stJump.chapter || 8) : 8);
         }
         const reAmmo = getReScarceAmmo((metaData && metaData.lv && metaData.lv.ammo) || 0);
-        state.p1 = makePlayerState(1, settings.reOp1 || 're_victor', settings.reSecLoadout || ['sg', 'rpg']);
+        state.p1 = makePlayerState(1, activeJumpOp1, activeJumpSec);
+        state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : activeJumpSec);
         state.p1.ammo = Object.assign({}, reAmmo);
         state.p1.mgMag = state.p1.maxMag;
         state.p2.ammo = Object.assign({}, reAmmo);
         state.p2.mgMag = state.p2.maxMag;
+        clampPlayerSecondaryAmmo(state.p1);
+        clampPlayerSecondaryAmmo(state.p2);
       } else {
         const stJump = getStageData();
         if (typeof ThreeEngine !== 'undefined' && ThreeEngine.restoreScpTheme && stJump && stJump.theme) {
           ThreeEngine.restoreScpTheme(stJump.theme);
         }
+        state.p1 = makePlayerState(1, activeJumpOp1, activeJumpSec);
+        state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : activeJumpSec);
         const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; pl.ammo.magnum = 12; };
         fill(state.p1); fill(state.p2);
       }
@@ -12160,10 +12239,7 @@ const GAME_ASSETS = {
   }
 
   function syncReSecLoadoutUi() {
-    const secList = Array.isArray(settings.reSecLoadout) && settings.reSecLoadout.length >= 2
-      ? settings.reSecLoadout
-      : ['sg', 'rpg'];
-    settings.reSecLoadout = secList;
+    const secList = getActiveSecondaryLoadout('raccoon');
     document.querySelectorAll('[data-re-sec]').forEach((btn) => {
       const id = btn.getAttribute('data-re-sec');
       btn.classList.toggle('selected', secList.includes(id));
@@ -12262,13 +12338,13 @@ const GAME_ASSETS = {
   document.querySelectorAll('[data-re-sec]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-re-sec');
-      if (!id || !WEAPONS[id]) return;
-      if (!Array.isArray(settings.reSecLoadout) || settings.reSecLoadout.length < 2) {
-        settings.reSecLoadout = ['sg', 'rpg'];
-      }
-      if (!settings.reSecLoadout.includes(id)) {
-        settings.reSecLoadout.shift();
-        settings.reSecLoadout.push(id);
+      if (!id || !WEAPONS[id] || WEAPONS[id].isPrimary) return;
+      const secList = getActiveSecondaryLoadout('raccoon');
+      if (!secList.includes(id)) {
+        secList.shift();
+        secList.push(id);
+        settings.reSecLoadout = secList;
+        savePersistedLoadout(RE_SEC_LOADOUT_KEY, settings.reSecLoadout);
       }
       syncReSecLoadoutUi();
       if (AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
@@ -13254,7 +13330,7 @@ const GAME_ASSETS = {
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       try {
-        navigator.serviceWorker.register('./sw.js?v=12.5.1').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=12.5.2').catch(() => {});
       } catch (_e) {}
     }
 
