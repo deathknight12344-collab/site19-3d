@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 export const LOCAL_PACK_BASE_URL = './assets/packs/';
-export const PACK_CACHE_TAG = 'site19-v11.1';
-export const PACK_QUERY_VERSION = 'v=11.1';
+export const PACK_CACHE_TAG = 'site19-v12.0';
+export const PACK_QUERY_VERSION = 'v=12.0';
 
 function appendPackVersion(url) {
   if (!url || !/^https?:/i.test(url)) return url;
@@ -148,7 +148,7 @@ export function fetchPackJson(filename, timeoutMs = 12000) {
       : null;
 
     try {
-      const url = PACK_BASE_URL + filename;
+      const url = appendPackVersion(PACK_BASE_URL + filename);
       const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
       if (!res || !res.ok) return {};
       const json = await res.json();
@@ -546,55 +546,142 @@ export const RE_PACKS = {
   vfx: 'pack_re_vfx.json'
 };
 
+export const RE_EXTRA_PACKS = {
+  zombieSurvival: 'pack_zombie_survival.json',       // #07
+  hotdHorror: 'pack_hotd_horror.json',               // #11
+  reBiohazard: 'pack_re_biohazard.json',             // #14
+  pbrFloorsHorror: 'pack_pbr_floors_horror_wow.json',// #18
+  scenesHorror: 'pack_scenes_horror_wow.json',       // #20
+  horrorProps: 'pack_horror_props_3d.json',          // #26
+  horrorFrontFps: 'pack_horror_front_fps_3d.json'    // #27
+};
+
+// #79 Survivor slots reserved for upcoming 3 new RE characters (fallback to existing portraits, ZERO fetch)
+export const RE_SURVIVOR_SLOTS_79 = [
+  {
+    id: 're_surv_leon',
+    opId: 'mtf',
+    badge: 'S.T.A.R.S. · 01 / 03',
+    title: '里昂・甘乃迪（R.P.D. 警員）',
+    portraitKey79: 'hero_re79_leon',
+    fallbackImg: 'hero_mtf',
+    fallbackUnit: 'u_mtf',
+    emblem: '🔦',
+    hp: 'HP 105',
+    primary: '主武：連散衝鋒 (60%傷害)',
+    color: '#38bdf8',
+    desc: '【#79 角色插槽預留・既有立繪保底】近距破門突圍專家，換彈敏捷。<br>大招【超載光束】：8秒雙聯雷射無限連發！'
+  },
+  {
+    id: 're_surv_claire',
+    opId: 'sniper',
+    badge: 'SURVIVOR · 02 / 03',
+    title: '克蕾兒・雷德菲爾（弱點狙擊）',
+    portraitKey79: 'hero_re79_claire',
+    fallbackImg: 'hero_sniper',
+    fallbackUnit: 'u_sniper',
+    emblem: '🎯',
+    hp: 'HP 95',
+    primary: '主武：穿甲步槍 (60%傷害)',
+    color: '#4ade80',
+    desc: '【#79 角色插槽預留・既有立繪保底】精準爆頭專家，對喪屍弱點傷害提升。<br>大招【SRA 時停錨】：全場定身＋必爆擊！'
+  },
+  {
+    id: 're_surv_hunk',
+    opId: 'heavy',
+    badge: 'U.S.S. · 03 / 03',
+    title: '漢克・死神（重裝特種兵）',
+    portraitKey79: 'hero_re79_hunk',
+    fallbackImg: 'hero_heavy',
+    fallbackUnit: 'u_heavy',
+    emblem: '☣',
+    hp: 'HP 130',
+    primary: '主武：彈鼓機槍 (60%傷害)',
+    color: '#f43f5e',
+    desc: '【#79 角色插槽預留・既有立繪保底】高耐久火力壓制，擅長屍潮生存。<br>大招【O5 機甲掃蕩】：5秒無敵護盾＋清彈轟炸！'
+  }
+];
+
 export const RE_SECTOR_PBR_KEYS = {
   re_abyss_mansion: {
     wall: 're_pbr_05_mansion_ivy_wall',
     floor: 're_pbr_01_mansion_wood_floor',
+    floorAlt18: 'bg_re_mansion_floor',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 're_mansion',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 'scn_re_mansion_hall',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_rpd: {
     wall: 're_pbr_07_prison_bars_wall',
     floor: 're_pbr_01_mansion_wood_floor',
+    floorAlt18: 'bg_re_mansion_floor',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 're_corridor',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 'scn_re_corridor',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_hospital: {
     wall: 're_pbr_06_lab_bulkhead_wall',
     floor: 're_pbr_03_hospital_wet_tile',
+    floorAlt18: 'bg_horror_hospital',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 'horror_hospital',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 'scn_horror_hospital_ward',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_sewer: {
     wall: 're_pbr_08_catacomb_bone_wall',
     floor: 're_pbr_04_sewer_cobble',
+    floorAlt18: 'bg_plague_graveyard',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 'catacomb_vault',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 'scn_catacomb_vault',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_crypt: {
     wall: 're_pbr_08_catacomb_bone_wall',
     floor: 're_pbr_04_sewer_cobble',
+    floorAlt18: 'bg_plague_graveyard',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 'catacomb_vault',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 'scn_catacomb_vault',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
+  },
+  re_abyss_street: {
+    wall: 're_pbr_07_prison_bars_wall',
+    floor: 're_pbr_04_sewer_cobble',
+    floorAlt18: 'bg_plague_graveyard',
+    door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
+    fallbackTheme: 'zombie_street',
+    bgKey: 'scn_zombie_street',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_lab: {
     wall: 're_pbr_06_lab_bulkhead_wall',
     floor: 're_pbr_02_lab_steel_grate',
+    floorAlt18: 'bg_re_lab_grate',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 'biolab',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 're_pbr_10_bunker_corridor_16x9',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_train: {
     wall: 're_pbr_07_prison_bars_wall',
     floor: 're_pbr_02_lab_steel_grate',
+    floorAlt18: 'bg_re_lab_grate',
     door: 're_pbr_09_bio_blast_door',
+    ceil: SHARED_PBR_KEYS.ceil,
     fallbackTheme: 'zombie_street',
-    bgKey: 're_pbr_10_bunker_corridor_16x9'
+    bgKey: 're_pbr_10_bunker_corridor_16x9',
+    bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   }
 };
 
@@ -626,6 +713,68 @@ export const RE_ITEM_MAP = {
   grenade: 'item_re_herb_red',
   flash: 'item_re_herb_blue'
 };
+
+// =========================================================================
+// v12.0 Remote HTMLImageElement Cache (Fixes getReadyRemoteImg ReferenceError)
+// =========================================================================
+const _remoteImgCache = new Map();
+
+/**
+ * Safely registers and decodes a remote/dataUrl image into the shared cache.
+ * Zero white-box guarantee: images mark `_failed` on error and only return via getReadyRemoteImg when decoded.
+ */
+export function ensureRemoteImg(key, dataUrl) {
+  if (!key || !dataUrl || typeof dataUrl !== 'string' || typeof Image === 'undefined') {
+    return null;
+  }
+  const existing = _remoteImgCache.get(key);
+  if (existing && existing._rawSrc === dataUrl) {
+    return existing;
+  }
+  const im = new Image();
+  im.decoding = 'async';
+  im._rawSrc = dataUrl;
+  im._failed = false;
+  im.onload = () => {
+    im._failed = !(im.naturalWidth > 0 && im.naturalHeight > 0);
+  };
+  im.onerror = () => {
+    im._failed = true;
+  };
+  _remoteImgCache.set(key, im);
+  im.src = dataUrl;
+  return im;
+}
+
+export function registerRemotePackImages(assets) {
+  if (!assets || typeof assets !== 'object') return 0;
+  let count = 0;
+  const keys = Object.keys(assets);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const v = assets[k];
+    if (typeof v === 'string' && v.length > 0) {
+      ensureRemoteImg(k, v);
+      count++;
+    }
+  }
+  return count;
+}
+
+export function getReadyRemoteImg(key) {
+  if (!key) return null;
+  const im = _remoteImgCache.get(key);
+  if (im && !im._failed && im.complete && im.naturalWidth > 0 && im.naturalHeight > 0) {
+    return im;
+  }
+  return null;
+}
+
+if (typeof window !== 'undefined') {
+  window.getReadyRemoteImg = getReadyRemoteImg;
+  window.ensureRemoteImg = ensureRemoteImg;
+  window.registerRemotePackImages = registerRemotePackImages;
+}
 
 const _lazyTexturePackCache = new Map();
 
@@ -713,3 +862,10 @@ export function loadReBossesPack() { return loadLazyTexturePack(RE_PACKS.bosses,
 export function loadReItemsWeaponsPack() { return loadLazyTexturePack(RE_PACKS.itemsWeapons, { wrap: false }); }
 export function loadReVfxPack() { return loadLazyTexturePack(RE_PACKS.vfx, { wrap: false }); }
 
+export function loadZombieSurvivalPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.zombieSurvival, { wrap: false }); }
+export function loadHotdHorrorPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.hotdHorror, { wrap: false }); }
+export function loadReBiohazardPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.reBiohazard, { wrap: false }); }
+export function loadPbrFloorsHorrorPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.pbrFloorsHorror, { wrap: true }); }
+export function loadScenesHorrorPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.scenesHorror, { wrap: false }); }
+export function loadHorrorPropsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.horrorProps, { wrap: false }); }
+export function loadHorrorFrontFpsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.horrorFrontFps, { wrap: false }); }

@@ -1,5 +1,27 @@
-// SITE-19 v11.0 Dual-Track Audio Engine (Real MP3 0.8s Crossfade + bgm_library_v3.4/v3.3/v3.2 Fallback)
+// SITE-19 v12.0 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
 import TJK_BGM_V32, { createEngine as createV32Engine } from './bgm_library_v3.2.js';
+
+const BGM_V35_TRACKS = {
+  bgm_31_abyss_drone: {
+    id: 'bgm_31_abyss_drone',
+    code: '#31',
+    name: '深淵低頻次聲波',
+    bpm: 68
+  },
+  bgm_32_puzzle_heartbeat: {
+    id: 'bgm_32_puzzle_heartbeat',
+    code: '#32',
+    name: '解謎心跳滴答',
+    bpm: 82
+  }
+};
+
+const SFX_V35_IDS = [
+  'sfx_flashlight_flicker',
+  'sfx_keypad_beep',
+  'sfx_door_unlock',
+  'sfx_re_typewriter'
+];
 
 const REAL_MP3_BASE = 'https://deathknight12344-collab.github.io/taojinke-assets/audio/';
 
@@ -52,7 +74,7 @@ const AudioEngine = {
   activeVoices: 0,
   MAX_VOICES: 30,
 
-  // v9.6/v11.0 Dual-Track & Dual-Campaign state
+  // v9.6/v12.0 Dual-Track & Dual-Campaign state + Web Audio v3.5 scheduler
   currentStageIdx: 0,
   campaign: 'site19',
   isAbyssRush: false,
@@ -64,6 +86,10 @@ const AudioEngine = {
   _mp3Url: null,
   _mp3OpId: 0,
   _mp3FadeTimer: null,
+  _v35Timer: null,
+  _v35Step: 0,
+  _v35TrackId: null,
+  _v35DroneNodes: [],
 
   init() {
     if (this.ctx) {
@@ -143,6 +169,7 @@ const AudioEngine = {
   },
 
   _hasSynthTrack(trackId) {
+    if (BGM_V35_TRACKS[trackId]) return true;
     const lib = this._resolveSynthLib();
     return !!(lib && Array.isArray(lib.TRACKS) && lib.TRACKS.some((t) => t && t.id === trackId));
   },
@@ -180,10 +207,13 @@ const AudioEngine = {
 
   getV32Info() {
     const lib = this._resolveSynthLib();
+    const baseVer = lib ? (lib.version || '3.2.0') : '3.2.0';
+    const baseTracks = lib && lib.TRACKS ? lib.TRACKS.length : 0;
+    const baseSfx = lib && lib.SFX_LIST ? lib.SFX_LIST.length : 0;
     return {
-      version: lib ? (lib.version || '3.2.0') : '3.2.0',
-      tracks: lib && lib.TRACKS ? lib.TRACKS.length : 0,
-      sfx: lib && lib.SFX_LIST ? lib.SFX_LIST.length : 0,
+      version: compareSemver(baseVer, '3.5.0') >= 0 ? baseVer : '3.5.0',
+      tracks: baseTracks + Object.keys(BGM_V35_TRACKS).length,
+      sfx: baseSfx + SFX_V35_IDS.length,
       mp3Count: Object.keys(REAL_MP3_FILES).length
     };
   },
@@ -363,6 +393,9 @@ const AudioEngine = {
 
   playV3Sfx(sfxId) {
     if (this.muted) return;
+    if (sfxId === 'sfx_flashlight_flicker') { this.sfxFlashlightFlicker(); return; }
+    if (sfxId === 'sfx_keypad_beep') { this.sfxKeypadBeep(); return; }
+    if (sfxId === 'sfx_door_unlock') { this.sfxDoorUnlock(); return; }
     const eng = this._ensureV32Engine();
     if (eng && typeof eng.playSfx === 'function') {
       try { eng.playSfx(sfxId); } catch (_e) {}
@@ -454,14 +487,48 @@ const AudioEngine = {
     this.playNoise(0.42, 2400, 0.30, 0.14, 'bandpass', 1.4);
   },
 
-  // v11.0 Resident Evil / Raccoon Abyss SFX (v3.4 + offline Web Audio fallback)
+  // v11.0/v12.0 Resident Evil / Raccoon Abyss Horror SFX (Web Audio v3.5 native + v3.4 compat)
   sfxReTypewriter() {
-    if (this._hasSynthTrack('bgm_25_raccoon_siege')) {
-      this.playV3Sfx('sfx_re_typewriter');
+    if (this.muted) return;
+    if (!this.ctx) this.init();
+    if (this.ctx) {
+      // Multi-tap mechanical typewriter clacks + carriage return bell
+      this.playNoise(0.022, 1380, 0.22, 0.0, 'bandpass', 2.2);
+      this.playTone(980, 740, 0.038, 'triangle', 0.14, 0.0);
+      this.playNoise(0.020, 1520, 0.20, 0.075, 'bandpass', 2.4);
+      this.playTone(1040, 780, 0.035, 'triangle', 0.13, 0.075);
+      this.playNoise(0.024, 1260, 0.22, 0.15, 'bandpass', 2.0);
+      this.playTone(2180, 2140, 0.28, 'sine', 0.12, 0.22); // carriage bell
       return;
     }
-    this.playTone(960, 820, 0.045, 'triangle', 0.16, 0);
-    this.playNoise(0.025, 1060, 0.12, 0.035, 'bandpass', 1.4);
+    this.playV3Sfx('sfx_re_typewriter');
+  },
+  sfxFlashlightFlicker() {
+    if (this.muted) return;
+    if (!this.ctx) this.init();
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this._lastFlicker && nowMs - this._lastFlicker < 90) return;
+    this._lastFlicker = nowMs;
+    this.playNoise(0.032, 2200, 0.22, 0.0, 'bandpass', 3.4);
+    this.playTone(145, 72, 0.045, 'sawtooth', 0.12, 0.01);
+    this.playNoise(0.028, 1900, 0.18, 0.068, 'bandpass', 3.1);
+    this.playNoise(0.042, 2600, 0.20, 0.13, 'highpass', 1.8);
+    this.playTone(110, 58, 0.065, 'square', 0.09, 0.13);
+  },
+  sfxKeypadBeep() {
+    if (this.muted) return;
+    if (!this.ctx) this.init();
+    this.playTone(1180, 1180, 0.055, 'sine', 0.16, 0.0);
+    this.playTone(1560, 1520, 0.075, 'triangle', 0.14, 0.065);
+  },
+  sfxDoorUnlock() {
+    if (this.muted) return;
+    if (!this.ctx) this.init();
+    // Electronic chime + heavy deadbolt clunk + hydraulic hiss
+    this.playTone(698.46, 698.46, 0.07, 'sine', 0.16, 0.0);
+    this.playTone(1046.5, 1046.5, 0.10, 'sine', 0.18, 0.08);
+    this.playChamberPunch(128, 42, 0.18, 0.34, 340, 'triangle', 0.19);
+    this.playNoise(0.28, 1100, 0.18, 0.24, 'bandpass', 1.1);
   },
   sfxReHerbHeal() {
     if (this._hasSynthTrack('bgm_25_raccoon_siege')) {
@@ -487,6 +554,117 @@ const AudioEngine = {
     }
     this.playTone(110, 32, 0.36, 'sine', 0.36, 0);
     this.playNoise(0.20, 420, 0.24, 0, 'lowpass', 0.8);
+  },
+
+  _stopV35Drone() {
+    if (this._v35Timer) {
+      clearInterval(this._v35Timer);
+      this._v35Timer = null;
+    }
+    this._v35TrackId = null;
+    if (Array.isArray(this._v35DroneNodes) && this._v35DroneNodes.length > 0) {
+      for (let i = 0; i < this._v35DroneNodes.length; i++) {
+        const n = this._v35DroneNodes[i];
+        try {
+          if (n && n.gain && n.gain.gain && this.ctx) {
+            n.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+            n.gain.gain.setValueAtTime(Math.max(0.0001, n.gain.gain.value), this.ctx.currentTime);
+            n.gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.08);
+          }
+          if (n && n.osc) n.osc.stop(this.ctx ? this.ctx.currentTime + 0.10 : 0);
+        } catch (_e) {}
+      }
+      this._v35DroneNodes = [];
+    }
+  },
+
+  _startV35Bgm(trackId) {
+    if (this.muted) return false;
+    if (!this.ctx) this.init();
+    if (!this.ctx || !this.bgmBus) return false;
+    const def = BGM_V35_TRACKS[trackId];
+    if (!def) return false;
+
+    this._stopV35Drone();
+    this._v35TrackId = trackId;
+    this._v35Step = 0;
+    this.bgmTrackId = trackId;
+
+    const now = this.ctx.currentTime;
+    const stepMs = Math.round((60000 / def.bpm) / 2); // 8th-note steps
+
+    if (trackId === 'bgm_31_abyss_drone') {
+      // #31 68 BPM sub-bass infrasonic drone (38Hz + 41Hz beating) + dissonant sparse piano
+      const makeDrone = (freq, wave, vol, cutoff) => {
+        const osc = this.ctx.createOscillator();
+        const lp = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(cutoff, now);
+        lp.Q.setValueAtTime(0.7, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.65);
+        osc.connect(lp); lp.connect(g); g.connect(this.bgmBus);
+        osc.start(now);
+        this._v35DroneNodes.push({ osc, gain: g });
+      };
+      makeDrone(38.0, 'sine', 0.22, 140);
+      makeDrone(41.0, 'triangle', 0.12, 180);
+      makeDrone(77.78, 'sawtooth', 0.04, 210); // Eb2 minor-9 tension
+
+      const pianoSeq = [
+        130.81, 0, 0, 0,  138.59, 0, 0, 0,  // C3, Db3 (dissonant semitone)
+        185.00, 0, 0, 0,  123.47, 0, 0, 0,  // F#3 (tritone), B2
+        130.81, 0, 0, 0,  0, 0, 196.00, 0,  // C3, G3
+        146.83, 0, 138.59, 0, 116.54, 0, 0, 0 // D3, Db3, Bb2
+      ];
+      this._v35Timer = setInterval(() => {
+        if (this.muted || this._v35TrackId !== trackId) return;
+        const idx = this._v35Step % pianoSeq.length;
+        const freq = pianoSeq[idx];
+        if (freq > 0) {
+          this.playTone(freq, freq * 0.992, 1.85, 'triangle', 0.11, 0, true);
+          this.playTone(freq * 2.006, freq * 2.0, 0.95, 'sine', 0.045, 0.01, true);
+        }
+        if (idx % 16 === 0) {
+          // Distant deep metallic facility boom
+          this.playNoise(0.65, 220, 0.09, 0, 'lowpass', 0.9, true);
+          this.playTone(55, 32, 0.72, 'sine', 0.14, 0, true);
+        }
+        this._v35Step++;
+      }, stepMs);
+      return true;
+    }
+
+    if (trackId === 'bgm_32_puzzle_heartbeat') {
+      // #32 82 BPM heartbeat lub-dub + eerie clock ticks + tense low strings
+      const bassSeq = [65.41, 0, 0, 0, 69.30, 0, 0, 0, 61.74, 0, 0, 0, 58.27, 0, 0, 0];
+      this._v35Timer = setInterval(() => {
+        if (this.muted || this._v35TrackId !== trackId) return;
+        const s = this._v35Step % 16;
+        // Heartbeat double-thump every 4 steps
+        if (s % 4 === 0) {
+          this.playTone(58, 28, 0.22, 'sine', 0.28, 0, true);
+          this.playTone(52, 26, 0.18, 'sine', 0.21, 0.21, true);
+        }
+        // Mechanical clock tick-tock on every step
+        const isTick = (s % 2 === 0);
+        this.playNoise(0.018, isTick ? 1680 : 1240, isTick ? 0.11 : 0.075, 0, 'bandpass', 4.5, true);
+        // Suspenseful dark bass pulse
+        const bFreq = bassSeq[s];
+        if (bFreq > 0) {
+          this.playTone(bFreq, bFreq * 0.99, 1.3, 'triangle', 0.12, 0, true);
+        }
+        if (s === 14) {
+          this.playTone(277.18, 261.63, 0.45, 'triangle', 0.055, 0, true);
+        }
+        this._v35Step++;
+      }, stepMs);
+      return true;
+    }
+    return false;
   },
 
   _clearMp3Fade() {
@@ -516,6 +694,7 @@ const AudioEngine = {
       clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
+    this._stopV35Drone();
     if (this.bgmV2) {
       try { this.bgmV2.stop(); } catch (_e) {}
     }
@@ -539,16 +718,16 @@ const AudioEngine = {
     };
 
     if (this.campaign === 'raccoon') {
-      if (mode === 'lobby' || mode === 'weapons') return pick('bgm_10_re_mansion', 'bgm_04_doom_lobby');
+      if (mode === 'lobby' || mode === 'weapons') return 'bgm_31_abyss_drone';
       if (mode === 'victory') return pick('bgm_08_wow_march', 'bgm_04_doom_lobby');
       if (mode === 'boss') {
         return sIdx >= 12
-          ? pick('bgm_26_umbrella_escape', 'bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_20_scp682_boss_3d')
-          : pick('bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_20_scp682_boss_3d');
+          ? pick('bgm_26_umbrella_escape', 'bgm_25_raccoon_siege', 'bgm_32_puzzle_heartbeat', 'bgm_20_scp682_boss_3d')
+          : pick('bgm_25_raccoon_siege', 'bgm_32_puzzle_heartbeat', 'bgm_20_scp682_boss_3d');
       }
-      if (sIdx >= 12) return pick('bgm_26_umbrella_escape', 'bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_21_warhead_evac_3d');
-      if (sIdx >= 2) return pick('bgm_25_raccoon_siege', 'bgm_10_re_mansion', 'bgm_19_site19_breach_3d');
-      return pick('bgm_10_re_mansion', 'bgm_19_site19_breach_3d');
+      // Alternate eerie #31 Abyss Drone (mansion/sewer/crypt) & #32 Heartbeat Clock (RPD/hospital/street/lab/train)
+      if (sIdx <= 1 || sIdx === 6 || sIdx === 7 || sIdx === 8 || sIdx === 9) return 'bgm_31_abyss_drone';
+      return 'bgm_32_puzzle_heartbeat';
     }
 
     if (mode === 'lobby') return 'bgm_04_doom_lobby';
@@ -589,6 +768,14 @@ const AudioEngine = {
   },
 
   _startSynthBgm(trackId) {
+    if (BGM_V35_TRACKS[trackId]) {
+      if (this.bgmV2) {
+        try { this.bgmV2.stop(); } catch (_e) {}
+      }
+      this._startV35Bgm(trackId);
+      return;
+    }
+    this._stopV35Drone();
     const eng = this._ensureV32Engine();
     if (!eng) return;
     try {
@@ -710,4 +897,4 @@ const AudioEngine = {
   }
 };
 
-export { AudioEngine, REAL_MP3_BASE, REAL_MP3_FILES };
+export { AudioEngine, REAL_MP3_BASE, REAL_MP3_FILES, BGM_V35_TRACKS, SFX_V35_IDS };

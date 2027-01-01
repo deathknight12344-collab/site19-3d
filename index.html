@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="app-version" content="v11.1" />
-  <meta name="cache-tag" content="site19-v11.1" />
-  <title>SITE-19 廊道突圍 v11.1 — 雙戰役 3D WebGL（本傳 × 拉昆深淵 15 關）</title>
+  <meta name="app-version" content="v12.0" />
+  <meta name="cache-tag" content="site19-v12.0" />
+  <title>SITE-19 × 拉昆深淵 v12.0 — 雙遊戲獨立門戶 3D WebGL</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%2338bdf8'%3E19%3C/text%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="./assets/hero_mtf.webp" />
   <link rel="preload" as="image" href="./assets/hero_heavy.webp" />
   <link rel="preload" as="image" href="./assets/hero_sniper.webp" />
-  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.3.js?v=11.1" defer></script>
-  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.4.js?v=11.1" defer></script>
+  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.3.js?v=12.0" defer></script>
+  <script src="https://deathknight12344-collab.github.io/taojinke-assets/audio/bgm_library_v3.4.js?v=12.0" defer></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
@@ -19,7 +19,7 @@
   <div id="debugErrorBanner" role="alert"></div>
   <canvas id="webglCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
-  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v11.1 | GL:INIT | GLB:2D待機 | 2D:0</span></div>
+  <div id="versionWatermark">SITE-19 · <span id="diagStatus">v12.0 | GL:INIT | GLB:2D待機 | 2D:0</span></div>
 
   <!-- Top Arcade HUD -->
   <div id="topHud">
@@ -119,14 +119,45 @@
     </div>
   </div>
 
-  <!-- Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
-  <div id="lobbyModal" class="overlay">
-    <div class="card">
-      <h1 class="card-title">SITE-19 廊道突圍 11.1 3D <span class="lobby-ver-badge">BUILD v11.1</span></h1>
-      <p class="card-sub">雙戰役 Three.js 3D WebGL（SITE-19 本傳 × 拉昆深淵 15 關）× 懶載入擴充 × v3.4 恐怖音軌</p>
+  <!-- v12.0 Dual-Game Entry Portal (First Screen) -->
+  <div id="portalModal" class="overlay">
+    <div class="card portal-card">
+      <div class="portal-head">
+        <div>
+          <h1 class="card-title portal-title">SITE-19 × 拉昆深淵 <span class="lobby-ver-badge">v12.0</span></h1>
+          <p class="card-sub" style="margin-bottom:0;">雙遊戲獨立門戶 · Three.js 3D WebGL · Web Audio v3.5</p>
+        </div>
+        <div id="portalMeritTxt" class="portal-coin-pill">🪙 遊戲幣：0</div>
+      </div>
+
+      <div class="portal-grid">
+        <button id="enterSite19Btn" class="portal-mode-card mode-scp" type="button">
+          <div class="portal-mode-tag">MODE A · SCP 收容突破</div>
+          <div class="portal-mode-title">🏢 SITE-19 廊道突圍</div>
+          <div class="portal-mode-desc">8 大地下收容區 · 4 大巨獸 · 雙路線 Boss Rush<br>專屬 SCP 異常敵軍 × 高壓電磁防爆廊道</div>
+          <div class="portal-mode-cta">進入整備大廳 ➜</div>
+        </button>
+
+        <button id="enterRaccoonBtn" class="portal-mode-card mode-re" type="button">
+          <div class="portal-mode-tag">MODE B · 生化恐怖逃脫</div>
+          <div class="portal-mode-title">☣ 拉昆深淵・生化逃脫</div>
+          <div class="portal-mode-desc">8 大劇情章節 × 16 關 · 3D 戰術手電筒探照燈<br>彈藥拮据生存 × 喪屍變異體 × 打字機獨立存檔</div>
+          <div class="portal-mode-cta">進入倖存者大廳 ➜</div>
+        </button>
+      </div>
+      <div class="portal-foot">保留雙模式共通：追蹤者破門 AI · 8×怪潮陷阱事件 · 遊戲幣 10 秒復活 CONTINUE?</div>
+    </div>
+  </div>
+
+  <!-- Mode A: SITE-19 Lobby / 3-Tab Stepped Briefing Modal (DOOM Style) -->
+  <div id="lobbyModal" class="overlay hidden">
+    <div class="card lobby-with-switch">
+      <button id="s19SwitchGameBtn" class="switch-game-btn" type="button">← 切換遊戲</button>
+      <h1 class="card-title">SITE-19 廊道突圍 12.0 3D <span class="lobby-ver-badge">BUILD v12.0</span></h1>
+      <p class="card-sub">MODE A · SCP 異常收容突破（8 區主線 × 4 大巨獸 × 雙路線 Boss Rush）</p>
 
       <div class="armory-bar">
-        <div id="lobbyMeritTxt" class="armory-pts">🏆 基金會軍功：0</div>
+        <div id="lobbyMeritTxt" class="armory-pts">🏆 基金會軍功／遊戲幣：0</div>
         <button id="openArmoryBtn" class="armory-btn" type="button">⚙ 軍功強化庫 · 工坊</button>
       </div>
 
@@ -187,7 +218,6 @@
         </div>
         <div class="quick-test-strip">
           <button id="lobbyQuickBossDBtn" class="boss-d-btn" type="button">👹 一鍵直達 D 區魔王驗收（SCP-610 血肉巨像）</button>
-          <button id="lobbyQuickReBossBtn" class="re-boss-btn" type="button" style="margin-top:6px;">☣ 一鍵直達拉昆深淵第 15 關魔王驗收（OMEGA 生化巨獸）</button>
         </div>
       </div>
 
@@ -255,20 +285,14 @@
       <div id="tabPane2" class="tab-pane">
         <div id="deployRecapBox" class="loadout-recap-box">出擊配裝：九尾狐隊長（連散衝鋒）＋ 散彈槍 ＋ 高爆火箭</div>
 
-        <div class="campaign-switch-box">
+        <div class="campaign-switch-box hidden" aria-hidden="true">
           <div class="campaign-switch-head">
-            <span>🎮 雙戰役切換（點選拉昆深淵才懶載入 RE 素材包）</span>
-            <span style="color:#fde047;">v11.1</span>
+            <span>🎮 獨立模式切換已移至入口門戶</span>
+            <span style="color:#fde047;">v12.0</span>
           </div>
           <div class="opt-row" style="margin:0;">
-            <button id="campaignSite19Btn" class="seg-btn selected" type="button">
-              🏢 SITE-19 本傳
-              <small>8 區收容突破＋4 大巨獸＋擴充懶載入</small>
-            </button>
-            <button id="campaignRaccoonBtn" class="seg-btn re-campaign-btn" type="button">
-              ☣ 拉昆深淵 15 關（惡靈古堡模式）
-              <small>15 關生化戰役＋8 大 RE 魔王＋恐怖音軌</small>
-            </button>
+            <button id="campaignSite19Btn" class="seg-btn selected" type="button">🏢 SITE-19 本傳</button>
+            <button id="campaignRaccoonBtn" class="seg-btn re-campaign-btn" type="button">☣ 拉昆深淵</button>
           </div>
         </div>
 
@@ -323,7 +347,7 @@
         <div class="stage-jump-box">
           <div class="stage-jump-head">
             <span>🧪 選關測試鈕（直接跳轉指定區域開打）</span>
-            <span style="color:#fde047;">v11.1 驗收專用</span>
+            <span style="color:#fde047;">v12.0 驗收專用</span>
           </div>
           <div id="lobbyStageJumpSite19">
             <div class="stage-jump-grid">
@@ -338,35 +362,169 @@
             </div>
             <button id="deployBossDBtn" class="boss-d-btn" type="button">👹 直接開打 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
           </div>
-          <div id="lobbyStageJumpRaccoon" class="hidden">
-            <div class="stage-jump-grid re-grid">
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="0" type="button">1·犬王</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="1" type="button">2·洋館</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="2" type="button">3·警局</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="3" type="button">4·車庫</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="4" type="button">5·酸母</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="5" type="button">6·醫院</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="6" type="button">7·舔食</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="7" type="button">8·地鐵</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="8" type="button">9·暗渠</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="9" type="button">10·巨鱷</button>
-              <button class="stage-jump-btn" data-re-lobby-stage="10" type="button">11·地窖</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="11" type="button">12·石像</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="12" type="button">13·追跡</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="13" type="button">14·暴君</button>
-              <button class="stage-jump-btn boss-tag" data-re-lobby-stage="14" type="button">15·終核</button>
-            </div>
-            <div class="re-boss-row">
-              <button id="deployReBossNemesisBtn" class="re-boss-btn" type="button">☣ 直達 13 關·追跡者 P2</button>
-              <button id="deployReBossFinalBtn" class="re-boss-btn" type="button">☢ 直達 15 關·OMEGA 巨獸</button>
-            </div>
-          </div>
+          <div id="lobbyStageJumpRaccoon" class="hidden"></div>
         </div>
 
         <div id="bestScoreLine" style="text-align:center;font-size:12px;color:#7dd3fc;font-weight:800;margin:6px 0;">歷史最高分：0</div>
         <div class="tab-nav-row">
           <button id="backToWeaponsBtn" class="secondary-btn" type="button">⬅ 改配裝</button>
           <button id="startBtn" class="primary-btn" type="button">🔥 確認小隊 · 立即出擊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode B: Independent Raccoon Abyss 3-Step Survival Horror Lobby Modal -->
+  <div id="reLobbyModal" class="overlay hidden">
+    <div class="card re-lobby-card lobby-with-switch">
+      <button id="reSwitchGameBtn" class="switch-game-btn re-switch" type="button">← 切換遊戲</button>
+      <h1 class="card-title re-lobby-title">拉昆深淵・生化逃脫 <span class="lobby-ver-badge re-ver-badge">BUILD v12.0</span></h1>
+      <p class="card-sub">MODE B · 8 大劇情章節 × 16 關 · 3D 手電筒探照燈 · 彈藥拮据 · 打字機存檔</p>
+
+      <div class="armory-bar re-armory-bar">
+        <div id="reLobbyMeritTxt" class="armory-pts" style="color:#86efac;">🪙 遊戲幣／軍功：0</div>
+        <button id="reOpenArmoryBtn" class="armory-btn" type="button">⚙ 強化庫 · 復活幣</button>
+      </div>
+
+      <div class="lobby-tabs re-tabs">
+        <button id="reTabBtn0" class="lobby-tab active" type="button">① 選倖存者</button>
+        <button id="reTabBtn1" class="lobby-tab" type="button">② 選生存配裝</button>
+        <button id="reTabBtn2" class="lobby-tab" type="button">③ 章節與打字機續關</button>
+      </div>
+
+      <!-- RE TAB 1: Survivor Carousel (#79 slots reserved, fallback portraits) -->
+      <div id="reTabPane0" class="tab-pane active">
+        <div class="section-lbl" style="color:#fca5a5;">步驟 1：選擇倖存者（預留 #79 3 位新角色插槽，目前以既有立繪保底）</div>
+        <div id="reHeroCarousel" class="hero-carousel">
+          <button id="reHeroPrevBtn" class="carousel-arrow" type="button" aria-label="上一位倖存者">◀</button>
+          <div id="reHeroStage" class="hero-stage re-hero-stage">
+            <div class="hero-portrait-wrap">
+              <img id="reHeroImg" alt="倖存者立繪" />
+            </div>
+            <div class="hero-info">
+              <span id="reHeroBadge" class="hero-badge">S.T.A.R.S. · 01 / 03</span>
+              <div id="reHeroSlotTag" class="re-slot-pill">#79 角色插槽預留・既有立繪保底</div>
+              <div id="reHeroTitle" class="hero-title">里昂・甘乃迪</div>
+              <div class="hero-stat-row">
+                <span id="reHeroHpPill" class="hero-stat-pill">HP 105</span>
+                <span id="reHeroPrimaryPill" class="hero-stat-pill">主武：連散衝鋒 (60%傷害)</span>
+              </div>
+              <div id="reHeroDesc" class="hero-desc">近距破門突圍專家，搭配 3D 戰術手電筒探照燈。</div>
+            </div>
+          </div>
+          <button id="reHeroNextBtn" class="carousel-arrow" type="button" aria-label="下一位倖存者">▶</button>
+        </div>
+        <div class="hero-dots">
+          <button id="reHeroDot0" class="hero-dot active" type="button" aria-label="里昂"></button>
+          <button id="reHeroDot1" class="hero-dot" type="button" aria-label="克蕾兒"></button>
+          <button id="reHeroDot2" class="hero-dot" type="button" aria-label="漢克"></button>
+        </div>
+        <div class="tab-nav-row">
+          <button id="reNextToWeaponsBtn" class="primary-btn re-primary-btn" type="button">確認倖存者 · 下一步選配裝 ➜</button>
+        </div>
+        <div class="quick-test-strip">
+          <button id="lobbyQuickReBossBtn" class="re-boss-btn" type="button">☣ 一鍵直達 8-2 最終章魔王驗收（OMEGA 生化巨獸）</button>
+        </div>
+      </div>
+
+      <!-- RE TAB 2: Scarcity Survival Loadout -->
+      <div id="reTabPane1" class="tab-pane">
+        <div class="section-lbl" style="color:#86efac;">步驟 2：挑選 2 把稀缺副武（惡靈模式：主武傷害 60%・高傷副武極稀缺・標配 3D 手電筒）</div>
+        <div class="sec-grid-v74">
+          <button class="sec-card-v74 re-sec-card selected" data-re-sec="sg" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="reIconSgImg" alt="散彈槍" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>散彈槍</span><span class="sec-chip-tag">4發 · 稀缺</span></div>
+              <div class="sec-chip-syn">貼臉爆頭救命王</div>
+            </div>
+          </button>
+          <button class="sec-card-v74 re-sec-card" data-re-sec="magnum" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="reIconMagnumImg" alt="麥格農左輪" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>麥格農左輪</span><span class="sec-chip-tag">5發 · 稀缺</span></div>
+              <div class="sec-chip-syn">🎯 3.2×弱點穿心</div>
+            </div>
+          </button>
+          <button class="sec-card-v74 re-sec-card" data-re-sec="flame" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="reIconFlameImg" alt="火焰噴射" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>火焰噴射</span><span class="sec-chip-tag">6發 · 稀缺</span></div>
+              <div class="sec-chip-syn">🔥 燒毀常春藤與油桶</div>
+            </div>
+          </button>
+          <button class="sec-card-v74 re-sec-card" data-re-sec="cryo" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="reIconCryoImg" alt="冷凍砲" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>冷凍砲</span><span class="sec-chip-tag">3發 · 稀缺</span></div>
+              <div class="sec-chip-syn">❄️ 控場屍潮利器</div>
+            </div>
+          </button>
+          <button class="sec-card-v74 re-sec-card" data-re-sec="rail" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="reIconRailImg" alt="磁軌砲" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>磁軌砲</span><span class="sec-chip-tag">2發 · 極稀</span></div>
+              <div class="sec-chip-syn">貫穿整列喪屍</div>
+            </div>
+          </button>
+          <button class="sec-card-v74 re-sec-card selected" data-re-sec="rpg" type="button">
+            <span class="sec-equip-badge">✔ 已裝備</span>
+            <img id="reIconRpgImg" alt="高爆火箭" />
+            <div class="sec-card-body">
+              <div class="sec-chip-head"><span>高爆火箭</span><span class="sec-chip-tag">2發 · 極稀</span></div>
+              <div class="sec-chip-syn">決戰追跡者與暴君</div>
+            </div>
+          </button>
+        </div>
+        <div id="reLoadoutSummary" class="loadout-summary" style="border-color:rgba(74,222,128,0.45);color:#bbf7d0;">生存配裝：里昂・甘乃迪 ＋ 散彈槍(4) ＋ 高爆火箭(2)</div>
+        <div class="tab-nav-row">
+          <button id="reBackToCharsBtn" class="secondary-btn" type="button">⬅ 回選倖存者</button>
+          <button id="reNextToDeployBtn" class="primary-btn re-primary-btn" type="button">下一步：章節與續關 ➜</button>
+        </div>
+      </div>
+
+      <!-- RE TAB 3: Chapters (8 Chapters x 2 Stages = 16) & Typewriter Save -->
+      <div id="reTabPane2" class="tab-pane">
+        <div id="reSaveCard" class="re-save-card">
+          <div class="re-save-head">
+            <span>⌨️ 打字機獨立存檔（site19_re15_save_v1）</span>
+            <span id="reSaveBadge" class="re-save-badge">無存檔</span>
+          </div>
+          <div id="reSaveInfo" class="re-save-info">尚未建立打字機進度。每通過 1 關將自動記錄進度。</div>
+          <div class="re-save-actions">
+            <button id="reContinueSaveBtn" class="primary-btn re-primary-btn" type="button" disabled>⌨️ 讀取打字機存檔續關</button>
+            <button id="reClearSaveBtn" class="secondary-btn" type="button" style="flex:0 0 auto;padding:8px 12px;">清除</button>
+          </div>
+        </div>
+
+        <div class="opt-row">
+          <button id="rePlayers1Btn" class="seg-btn selected" type="button">單人生存 (1P)</button>
+          <button id="rePlayers2Btn" class="seg-btn" type="button">同機雙人 (2P)</button>
+        </div>
+        <div class="opt-row">
+          <button id="reHandRightBtn" class="seg-btn selected" type="button">快切區：右側</button>
+          <button id="reHandLeftBtn" class="seg-btn" type="button">快切區：左側（觸控筆）</button>
+        </div>
+
+        <div class="stage-jump-box re-stage-box">
+          <div class="stage-jump-head">
+            <span>📖 8 大劇情章節 × 每章 2 關（共 16 關）</span>
+            <span style="color:#4ade80;">v12.0</span>
+          </div>
+          <div id="reChapterGrid" class="re-chapter-grid"></div>
+          <div class="re-boss-row">
+            <button id="deployReBossNemesisBtn" class="re-boss-btn" type="button">☣ 直達 6-2 追跡者 P2</button>
+            <button id="deployReBossFinalBtn" class="re-boss-btn" type="button">☢ 直達 8-2 OMEGA 巨獸</button>
+          </div>
+        </div>
+
+        <div class="tab-nav-row">
+          <button id="reBackToWeaponsBtn" class="secondary-btn" type="button">⬅ 改配裝</button>
+          <button id="reStartBtn" class="primary-btn re-primary-btn" type="button">☣ 從 1-1 章節開局逃脫</button>
         </div>
       </div>
     </div>
@@ -472,8 +630,10 @@
       <h2 class="card-title">作戰暫停</h2>
       <p class="card-sub">即時調整參數、測試左右轉彎推進或直接對決巨型魔王</p>
       <button id="resumeBtn" class="primary-btn" type="button">繼續作戰</button>
+      <button id="pauseTypewriterSaveBtn" class="secondary-btn hidden" type="button" style="border-color:#4ade80;color:#86efac;">⌨️ 打字機立即存檔 (site19_re15_save_v1)</button>
       <button id="restartBtn" class="secondary-btn" type="button">重新開始本局</button>
-      <button id="backLobbyBtn" class="secondary-btn" type="button">返回大廳更換幹員</button>
+      <button id="backLobbyBtn" class="secondary-btn" type="button">返回大廳更換角色</button>
+      <button id="pauseSwitchPortalBtn" class="secondary-btn" type="button" style="border-color:#fbbf24;color:#fde047;">← 切換遊戲入口</button>
 
       <div class="dev-panel">
         <div class="dev-label">試玩調參控制（內建測試開關）</div>
@@ -485,8 +645,10 @@
           <button id="devSkipBtn" class="seg-btn" type="button">前進下一場景區域</button>
           <button id="devBossBtn" class="seg-btn" type="button">立即召喚巨型魔王</button>
           <button id="devSkillBtn" class="seg-btn" type="button">立即滿能量（大招）</button>
-          <button id="devAmmoBtn" class="seg-btn" type="button">補滿全 5 種副武器</button>
+          <button id="devAmmoBtn" class="seg-btn" type="button">補滿全副武器</button>
           <button id="devTrapBtn" class="seg-btn" type="button">🧪 測試生成互動陷阱</button>
+          <button id="devRampageBtn" class="seg-btn" type="button" style="border-color:rgba(249,115,22,0.8);color:#fdba74;">🌊 測試 8×怪潮＋陷阱</button>
+          <button id="devStalkerBtn" class="seg-btn" type="button" style="border-color:rgba(244,63,94,0.85);color:#fda4af;">🚪 測試追蹤者破門突襲</button>
           <button id="devDualOverdriveBtn" class="seg-btn" type="button" style="border-color:rgba(253,224,71,0.75);color:#fef08a;">⚡ 測試雙極共鳴</button>
           <button id="devHandBtn" class="seg-btn" type="button">切換快切區：左／右</button>
           <button id="pauseAudioSrcBtn" class="seg-btn" type="button">🎵 音源：MP3</button>
@@ -494,7 +656,7 @@
         <div class="boss-rush-box" style="margin-top:8px;">
           <div class="boss-rush-head">
             <span class="boss-rush-title"><span id="pauseBossRushBadge">🔥</span> 巨獸連戰 Boss Rush</span>
-            <span style="color:#fde047;font-size:10px;font-weight:800;">v11.1</span>
+            <span style="color:#fde047;font-size:10px;font-weight:800;">v12.0</span>
           </div>
           <div class="boss-rush-row">
             <button id="pauseBossRushStdBtn" class="boss-rush-btn std" type="button">🔥 標準四巨獸連戰 (4)</button>
@@ -506,7 +668,7 @@
             <span>🧪 選關測試（立即切換場景）</span>
             <span class="pause-jump-tabs">
               <button id="pauseJumpTabS19" class="pause-jump-tab active" type="button">S19 (8)</button>
-              <button id="pauseJumpTabRe" class="pause-jump-tab re" type="button">拉昆 (15)</button>
+              <button id="pauseJumpTabRe" class="pause-jump-tab re" type="button">拉昆 (8章16關)</button>
             </span>
           </div>
           <div id="pauseStageJumpSite19">
@@ -523,26 +685,27 @@
             <button id="devBossDBtn" class="boss-d-btn" type="button">👹 直達 D 區魔王：SCP-610 血肉巨像（滿彈驗收）</button>
           </div>
           <div id="pauseStageJumpRaccoon" class="hidden">
-            <div class="stage-jump-grid re-grid">
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="0" type="button">1·犬王</button>
-              <button class="stage-jump-btn" data-re-pause-stage="1" type="button">2</button>
-              <button class="stage-jump-btn" data-re-pause-stage="2" type="button">3</button>
-              <button class="stage-jump-btn" data-re-pause-stage="3" type="button">4</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="4" type="button">5·酸母</button>
-              <button class="stage-jump-btn" data-re-pause-stage="5" type="button">6</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="6" type="button">7·舔食</button>
-              <button class="stage-jump-btn" data-re-pause-stage="7" type="button">8</button>
-              <button class="stage-jump-btn" data-re-pause-stage="8" type="button">9</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="9" type="button">10·巨鱷</button>
-              <button class="stage-jump-btn" data-re-pause-stage="10" type="button">11</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="11" type="button">12·石像</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="12" type="button">13·追跡</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="13" type="button">14·暴君</button>
-              <button class="stage-jump-btn boss-tag" data-re-pause-stage="14" type="button">15·終核</button>
-            </div>
-            <button id="devReBossFinalBtn" class="re-boss-btn" type="button" style="margin-top:6px;">☢ 直達第 15 關魔王：OMEGA 生化巨獸（滿彈驗收）</button>
+            <div id="pauseReChapterGrid" class="stage-jump-grid re-grid"></div>
+            <button id="devReBossFinalBtn" class="re-boss-btn" type="button" style="margin-top:6px;">☢ 直達 8-2 最終魔王：OMEGA 生化巨獸</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v12.0 Arcade Coin Revive Modal (CONTINUE? 10s countdown, 300/600/1000 coins) -->
+  <div id="continueModal" class="overlay hidden">
+    <div class="card continue-card">
+      <div class="continue-title">CONTINUE?</div>
+      <div id="continueTimerNum" class="continue-timer">10</div>
+      <div class="continue-sub">HP 已歸零！使用遊戲幣立即滿血復活，並觸發 <b>3 秒無敵震退清場</b></div>
+      <div class="continue-info-row">
+        <span id="continueCoinBal">🪙 持有遊戲幣：0</span>
+        <span id="continueCostTxt" style="color:#fde047;">本次費用：300</span>
+      </div>
+      <div class="continue-actions">
+        <button id="continueReviveBtn" class="primary-btn continue-btn" type="button">🪙 花費 300 幣滿血復活</button>
+        <button id="continueGiveUpBtn" class="secondary-btn" type="button">放棄並結算</button>
       </div>
     </div>
   </div>
@@ -559,10 +722,10 @@
         <div class="stat-cell"><div id="resHeadshots" class="stat-val">0</div><div class="stat-key">爆頭／靶心破防</div></div>
         <div class="stat-cell"><div id="resAcc" class="stat-val">0%</div><div class="stat-key">射擊命中率</div></div>
       </div>
-      <div id="resMeritLine" class="merit-gain-line">🏆 本局獲得軍功：+0（累計：0）</div>
+      <div id="resMeritLine" class="merit-gain-line">🏆 本局獲得軍功／遊戲幣：+0（累計：0）</div>
       <div id="resCoopRow" style="display:none;text-align:center;font-size:13px;font-weight:800;color:#fde047;margin-bottom:8px;"></div>
       <button id="playAgainBtn" class="primary-btn" type="button">再打一局</button>
-      <button id="resultLobbyBtn" class="secondary-btn" type="button">返回大廳更換幹員</button>
+      <button id="resultLobbyBtn" class="secondary-btn" type="button">返回大廳更換角色</button>
     </div>
   </div>
 </div>
