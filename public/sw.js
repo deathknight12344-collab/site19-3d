@@ -1,4 +1,4 @@
-const CACHE_NAME = 'site19-3d-v12.3';
+const CACHE_NAME = 'site19-3d-v12.4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

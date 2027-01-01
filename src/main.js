@@ -781,6 +781,7 @@ const GAME_ASSETS = {
     skipCineBtn: document.getElementById('skipCineBtn'),
     emptyReloadPrompt: document.getElementById('emptyReloadPrompt'),
     radioSub: document.getElementById('radioSub'),
+    combatFeedBox: document.getElementById('combatFeedBox'),
     podP2: document.getElementById('podP2'),
     hpFill: document.getElementById('hpFill'),
     hpText: document.getElementById('hpText'),
@@ -1248,7 +1249,12 @@ const GAME_ASSETS = {
     hordeRampage: { active: false, doneInStage: false, remaining: 0, total: 0, bannerTimer: 0 },
     reviveCount: 0,
     continueTimer: 0,
-    continueIntervalId: null
+    continueIntervalId: null,
+    // v12.4 Lunge claw slash VFX & horror psychological dread state
+    clawSlashTimer: 0,
+    dreadIntensity: 0,
+    heartbeatTimer: 0.9,
+    dreadFlickerCd: 1.5
   };
 
 
@@ -1332,7 +1338,7 @@ const GAME_ASSETS = {
       const st = RE_STAGES[idx] || RE_STAGES[0];
       const mods = normalizeReWeaponMods((state && state.reWeaponMods) ? state.reWeaponMods : (loadReSave()?.reWeaponMods));
       const payload = {
-        v: '12.3',
+        v: '12.4',
         stageIdx: idx,
         chapter: st.chapter || 1,
         shortCode: st.shortCode || '1-1',
@@ -1399,10 +1405,13 @@ const GAME_ASSETS = {
       dom.reModToastSub.textContent = `${sourceLabel ? sourceLabel + '掉落 · ' : ''}${def.desc}`;
     }
     dom.reModToast.classList.add('show');
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed(`🔧 ${def.name} Lv.${lv}/${def.maxLv}`, '#4ade80');
+    }
     if (_reModToastTimer) clearTimeout(_reModToastTimer);
     _reModToastTimer = setTimeout(() => {
       if (dom.reModToast) dom.reModToast.classList.remove('show');
-    }, 3200);
+    }, 1300);
   }
   function grantRandomReWeaponMod(sourceLabel) {
     if (settings.campaign !== 'raccoon') return null;
@@ -5108,7 +5117,7 @@ const GAME_ASSETS = {
       getV98Diagnostics() {
         const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.5.0' };
         return {
-          version: '12.3.0',
+          version: '12.4.0',
           cacheTag: PACK_CACHE_TAG,
           campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
           s19ExpLoaded: {
@@ -5254,7 +5263,31 @@ const GAME_ASSETS = {
     syncActiveSurvivorPortrait();
   }
 
+  function pushCombatFeed(text, color) {
+    if (!dom.combatFeedBox || !text) return;
+    const line = document.createElement('div');
+    line.className = 'cf-line';
+    if (color) line.style.borderLeftColor = color;
+    line.textContent = text;
+    dom.combatFeedBox.appendChild(line);
+    while (dom.combatFeedBox.children.length > 3) {
+      dom.combatFeedBox.removeChild(dom.combatFeedBox.firstChild);
+    }
+    setTimeout(() => {
+      line.classList.add('fade');
+      setTimeout(() => {
+        if (line.parentNode) line.parentNode.removeChild(line);
+      }, 260);
+    }, 1800);
+  }
+
   function showRadio(text, dur) {
+    if (state.phase === 'playing') {
+      pushCombatFeed(text, settings.campaign === 'raccoon' ? '#4ade80' : '#38bdf8');
+      if (dom.radioSub) dom.radioSub.classList.remove('show');
+      state.radioTimer = 0;
+      return;
+    }
     if (dom.radioSubText) {
       dom.radioSubText.textContent = text;
     } else if (dom.radioSub) {
@@ -5274,15 +5307,48 @@ const GAME_ASSETS = {
       }
     }
     if (dom.radioSub) dom.radioSub.classList.add('show');
-    state.radioTimer = dur || 2.5;
+    state.radioTimer = Math.min(dur || 2.0, 2.2);
   }
 
-  function addFloat(x, y, text, color, scale) {
-    const fl = state.floats.length >= 30 ? state.floats.shift() : {};
-    fl.x = x; fl.y = y; fl.text = text; fl.color = color; fl.scale = scale || 1; fl.life = 0.85; fl.maxLife = 0.85;
+  function addFloat(x, y, text, color, scale, mergeKey) {
+    const now = state.elapsed || 0;
+    const sc = scale || 1;
+    const isCrit = sc >= 1.15 || /暴擊|爆頭|BREAK|破防|打斷/.test(text || '');
+    // Throttle & merge high-frequency tick damage (tesla / burn / chain)
+    if (mergeKey) {
+      for (let i = state.floats.length - 1; i >= 0; i--) {
+        const ex = state.floats[i];
+        if (ex.mergeKey === mergeKey && (now - (ex.bornAt || 0)) <= 0.22) {
+          const mNew = String(text || '').match(/-(\d+)/);
+          const mOld = String(ex.text || '').match(/-(\d+)/);
+          if (mNew && mOld) {
+            const sum = parseInt(mOld[1], 10) + parseInt(mNew[1], 10);
+            ex.text = String(ex.text).replace(/-\d+/, '-' + sum);
+          } else {
+            ex.text = text;
+          }
+          ex.life = 0.45;
+          ex.maxLife = 0.45;
+          ex.bornAt = now;
+          return;
+        }
+      }
+    }
+    // Offset away from crosshair center so central aiming view remains clear
+    const cx = W * 0.5, cy = H * 0.5;
+    if (Math.hypot(x - cx, y - cy) < 52) {
+      x += (x < cx ? -42 : 42);
+      y -= 24;
+    }
+    const fl = state.floats.length >= 6 ? state.floats.shift() : {};
+    fl.x = x; fl.y = y; fl.text = text; fl.color = color;
+    fl.scale = sc; fl.isCrit = isCrit;
+    fl.life = 0.45; fl.maxLife = 0.45;
+    fl.mergeKey = mergeKey || null;
+    fl.bornAt = now;
     state.floats.push(fl);
-    if (isOnlineHost() && net.pendingFloats.length < 10) {
-      net.pendingFloats.push([+(x / Math.max(1, W)).toFixed(3), +(y / Math.max(1, H)).toFixed(3), text, color || '#fff', +(scale || 1).toFixed(2)]);
+    if (isOnlineHost() && net.pendingFloats.length < 6) {
+      net.pendingFloats.push([+(x / Math.max(1, W)).toFixed(3), +(y / Math.max(1, H)).toFixed(3), text, color || '#fff', +sc.toFixed(2)]);
     }
   }
   function addShockwave(x, y, maxR, color, life, lineWidth) {
@@ -5916,6 +5982,7 @@ const GAME_ASSETS = {
     state.slowMoTimer = 0; state.slowMoScale = 1.0; state.slowMoMode = ''; state.bossRageZoomTimer = 0; state.bossRageBannerTimer = 0; state.lightningScreenFlash = 0; state.justGuardBannerTimer = 0; state.scp500Used = false;
     state.reviveCount = 0; state.continueTimer = 0; state.continueLastSec = 10;
     state.flashlightFlickerTimer = 0; state.stalkerAmbushDone = false; state.stalkerAlertTimer = 0; state.ambientSubTimer = 8.5;
+    state.clawSlashTimer = 0; state.dreadIntensity = 0; state.heartbeatTimer = 0.9; state.dreadFlickerCd = 1.5;
     state.hordeRampage = { active: false, doneInStage: false, remaining: 0, total: 0, bannerTimer: 0 };
     state.hsStreak = 0; state.barrelKills = 0; state.perfectDodges = 0; state.routeLog = []; state.seenTips = {};
     const rushRoute = (settings.bossRushRoute === 'abyss') ? 'abyss' : 'standard';
@@ -6063,6 +6130,25 @@ const GAME_ASSETS = {
   }
 
   // ---------- Spawners ----------
+  // v12.4 Classic light-gun face-lunge & armored torso classification helpers
+  const LUNGE_CAPABLE_KEYS = new Set([
+    'zmb_hound', 're_bio_hound', 'hz_fps_mutant_hound',
+    'hz_fps_crawler_licker', 're_claw_stalker', 'e_scp939',
+    'zmb_runner', 'hotd_crawling_ghoul', 'e_scp1048', 'e_scp053', 're_mob_train_swarm',
+    're_mob_hive_hunter_beta', 're_spider_mutant', 'e_scp3199'
+  ]);
+  const ARMORED_UNIT_KEYS = new Set([
+    're_mob_riot_shield_zmb', 're_mob_crypt_armor', 'hotd_riot_juggernaut',
+    're_armored_swat_zmb', 'hz_fps_swat_zombie', 'zmb_hazmat', 'hz_fps_hazmat_toxic',
+    'e_scp173', 'e_scp079', 'e_scp610', 'hotd_axe_executioner', 're_elite_parasite_knight'
+  ]);
+  function isLungeCapable(e) {
+    return !!e && !e.isBoss && LUNGE_CAPABLE_KEYS.has(e.key);
+  }
+  function isArmoredUnit(e) {
+    return !!e && (ARMORED_UNIT_KEYS.has(e.key) || (e.isBoss && !e.partBroken));
+  }
+
   function spawnEnemy(key, customNx, customZ) {
     const def = SCP_DEFS[key];
     if (!def) return null;
@@ -6092,16 +6178,18 @@ const GAME_ASSETS = {
       uid: nextUid++, key, spriteKey: def.spriteKey || key, expRefKey: def.expRefKey || null, packSource: def.packSource || null, packRefKey: def.packRefKey || null, dualBullseye: !!def.dualBullseye, dmgSprite: def.dmgSprite || null, breakText: def.breakText || '裝甲部位破壞！',
       partBroken: false, name: def.name, tier,
       hp: maxHp, maxHp, displayHp: maxHp, phase2Triggered: false,
-      spd: def.spd * diffSpd * (isBoss ? 1.0 : 1.55) * coopSpdMult * reSpdMult,
+      spd: def.spd * diffSpd * (isBoss ? 1.15 : 2.25) * coopSpdMult * reSpdMult,
       dmg: scaledDmg, score: def.score,
       size: def.size, sway: def.sway, ability: def.ability, isBoss,
       nx, baseNx: nx, z, phaseT: Math.random() * 6.28,
       hitFlash: 0, stunTimer: 0, burnTimer: 0, freezeTimer: 0,
-      raged: false, abilityCd: isBoss ? 1.65 : (1.1 + Math.random() * 0.9),
-      throwCd: isBoss ? 3.1 : (isCounterUnit ? (0.65 + Math.random() * 0.5) : 99),
-      chargeCd: isCounterUnit ? (0.55 + Math.random() * 0.45) : 99,
-      attackCd: (!isBoss && !isCounterUnit) ? (0.75 + Math.random() * 0.55) : 99,
+      raged: false, abilityCd: isBoss ? 0.95 : (0.45 + Math.random() * 0.35),
+      throwCd: isBoss ? 1.80 : (isCounterUnit ? (0.28 + Math.random() * 0.22) : 99),
+      chargeCd: isCounterUnit ? (0.24 + Math.random() * 0.20) : 99,
+      attackCd: (!isBoss && !isCounterUnit) ? (0.30 + Math.random() * 0.25) : 99,
       pounceFlash: 0,
+      lungeState: null,
+      lungeDone: false,
       chargeRing: null, // Active Elite/Epic interruptible counter-attack ring {hp, maxHp, timer, maxTime}
       counterType: (!isBoss && (tier === 'elite' || tier === 'epic')) ? (
         (key === 'e_scp173' || key === 'e_scp106' || key === 'e_scp2521' || key === 'e_scp1471') ? 'teleport' :
@@ -6392,7 +6480,7 @@ const GAME_ASSETS = {
   function showTipOnce(id, text) {
     if (state.seenTips[id]) return;
     state.seenTips[id] = true;
-    showRadio('💡 戰術提示：' + text, 3.0);
+    pushCombatFeed('💡 ' + text, '#fde047');
   }
 
   // Fix #1: Shootable Environmental Explosive / Cryo Barrel (Scarlet Dawn style!)
@@ -6863,7 +6951,7 @@ const GAME_ASSETS = {
   function damagePlayer(amount, sourceName, isSlash) {
     if (settings.godMode || state.phase !== 'playing') return;
     if (state.p1.shieldTimer > 0 || state.p2.shieldTimer > 0) {
-      addFloat(W * 0.5, H * 0.52, '🛡 護盾格擋 ' + (sourceName || '') + '！', '#38bdf8', 1.15);
+      pushCombatFeed('🛡 護盾格擋 ' + (sourceName || ''), '#38bdf8');
       return;
     }
     if (state.p1.justGuardInvuln > 0 || state.p2.justGuardInvuln > 0) {
@@ -6880,9 +6968,9 @@ const GAME_ASSETS = {
       const reduced = Math.max(1, Math.round(amount * 0.30));
       state.hp = Math.max(0, state.hp - reduced);
       state.hurtFlash = 0.18;
-      state.hitInvulnTimer = settings.campaign === 'raccoon' ? 0.45 : 0.30;
+      state.hitInvulnTimer = 0.30;
       AudioEngine.sfxReload();
-      addFloat(W * 0.5, H * 0.48, '🛡 掩護減傷 -' + reduced + ' HP', '#34d399', 1.15);
+      pushCombatFeed('🛡 掩護減傷 -' + reduced + ' HP', '#34d399');
       if (state.hp <= 0) {
         if (tryScp500Revive()) return;
         openContinueModal();
@@ -6891,7 +6979,7 @@ const GAME_ASSETS = {
       return;
     }
     state.hp = Math.max(0, state.hp - amount);
-    state.hitInvulnTimer = settings.campaign === 'raccoon' ? 0.75 : 0.45;
+    state.hitInvulnTimer = 0.45;
     state.combo = 0; state.comboTimer = 0;
     state.hurtFlash = 0.42;
     if (isSlash) state.slashFxTimer = 0.45;
@@ -7065,21 +7153,22 @@ const GAME_ASSETS = {
           if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
           let herbNote = '';
           if (settings.campaign === 'raccoon' && state.hp < state.maxHp * 0.8) {
-            state.hp = Math.min(state.maxHp, state.hp + 8);
-            herbNote = ' 🌿+8HP';
+            state.hp = Math.min(state.maxHp, state.hp + 4);
+            herbNote = ' 🌿+4HP';
           }
-          addFloat(pos.x, pos.y - 12, (g1 ? ('彈藥箱！' + g1.name + ' +' + g1.amt) : '彈藥箱！主武已滿') + herbNote, '#fbbf24', 1.2);
+          pushCombatFeed((g1 ? ('彈藥箱！' + g1.name + ' +' + g1.amt) : '彈藥箱！主武已滿') + herbNote, '#fbbf24');
           if (settings.campaign === 'raccoon' && Math.random() < 0.45) {
             grantRandomReWeaponMod('金光軍火箱');
           }
         } else if (c.kind === 'hp') {
-          state.hp = Math.min(state.maxHp, state.hp + 28);
+          const hpGain = settings.campaign === 'raccoon' ? 16 : 28;
+          state.hp = Math.min(state.maxHp, state.hp + hpGain);
           if (settings.campaign === 'raccoon' && AudioEngine.sfxReHerbHeal) AudioEngine.sfxReHerbHeal();
-          addFloat(pos.x, pos.y - 12, (settings.campaign === 'raccoon' ? '草藥／噴霧 +28 HP!' : '醫療箱 +28 HP!'), '#34d399', 1.15);
+          pushCombatFeed((settings.campaign === 'raccoon' ? `草藥／噴霧 +${hpGain} HP` : `醫療箱 +${hpGain} HP`), '#34d399');
         } else if (c.kind === 'grenade') {
           state.flashTimer = 0.22; triggerShake(12, 0.28); AudioEngine.sfxBreak();
           spawnVfxSprite('vfx_fire_explosion', pos.x, pos.y, 260, 0.44, 0.8);
-          addFloat(pos.x, pos.y - 16, '💣 高爆手雷全場轟炸！', '#fb923c', 1.35);
+          pushCombatFeed('💣 高爆手雷全場轟炸！', '#fb923c');
           for (let j = 0; j < state.enemies.length; j++) {
             const en = state.enemies[j];
             en.hp -= en.isBoss ? 190 : 145;
@@ -7152,15 +7241,24 @@ const GAME_ASSETS = {
           spawnVfxSprite('vfx_fire_explosion', pos.x, pos.y - bh * 0.45, 250 * pos.scale, 0.45, 0.6);
           const flameBoost = (w.burn || w.blast) ? (1.55 + state.perks.synergyBonus * 0.5) : 1.0;
           if (flameBoost > 1.0) state.synergyTriggers++;
-          addFloat(pos.x, pos.y - bh, flameBoost > 1.0 ? '🔥💥 烈焰連鎖爆燃！' : '💥 高爆燃料桶引爆！', '#fb923c', 1.45);
+          pushCombatFeed(flameBoost > 1.0 ? '🔥💥 烈焰連鎖爆燃！' : '💥 高爆燃料桶引爆！', '#fb923c');
+          const isHorde = !!(state.hordeRampage && state.hordeRampage.active) || state.enemies.length >= 6;
           let blastKills = 0;
           for (let j = 0; j < state.enemies.length; j++) {
             const en = state.enemies[j];
             const wasAlive = en.hp > 0;
-            en.hp -= Math.round((en.isBoss ? 220 : 155) * flameBoost);
+            let bDmg = Math.round((en.isBoss ? 220 : 155) * flameBoost);
+            if (isHorde && !en.isBoss) {
+              bDmg = Math.min(bDmg, Math.round(en.maxHp * 0.65));
+            }
+            en.hp -= bDmg;
             en.burnTimer = Math.max(en.burnTimer, flameBoost > 1.0 ? 5.0 : 3.0);
             en.hitFlash = 0.22;
-            if (!en.isBoss) en.z = Math.max(0.06, en.z - 0.16);
+            if (!en.isBoss) en.z = Math.max(0.06, en.z - 0.14);
+            if (isHorde && en.hp > 0 && !en.raged) {
+              en.raged = true;
+              en.spd *= 1.12;
+            }
             if (wasAlive && en.hp <= 0) blastKills++;
           }
           if (blastKills >= 2) {
@@ -7205,14 +7303,14 @@ const GAME_ASSETS = {
               tr.state = 'falling';
               tr.vy = -4.0;
               AudioEngine.sfxShieldBreak();
-              addFloat(x, y - 16, '✂️ 吊索切斷！貨櫃墜落！', '#fde047', 1.25);
+              pushCombatFeed('✂️ 吊索切斷！貨櫃墜落！', '#fde047');
             } else {
               tr.state = 'active';
               tr.activeTimer = 3.0;
               tr.tickTimer = 0;
               AudioEngine.sfxTeslaArc();
               triggerEdgePulse('#38bdf8', 0.45);
-              addFloat(x, y - 16, '⚡ 高壓電網啟動！3秒連鎖感電！', '#38bdf8', 1.35);
+              pushCombatFeed('⚡ 高壓電網啟動！3 秒連鎖感電', '#38bdf8');
               showMedal('⚡ 高壓電網啟動！');
             }
           }
@@ -7325,38 +7423,77 @@ const GAME_ASSETS = {
             state.eliteBreaks++;
             state.score += 450; player.score += 450;
             player.skillCharge = Math.min(100, player.skillCharge + 14);
-            state.hp = Math.min(state.maxHp, state.hp + 8);
+            const eliteHeal = settings.campaign === 'raccoon' ? 4 : 8;
+            state.hp = Math.min(state.maxHp, state.hp + eliteHeal);
             const ringGain = (Math.random() < 0.42) ? grantRandomSecondaryAmmo(player, 1, 2) : null;
             AudioEngine.sfxBreak();
             addParticles(rx, ry, wasTp ? '#c084fc' : '#34d399', 16);
             const ammoTag = ringGain ? (' · ' + ringGain.name + '+' + ringGain.amt) : '';
-            addFloat(box.cx, box.y - 18, (wasTp ? '⚡ 瞬移打斷！+8HP' : '💥 衝鋒倒地！+8HP') + ammoTag, wasTp ? '#e879f9' : '#34d399', 1.32);
+            pushCombatFeed((wasTp ? `⚡ 瞬移打斷！+${eliteHeal}HP` : `💥 衝鋒倒地！+${eliteHeal}HP`) + ammoTag, wasTp ? '#e879f9' : '#34d399');
           }
           if (!isAoE && !w.pierce && !isOd) break;
         }
       }
 
-      // 4b. Body / Headshot Hitbox
+      // 4a-3. v12.4 Classic Light-Gun Face-Lunge Weakpoint Interrupt!
+      if (!e.isBoss && e.lungeState) {
+        const ls = e.lungeState;
+        const lPad = w.radius * 0.72 + 28;
+        if (x >= box.x - lPad && x <= box.x + box.w + lPad && y >= box.y - lPad && y <= box.y + box.h + lPad) {
+          const lDmg = Math.round(w.dmg * dmgMult * 2.0 * execMult);
+          ls.hp -= lDmg;
+          e.hp -= lDmg;
+          e.hitFlash = 0.16;
+          player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fde047';
+          AudioEngine.sfxBullseye();
+          addParticles(x, y, '#fde047', 10);
+          addFloat(x, y - 14, '撲擊弱點 -' + lDmg + '!', '#fde047', 1.25);
+          hitAny = true;
+          if (ls.hp <= 0) {
+            e.lungeState = null;
+            e.lungeDone = true;
+            e.z = 0.45;
+            e.stunTimer = 1.6;
+            state.hitstopTimer = Math.max(state.hitstopTimer, 0.048);
+            state.eliteBreaks++;
+            state.score += 300; player.score += 300;
+            AudioEngine.sfxBreak();
+            addParticles(box.cx, box.y + box.h * 0.4, '#38bdf8', 16);
+            pushCombatFeed('🛡 成功擊退【' + e.name + '】貼臉撲咬！+300', '#38bdf8');
+          }
+          if (!isAoE && !w.pierce && !isOd) break;
+        }
+      }
+
+      // 4b. Body / Headshot Hitbox (with v12.4 Armored Torso 35% Mitigation)
       const pad = w.radius * 0.56 * beamPadMul;
       if (x >= box.x - pad && x <= box.x + box.w + pad && y >= box.y - pad && y <= box.y + box.h + pad * 0.5) {
         const isHead = (y <= box.y + box.h * 0.34) || player.critTimer > 0;
         let dmg = Math.round(w.dmg * dmgMult * (e.isBoss && e.bossAnim === 'stagger' ? 1.35 : 1.0) * (e.isBoss && e.partBroken ? 1.2 : 1.0));
         if (isHead) {
-          dmg = Math.round(dmg * (player.op.hsMult + state.perks.hsBonus + reModHsBonus) * (w.magnumCrit || 1.0) * execMult);
+          const hsScale = Math.max(1.0, Math.min(2.2, player.op.hsMult + state.perks.hsBonus + reModHsBonus));
+          dmg = Math.round(dmg * hsScale * (w.magnumCrit || 1.0) * execMult);
           spawnVfxSprite('vfx_crit_slash', x, y, w.magnumCrit ? 132 : 96, 0.24, 1.6);
           state.headshots++;
           state.hsStreak++;
           player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fb7185';
           state.hitstopTimer = Math.max(state.hitstopTimer, 0.035);
-          if (!e.isBoss) { e.z = Math.max(0.05, e.z - 0.055); e.stunTimer = Math.max(e.stunTimer, 0.22); }
+          if (!e.isBoss) { e.z = Math.max(0.05, e.z - 0.055); e.stunTimer = Math.max(e.stunTimer, 0.32); }
           AudioEngine.sfxHeadshot();
           addShockwave(x, y, 58, apHollowLv > 0 ? '#ff5a1f' : '#fb7185', 0.20, 4);
-          addFloat(x, y - 16, '爆頭 -' + dmg + '!', '#fb7185', 1.15);
+          addFloat(x, y - 16, '爆頭 -' + dmg + '!', '#fb7185', 1.25);
           addParticles(x, y, apHollowLv > 0 ? '#ff5a1f' : '#f43f5e', apHollowLv > 0 ? 12 : 8);
           if (state.hsStreak > 0 && state.hsStreak % 3 === 0) {
             state.score += 300; player.score += 300;
             showMedal('🎯 神槍手 ' + state.hsStreak + ' 連爆頭 +300！');
           }
+        } else if (isArmoredUnit(e)) {
+          state.hsStreak = 0;
+          dmg = Math.max(1, Math.round(dmg * 0.35));
+          player.hitMarkerTimer = 0.11; player.hitMarkerCol = '#94a3b8';
+          if (AudioEngine.sfxArmorClink) AudioEngine.sfxArmorClink();
+          addFloat(x, y - 10, '🛡 彈開 -' + dmg, '#94a3b8', 0.95);
+          addParticles(x, y, '#cbd5e1', 8);
         } else {
           state.hsStreak = 0;
           player.hitMarkerTimer = 0.12; player.hitMarkerCol = '#ffffff';
@@ -7434,7 +7571,7 @@ const GAME_ASSETS = {
             if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
               ThreeEngine.spawnImpactSparks3D({ nx: jt.nx, z: jt.z, yMeters: 1.4 }, 'spark', '#38bdf8');
             }
-            addFloat(jbox.cx, jbox.y - 6, '⚡ 鏈跳 -' + jumpDmg, '#c084fc', 0.9);
+            addFloat(jbox.cx, jbox.y - 6, '⚡ 鏈跳 -' + jumpDmg, '#c084fc', 0.9, 'chain');
           }
         }
         if (w.burn) e.burnTimer = 4.5;
@@ -7497,11 +7634,12 @@ const GAME_ASSETS = {
           }
           if (state.perks.vampHeal > 0) state.hp = Math.min(state.maxHp, state.hp + state.perks.vampHeal);
           if (e.tier === 'epic') {
-            state.hp = Math.min(state.maxHp, state.hp + 10);
+            const epicHeal = settings.campaign === 'raccoon' ? 5 : 10;
+            state.hp = Math.min(state.maxHp, state.hp + epicHeal);
             if (killerPlayer) killerPlayer.skillCharge = Math.min(100, killerPlayer.skillCharge + 18);
-            addFloat(box.cx, box.y + box.h * 0.14, g1 ? ('🟣 史詩擊殺！' + g1.name + '+' + g1.amt + ' +10HP') : '🟣 史詩擊殺！+10HP', '#e879f9', 1.25);
+            pushCombatFeed(g1 ? (`🟣 史詩擊殺！${g1.name}+${g1.amt} +${epicHeal}HP`) : (`🟣 史詩擊殺！+${epicHeal}HP`), '#e879f9');
           } else if (g1) {
-            addFloat(box.cx, box.y + box.h * 0.18, '⭐ 菁英掉落 ' + g1.name + ' +' + g1.amt, '#fbbf24', 1.08);
+            pushCombatFeed('⭐ 菁英掉落 ' + g1.name + ' +' + g1.amt, '#fbbf24');
           }
         }
         addParticles(box.cx, box.y + box.h * 0.5, e.isBoss ? '#fbbf24' : (e.tier === 'epic' ? '#e879f9' : (e.tier === 'elite' ? '#fbbf24' : '#38bdf8')), e.isBoss ? 22 : (e.tier === 'epic' ? 18 : (e.tier === 'elite' ? 12 : 8)));
@@ -7539,7 +7677,7 @@ const GAME_ASSETS = {
           if (settings.mode === 'boss_rush' && state.bossRush.active) {
             const br = state.bossRush;
             br.defeated = Math.min(br.total, br.defeated + 1);
-            const healAmt = Math.round(state.maxHp * 0.35);
+            const healAmt = Math.round(state.maxHp * (settings.campaign === 'raccoon' ? 0.22 : 0.35));
             state.hp = Math.min(state.maxHp, state.hp + healAmt);
             [state.p1, state.p2].forEach((pl) => { pl.mgMag = pl.maxMag; pl.reloading = 0; });
             const bossMerit = Math.round(Math.max(80, Math.round(e.score / 30)) * 2 * state.perks.scoreMult);
@@ -7885,6 +8023,36 @@ const GAME_ASSETS = {
     }
     if (state.skillBannerTimer > 0) state.skillBannerTimer = Math.max(0, state.skillBannerTimer - dt);
     if (state.slashFxTimer > 0) state.slashFxTimer = Math.max(0, state.slashFxTimer - dt);
+    if (state.clawSlashTimer > 0) state.clawSlashTimer = Math.max(0, state.clawSlashTimer - dt);
+    // v12.4 Horror Psychological Pressure (close enemy or HP < 45%): dread vignette + accelerating heartbeat + 0.12s flicker
+    {
+      let nearDanger = false;
+      for (let i = 0; i < state.enemies.length; i++) {
+        const en = state.enemies[i];
+        if (en.hp > 0 && (en.z >= 0.68 || !!en.lungeState)) { nearDanger = true; break; }
+      }
+      const lowHp = state.hp > 0 && (state.hp / Math.max(1, state.maxHp)) < 0.45;
+      const targetDread = (nearDanger || lowHp) ? (lowHp && nearDanger ? 1.0 : (lowHp ? 0.85 : 0.68)) : 0;
+      const prevDread = state.dreadIntensity || 0;
+      state.dreadIntensity = targetDread > prevDread
+        ? Math.min(targetDread, prevDread + dt * 2.2)
+        : Math.max(targetDread, prevDread - dt * 1.1);
+      if (state.phase === 'playing' && state.dreadIntensity > 0.15) {
+        state.heartbeatTimer = (state.heartbeatTimer || 0) - dt;
+        if (state.heartbeatTimer <= 0) {
+          if (AudioEngine.sfxHeartbeat) AudioEngine.sfxHeartbeat(state.dreadIntensity);
+          state.heartbeatTimer = Math.max(0.42, 0.95 - state.dreadIntensity * 0.50);
+        }
+        state.dreadFlickerCd = (state.dreadFlickerCd || 0) - dt;
+        if (state.dreadFlickerCd <= 0) {
+          if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerFlashlightFlicker) {
+            ThreeEngine.triggerFlashlightFlicker(0.12);
+          }
+          state.flashlightFlickerTimer = Math.max(state.flashlightFlickerTimer || 0, 0.12);
+          state.dreadFlickerCd = 2.6 + Math.random() * 2.8;
+        }
+      }
+    }
     if (state.flashTimer > 0) state.flashTimer = Math.max(0, state.flashTimer - dt);
     if (state.hurtFlash > 0) state.hurtFlash = Math.max(0, state.hurtFlash - dt);
     if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
@@ -8074,17 +8242,25 @@ const GAME_ASSETS = {
           tr.tickTimer = 0.35;
           let shocked = 0;
           const owner = tr.ownerPlayer || state.p1;
+          const isHordeTesla = !!(state.hordeRampage && state.hordeRampage.active) || state.enemies.length >= 6;
           for (let j = 0; j < state.enemies.length; j++) {
             const en = state.enemies[j];
             if (en.hp <= 0) continue;
             if (Math.abs(en.z - tr.z) <= 0.42 || !!en.chargeRing) {
-              const sd = en.isBoss ? 55 : ((en.tier === 'elite' || en.tier === 'epic') ? 72 : 58);
+              let sd = en.isBoss ? 55 : ((en.tier === 'elite' || en.tier === 'epic') ? 72 : 58);
+              if (isHordeTesla && !en.isBoss) {
+                sd = Math.min(sd, Math.round(en.maxHp * 0.22));
+              }
               en.hp -= sd;
               en.hitFlash = 0.16;
               en.chargeRing = null;
-              en.stunTimer = Math.max(en.stunTimer, en.isBoss ? 0.5 : 1.5);
+              en.stunTimer = Math.max(en.stunTimer, en.isBoss ? 0.5 : 1.1);
+              if (isHordeTesla && en.hp > 0 && !en.raged) {
+                en.raged = true;
+                en.spd *= 1.12;
+              }
               const ebox = getEnemyBox(en);
-              addFloat(ebox.cx, ebox.y - 8, '⚡ 感電麻痺 -' + sd, '#38bdf8', 0.95);
+              addFloat(ebox.cx, ebox.y - 8, '⚡ 感電 -' + sd, '#38bdf8', 0.9, 'tesla');
               if (state.beams.length >= 20) state.beams.shift();
               state.beams.push({
                 x1: W * (tr.switchSide > 0 ? 0.85 : 0.15), y1: H * 0.5,
@@ -8179,7 +8355,7 @@ const GAME_ASSETS = {
       if (e.freezeTimer > 0) e.freezeTimer -= sdt;
       if (e.stunTimer > 0) {
         e.stunTimer -= sdt;
-        if (e.isBoss && e.stunTimer <= 0) { e.bossAnim = 'advance'; e.lungeOffset = 0; e.redRushTimer = 0; e.abilityCd = e.phase2Triggered ? 1.15 : 1.55; }
+        if (e.isBoss && e.stunTimer <= 0) { e.bossAnim = 'advance'; e.lungeOffset = 0; e.redRushTimer = 0; e.abilityCd = e.phase2Triggered ? 0.68 : 0.95; }
         continue;
       }
 
@@ -8285,15 +8461,15 @@ const GAME_ASSETS = {
           if (e.animTimer <= 0) {
             e.bossAnim = 'advance';
             e.lungeOffset = 0;
-            e.abilityCd = e.phase2Triggered ? 1.30 : 1.80;
+            e.abilityCd = e.phase2Triggered ? 0.72 : 1.05;
           }
         } else {
-          // High-frequency alternating red interrupt bullseyes & full-screen red rush
+          // v12.4 High-frequency alternating red interrupt bullseyes & mandatory cover full-screen red rush
           e.abilityCd -= esdt;
-          if (e.abilityCd <= 0 && e.z >= 0.22) {
+          if (e.abilityCd <= 0 && e.z >= 0.18) {
             const doRush = e.lastBossMove === 'windup'
               ? true
-              : (e.lastBossMove === 'red_rush' ? false : Math.random() < (e.phase2Triggered ? 0.52 : 0.45));
+              : (e.lastBossMove === 'red_rush' ? false : Math.random() < (e.phase2Triggered ? 0.56 : 0.48));
             if (doRush) {
               startBossRedRush(e);
             } else {
@@ -8304,18 +8480,43 @@ const GAME_ASSETS = {
             }
           }
           e.throwCd -= esdt;
-          const maxBossProj = e.phase2Triggered ? 5 : 3;
-          if (e.throwCd <= 0 && e.z >= 0.24 && state.projectiles.length < maxBossProj) {
+          const maxBossProj = e.phase2Triggered ? 6 : 4;
+          if (e.throwCd <= 0 && e.z >= 0.20 && state.projectiles.length < maxBossProj) {
             spawnBossProjectile(e);
-            e.throwCd = e.phase2Triggered ? (2.1 + Math.random() * 0.7) : (3.2 + Math.random() * 1.1);
+            e.throwCd = e.phase2Triggered ? (1.25 + Math.random() * 0.45) : (1.85 + Math.random() * 0.60);
           }
         }
       } else {
+        // v12.4 Classic Light-Gun Face-Lunge (Lunge): sprint toward camera with 1.1s countdown!
+        if (e.lungeState) {
+          e.lungeState.timer -= esdt;
+          e.z = Math.min(0.94, e.z + esdt * 1.15);
+          e.nx += (0 - e.nx) * Math.min(1, esdt * 4.5);
+          e.baseNx = e.nx;
+          if (e.lungeState.timer <= 0) {
+            e.lungeState = null;
+            e.lungeDone = true;
+            state.clawSlashTimer = 0.55;
+            if (AudioEngine.sfxLungeBite) AudioEngine.sfxLungeBite();
+            damagePlayer(Math.round(e.dmg * 1.45), e.name + ' 貼臉撲咬', true);
+            pushCombatFeed('🩸 遭【' + e.name + '】貼臉撲咬重創！', '#f43f5e');
+            e.z = 0.50;
+          }
+          continue;
+        }
+        if (isLungeCapable(e) && !e.lungeDone && !e.chargeRing && e.stunTimer <= 0 && e.z >= 0.52 && e.z < 0.88) {
+          const lHp = Math.max(40, Math.round(e.maxHp * 0.45));
+          e.lungeState = { timer: 1.1, maxTime: 1.1, hp: lHp, maxHp: lHp };
+          e.pounceFlash = 0.5;
+          AudioEngine.sfxBlink();
+          pushCombatFeed('⚠️【' + e.name + '】貼臉撲擊！快射爆弱點！', '#fb7185');
+          continue;
+        }
         if (e.ability === 'blink') {
           e.abilityCd -= esdt;
           if (e.abilityCd <= 0) {
             e.z += 0.25; e.baseNx = Math.max(-0.78, Math.min(0.78, e.baseNx + (Math.random() - 0.5) * 0.76));
-            e.nx = e.baseNx; e.abilityCd = 1.12; AudioEngine.sfxScp173Scrape(); AudioEngine.sfxBlink();
+            e.nx = e.baseNx; e.abilityCd = 0.78; AudioEngine.sfxScp173Scrape(); AudioEngine.sfxBlink();
           }
         } else {
           e.z += e.spd * esdt;
@@ -8325,85 +8526,80 @@ const GAME_ASSETS = {
           if (e.abilityCd <= 0 && state.enemies.length < maxOnScreen + 1) {
             const sumKey = settings.campaign === 'raccoon' ? 're_mob_hospital_patient' : 'e_scp0492';
             spawnEnemy(sumKey, Math.max(-0.8, Math.min(0.8, e.nx + (Math.random() < 0.5 ? -0.25 : 0.25))), Math.max(0.08, e.z - 0.05));
-            e.abilityCd = 2.4;
+            e.abilityCd = 1.9;
           }
         } else if (e.ability === 'decoy') {
           e.abilityCd -= esdt;
           if (e.abilityCd <= 0 && state.enemies.length < maxOnScreen + 1) {
             const decKey = settings.campaign === 'raccoon' ? 're_mob_subway_spark' : 'e_decoy';
             spawnEnemy(decKey, Math.max(-0.8, Math.min(0.8, -e.nx)), Math.max(0.1, e.z));
-            e.abilityCd = 2.2;
+            e.abilityCd = 1.7;
           }
         }
-        // v10.0 Common mobs actively fire red energy bolts or lunge-pounce upon reaching range
-        if (e.tier === 'common' && e.z >= 0.42 && e.z < 0.88) {
+        // v12.4 Aggressive common mobs attack earlier (z >= 0.24) with 45% shorter cooldowns
+        if (e.tier === 'common' && e.z >= 0.24 && e.z < 0.88) {
           e.attackCd -= esdt;
           if (e.attackCd <= 0) {
-            if (e.z >= 0.68) {
-              e.z = Math.min(0.96, e.z + 0.18);
+            if (e.z >= 0.62) {
+              e.z = Math.min(0.96, e.z + 0.20);
               e.pounceFlash = 0.35;
               AudioEngine.sfxBlink();
-              e.attackCd = 1.55 + Math.random() * 0.65;
-            } else if (state.projectiles.length < 5) {
+              e.attackCd = 0.85 + Math.random() * 0.35;
+            } else if (state.projectiles.length < 6) {
               spawnMobRedBolt(e);
-              e.attackCd = 1.75 + Math.random() * 0.75;
+              e.attackCd = 0.95 + Math.random() * 0.40;
             } else {
-              e.attackCd = 0.65;
+              e.attackCd = 0.38;
             }
           }
         }
-        // v10.0 High-Frequency Active Counter-Attacking Elite & Epic Archetypes
-        if ((e.tier === 'elite' || e.tier === 'epic') && e.z >= 0.14 && e.z < 0.86) {
+        // v12.4 High-Frequency Active Counter-Attacking Elite & Epic Archetypes (45% shorter CDs)
+        if ((e.tier === 'elite' || e.tier === 'epic') && e.z >= 0.12 && e.z < 0.86) {
           if (e.chargeRing) {
             e.chargeRing.timer -= esdt;
             if (e.chargeRing.timer <= 0) {
               const cKind = e.chargeRing.kind;
               e.chargeRing = null;
               if (cKind === 'teleport') {
-                // Failed to interrupt teleport -> blink right in front of camera & claw swipe!
                 e.z = 0.88;
                 e.baseNx = Math.max(-0.42, Math.min(0.42, (Math.random() - 0.5) * 0.6));
                 e.nx = e.baseNx;
                 AudioEngine.sfxBlink();
-                damagePlayer(Math.round((e.tier === 'epic' ? 16 : 12) * (settings.campaign === 'raccoon' ? 0.65 : 1.0)), e.name + ' 瞬移爪擊', true);
-                addFloat(W * 0.5, H * 0.42, '⚡ ' + e.name + ' 瞬移貼臉爪擊！', '#c084fc', 1.3);
+                damagePlayer(Math.round((e.tier === 'epic' ? 16 : 12) * (settings.campaign === 'raccoon' ? 0.78 : 1.0)), e.name + ' 瞬移爪擊', true);
+                pushCombatFeed('⚡ ' + e.name + ' 瞬移貼臉爪擊！', '#c084fc');
                 e.z = 0.52;
-                e.chargeCd = 1.45 + Math.random() * 0.65;
+                e.chargeCd = 0.80 + Math.random() * 0.35;
               } else {
-                // Failed to interrupt heavy charge -> lunge slam!
                 e.z = Math.min(0.92, e.z + 0.24);
-                damagePlayer(Math.round((e.tier === 'epic' ? 18 : 13) * (settings.campaign === 'raccoon' ? 0.65 : 1.0)), e.name + ' 蓄力重衝', true);
-                addFloat(W * 0.5, H * 0.42, '💥 ' + e.name + ' 蓄力重衝命中！', '#f43f5e', 1.3);
-                e.chargeCd = 1.55 + Math.random() * 0.7;
+                damagePlayer(Math.round((e.tier === 'epic' ? 18 : 13) * (settings.campaign === 'raccoon' ? 0.78 : 1.0)), e.name + ' 蓄力重衝', true);
+                pushCombatFeed('💥 ' + e.name + ' 蓄力重衝命中！', '#f43f5e');
+                e.chargeCd = 0.85 + Math.random() * 0.35;
               }
             }
           } else if (e.counterType === 'ranged') {
-            // Archetype 2: Ranged Projectile (SCP-079 / SCP-049 / SCP-939 Alpha / SCP-035)
             e.throwCd -= esdt;
-            if (e.throwCd <= 0 && state.projectiles.length < 5) {
+            if (e.throwCd <= 0 && state.projectiles.length < 6) {
               spawnEliteProjectile(e);
-              showTipOnce('elite_ranged', '遠程異常怪發射能量球／瘟疫彈！直接射爆可空中攔截＋回大招與補彈！');
-              e.throwCd = (e.tier === 'epic' ? 1.25 : 1.65) + Math.random() * 0.6;
+              showTipOnce('elite_ranged', '遠程異常怪發射能量球／瘟疫彈！直接射爆可空中攔截！');
+              e.throwCd = (e.tier === 'epic' ? 0.68 : 0.90) + Math.random() * 0.32;
             }
           } else if (e.counterType === 'teleport') {
-            // Archetype 1: Teleport Ambush (SCP-173 / SCP-106 / SCP-2521 / SCP-1471)
             e.chargeCd -= esdt;
-            if (e.chargeCd <= 0 && e.z >= 0.14) {
+            if (e.chargeCd <= 0 && e.z >= 0.12) {
               const rHp = e.tier === 'epic' ? 88 : 54;
-              e.chargeRing = { kind: 'teleport', hp: rHp, maxHp: rHp, timer: 2.1, maxTime: 2.1 };
-              e.chargeCd = 1.45 + Math.random() * 0.65;
+              e.chargeRing = { kind: 'teleport', hp: rHp, maxHp: rHp, timer: 1.85, maxTime: 1.85 };
+              e.chargeCd = 0.80 + Math.random() * 0.35;
               AudioEngine.sfxBlink();
-              showTipOnce('elite_tp', '⚡ 瞬移怪出現「瞬移預告圈」！準星拉過去打斷就硬直，否則會貼臉爪擊！');
+              showTipOnce('elite_tp', '瞬移怪出現「瞬移預告圈」！準星拉過去打斷就硬直！');
             }
           } else {
-            // Archetype 3: Heavy Charge (SCP-096 / SCP-076 / SCP-610 / SCP-457 / SCP-3199)
             e.chargeCd -= esdt;
-            if (e.chargeCd <= 0 && e.z >= 0.14) {
+            if (e.chargeCd <= 0 && e.z >= 0.12) {
               const rHp = e.tier === 'epic' ? 98 : 62;
-              e.chargeRing = { kind: 'charge', hp: rHp, maxHp: rHp, timer: 2.2, maxTime: 2.2 };
-              e.chargeCd = 1.55 + Math.random() * 0.7;
+              e.chargeRing = { kind: 'charge', hp: rHp, maxHp: rHp, timer: 1.95, maxTime: 1.95 };
+              e.chargeCd = 0.85 + Math.random() * 0.35;
               AudioEngine.sfxBossRoar();
-              showTipOnce('elite_charge', '💥 蓄力重衝怪全身亮紅光！點爆胸口打斷圈直接倒地暴擊！');
+              showTipOnce('elite_charge', '蓄力重衝怪全身亮紅光！點爆胸口打斷圈直接倒地暴擊！');
             }
           }
         }
@@ -9169,6 +9365,42 @@ const GAME_ASSETS = {
         ctx.fillText(tag, rx, ry - baseR - 9);
         ctx.restore();
       }
+      // v12.4 Face-Lunge Weakpoint & 1.1s Countdown Ring (zero shadowBlur)
+      if (!e.isBoss && e.lungeState) {
+        const ls = e.lungeState;
+        const rx = box.cx;
+        const ry = box.y + box.h * 0.36;
+        const baseR = Math.max(30, Math.min(72, box.w * 0.30));
+        const pctT = Math.max(0, ls.timer / ls.maxTime);
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(rx, ry, baseR * (1 + pctT * 0.65), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.28)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(rx, ry, baseR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(rx, ry, baseR - 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pctT);
+        ctx.stroke();
+        ctx.font = '900 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#020617';
+        const lTag = `撲擊 ${ls.timer.toFixed(1)}s 射爆!`;
+        ctx.strokeText(lTag, rx, Math.max(76, ry - baseR - 10));
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(lTag, rx, Math.max(76, ry - baseR - 10));
+        ctx.restore();
+      }
 
       // Giant Boss Multi-Ring Weakpoint Bullseyes! (Requirement #2)
       if (e.isBoss && e.bullseyes.length > 0) {
@@ -9683,8 +9915,9 @@ const GAME_ASSETS = {
     for (let i = 0; i < state.floats.length; i++) {
       const fl = state.floats[i];
       ctx.globalAlpha = Math.min(1, fl.life / fl.maxLife * 1.4);
-      ctx.font = '900 ' + Math.round(17 * fl.scale) + 'px sans-serif';
-      ctx.lineWidth = 4; ctx.strokeStyle = '#020617'; ctx.strokeText(fl.text, fl.x, fl.y);
+      const px = fl.isCrit ? 16 : 12;
+      ctx.font = '900 ' + px + 'px sans-serif';
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#020617'; ctx.strokeText(fl.text, fl.x, fl.y);
       ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
     }
     ctx.globalAlpha = 1;
@@ -9709,19 +9942,45 @@ const GAME_ASSETS = {
       ctx.restore();
     }
 
+    // v12.4 Lunge 3-Claw Vivid Crimson Slash Marks (zero shadowBlur)
+    if (state.clawSlashTimer > 0) {
+      const ca = Math.min(1, state.clawSlashTimer / 0.55);
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = ca * 0.92;
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = Math.max(12, Math.min(W, H) * 0.026);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.16, H * 0.10); ctx.lineTo(W * 0.74, H * 0.84);
+      ctx.moveTo(W * 0.28, H * 0.08); ctx.lineTo(W * 0.84, H * 0.78);
+      ctx.moveTo(W * 0.40, H * 0.07); ctx.lineTo(W * 0.92, H * 0.70);
+      ctx.stroke();
+      ctx.strokeStyle = '#fca5a5';
+      ctx.lineWidth = Math.max(3, Math.min(W, H) * 0.006);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.17, H * 0.11); ctx.lineTo(W * 0.73, H * 0.83);
+      ctx.moveTo(W * 0.29, H * 0.09); ctx.lineTo(W * 0.83, H * 0.77);
+      ctx.moveTo(W * 0.41, H * 0.08); ctx.lineTo(W * 0.91, H * 0.69);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (state.phase === 'playing' || state.phase === 'cutscene') {
       drawReticle(state.p1);
       if (settings.players === 2) drawReticle(state.p2);
     }
     if (state.flashTimer > 0) { ctx.fillStyle = 'rgba(248, 250, 252, ' + (state.flashTimer * 1.15).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
     if (state.hurtFlash > 0) { ctx.fillStyle = 'rgba(225, 29, 72, ' + (state.hurtFlash * 0.85).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (state.phase === 'playing' && state.hp > 0 && state.hp <= state.maxHp * 0.35) {
-      const pulse = 0.14 + 0.14 * Math.abs(Math.sin(state.elapsed * 5.2));
-      ctx.save();
-      ctx.strokeStyle = 'rgba(225, 29, 72, ' + pulse.toFixed(2) + ')';
-      ctx.lineWidth = Math.max(22, Math.min(W, H) * 0.055);
-      ctx.strokeRect(0, 0, W, H);
-      ctx.restore();
+    // v12.4 Dynamic Horror Psychological Pressure Crimson Vignette (close threat or HP < 45%)
+    if (state.phase === 'playing' && (state.dreadIntensity || 0) > 0.05) {
+      const di = state.dreadIntensity;
+      const pulse = 0.55 + 0.45 * Math.abs(Math.sin(state.elapsed * (3.2 + di * 3.8)));
+      const a = Math.min(0.56, di * 0.42 * pulse);
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.68);
+      grad.addColorStop(0, 'rgba(127, 29, 29, 0)');
+      grad.addColorStop(1, 'rgba(185, 28, 28, ' + a.toFixed(3) + ')');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
     }
     if (state.phase === 'playing' && (state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0)) {
       ctx.save();
@@ -10178,7 +10437,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v12.3 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v12.4 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -12029,7 +12288,7 @@ const GAME_ASSETS = {
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       try {
-        navigator.serviceWorker.register('./sw.js?v=12.3').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=12.4').catch(() => {});
       } catch (_e) {}
     }
 

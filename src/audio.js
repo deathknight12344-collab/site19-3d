@@ -1,4 +1,4 @@
-// SITE-19 v12.3 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
+// SITE-19 v12.4 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
 import TJK_BGM_V32, { createEngine as createV32Engine } from './bgm_library_v3.2.js';
 
 const BGM_V35_TRACKS = {
@@ -465,6 +465,23 @@ const AudioEngine = {
     this.playNoise(0.28, 2600, 0.28, 0, 'bandpass', 2.4);
     this.playTone(620, 220, 0.22, 'sawtooth', 0.18, 0.04);
     this.playNoise(0.22, 3400, 0.22, 0.12, 'highpass', 1.6);
+  },
+  // v12.4 Lunge Bite, Armor Deflection Clink, and Dynamic Heartbeat
+  sfxLungeBite() {
+    this.playNoise(0.18, 520, 0.42, 0, 'lowpass', 0.9);
+    this.playNoise(0.11, 2200, 0.30, 0.02, 'bandpass', 1.6);
+    this.playTone(135, 34, 0.24, 'sawtooth', 0.36, 0);
+    this.playTone(92, 28, 0.20, 'sine', 0.38, 0.06);
+  },
+  sfxArmorClink() {
+    this.playTone(2400, 1450, 0.065, 'triangle', 0.18, 0);
+    this.playTone(3650, 2100, 0.055, 'sine', 0.13, 0.01);
+    this.playNoise(0.04, 4200, 0.12, 0, 'highpass', 1.4);
+  },
+  sfxHeartbeat(intensity = 0.6) {
+    const vol = Math.min(0.42, Math.max(0.10, 0.12 + intensity * 0.28));
+    this.playTone(58, 36, 0.11, 'sine', vol, 0);
+    this.playTone(46, 30, 0.13, 'sine', vol * 0.78, 0.14);
   },
   sfxJustGuard() {
     this.playV3Sfx('sfx_shield_charge');

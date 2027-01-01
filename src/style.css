@@ -285,31 +285,59 @@
     animation: pulseBtn 0.42s infinite alternate;
   }
 
-  /* Tactical Radio Subtitle */
+  /* Tactical Radio Subtitle (v12.4 compact top-edge, frees center sightline) */
   #radioSub {
     position: absolute;
-    bottom: 88px;
+    top: calc(env(safe-area-inset-top, 0px) + 52px);
     left: 50%;
     transform: translateX(-50%);
     z-index: 22;
     pointer-events: none;
-    font-size: clamp(13px, 2vw, 17.5px);
-    font-weight: 900;
-    color: #ffffff;
-    text-shadow: 0 2px 0 #0369a1, 2px 0 0 #020617, -2px 0 0 #020617;
-    background: rgba(2, 12, 27, 0.74);
-    border-left: 4px solid #38bdf8;
-    border-right: 4px solid #38bdf8;
-    padding: 4px 16px;
-    border-radius: 6px;
+    font-size: clamp(11px, 1.5vw, 13px);
+    font-weight: 800;
+    color: #f8fafc;
+    background: rgba(2, 12, 27, 0.66);
+    border-left: 3px solid #38bdf8;
+    border-right: 3px solid #38bdf8;
+    padding: 3px 11px;
+    border-radius: 5px;
     white-space: nowrap;
-    max-width: 92vw;
+    max-width: 82vw;
     overflow: hidden;
     text-overflow: ellipsis;
     opacity: 0;
-    transition: opacity 0.18s ease;
+    transition: opacity 0.16s ease;
   }
   #radioSub.show { opacity: 1; }
+
+  /* v12.4 Bottom-Left Tactical Combat Feed Box (pointer-events: none) */
+  #combatFeedBox {
+    position: absolute;
+    left: 10px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+    z-index: 23;
+    pointer-events: none;
+    max-width: min(68vw, 310px);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .cf-line {
+    background: rgba(2, 10, 20, 0.58);
+    border-left: 3px solid #38bdf8;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 1;
+    transition: opacity 0.25s ease;
+  }
+  .cf-line.fade { opacity: 0; }
 
   /* Improved Ergonomic Bottom Command Deck (Fix #6: Clean single-row, big reload hitbox) */
   #bottomPods {
@@ -703,7 +731,8 @@
     .sub-tiny { white-space: nowrap; }
     .orb-btn.reload-btn { min-width: 58px; padding: 5px 5px; font-size: 10.5px; }
     #routeTrack { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; padding: 2px 8px; }
-    #radioSub { bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); font-size: 11.5px; max-width: 74vw; }
+    #radioSub { top: calc(env(safe-area-inset-top, 0px) + 46px); bottom: auto; font-size: 10.5px; max-width: 78vw; padding: 2px 8px; }
+    #combatFeedBox { left: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 114px); max-width: min(64vw, 250px); }
     #thumbDock { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); gap: 6px; }
     .thumb-fab { min-width: 74px; padding: 8px 8px; font-size: 11.5px; }
   }
@@ -1864,26 +1893,26 @@
     #reModToast {
       position: fixed;
       left: 50%;
-      top: 46%;
-      transform: translate(-50%, -50%) scale(0.95);
+      top: calc(env(safe-area-inset-top, 0px) + 54px);
+      transform: translate(-50%, -6px) scale(0.96);
       z-index: 65;
-      min-width: 230px;
-      max-width: min(90vw, 360px);
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 2px solid #4ade80;
-      background: rgba(4, 18, 12, 0.94);
+      min-width: 210px;
+      max-width: min(86vw, 330px);
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #4ade80;
+      background: rgba(4, 18, 12, 0.88);
       color: #f0fdf4;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.16s ease, transform 0.16s ease;
     }
     #reModToast.show {
       opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
+      transform: translate(-50%, 0) scale(1);
     }
     #reModToastImg {
       width: 48px;
