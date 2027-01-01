@@ -1273,6 +1273,7 @@ const GAME_ASSETS = {
     jumpScareCd: 0,
     jumpScareAmbientTimer: 16.0,
     jumpScareTestIdx: 0,
+    lastJumpScareKey: null,
     stageDoubleMerit: false,
     stageBranchDone: false,
     herbs: 0,
@@ -1365,7 +1366,7 @@ const GAME_ASSETS = {
       const st = RE_STAGES[idx] || RE_STAGES[0];
       const mods = normalizeReWeaponMods((state && state.reWeaponMods) ? state.reWeaponMods : (loadReSave()?.reWeaponMods));
       const payload = {
-        v: '12.5',
+        v: '12.5.1',
         stageIdx: idx,
         chapter: st.chapter || 1,
         shortCode: st.shortCode || '1-1',
@@ -5175,7 +5176,7 @@ const GAME_ASSETS = {
       getV98Diagnostics() {
         const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.5.0' };
         return {
-          version: '12.5.0',
+          version: '12.5.1',
           cacheTag: PACK_CACHE_TAG,
           campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
           s19ExpLoaded: {
@@ -5776,20 +5777,86 @@ const GAME_ASSETS = {
 
   function pickJumpScareImageKey(kind) {
     const isRe = settings.campaign === 'raccoon';
-    const candidates = isRe
-      ? (kind === 'boss_ghost'
-          ? [state.bossEntity && state.bossEntity.packRefKey, 're_boss_13_nemesis_p2', 're_boss_14_super_tyrant', 're_boss_07_alpha_licker', 'hz_fps_crawler_licker']
-          : ['hz_fps_crawler_licker', 'hz_fps_nurse_horror', 're_boss_07_alpha_licker', 're_mob_hospital_patient', 'hz_fps_chainsaw_maniac', 're_boss_13_nemesis_p2'])
-      : (kind === 'boss_ghost'
-          ? [state.bossEntity && state.bossEntity.spriteKey, 'e_scp096_rage', 'e_scp173', 'e_scp096']
-          : ['e_scp096_rage', 'e_scp173', 'e_scp096']);
-    for (let i = 0; i < candidates.length; i++) {
-      const k = candidates[i];
-      if (!k) continue;
-      if (typeof getReadyRemoteImg === 'function' && getReadyRemoteImg(k)) return { type: 'remote', key: k };
-      if (IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0) return { type: 'local', key: k };
+    const rawKeys = [];
+    const pushUnique = (k) => {
+      if (k && rawKeys.indexOf(k) === -1) rawKeys.push(k);
+    };
+    if (isRe) {
+      if (kind === 'boss_ghost' && state.bossEntity && state.bossEntity.packRefKey) {
+        pushUnique(state.bossEntity.packRefKey);
+      }
+      // #27 FPS horror zombies, lickers, nurses, chainsaw maniac, hounds
+      [
+        'hz_fps_walker', 'hz_fps_swat_zombie', 'hz_fps_hazmat_toxic',
+        'hz_fps_crawler_licker', 'hz_fps_chainsaw_maniac', 'hz_fps_mutant_hound',
+        'hz_fps_nurse_horror'
+      ].forEach(pushUnique);
+      // #73 / #11 / #14 full mobs, elites & epics pools
+      if (Array.isArray(RE_COMMON_POOL)) RE_COMMON_POOL.forEach(pushUnique);
+      if (Array.isArray(RE_ELITE_POOL)) RE_ELITE_POOL.forEach(pushUnique);
+      if (Array.isArray(RE_EPIC_POOL)) RE_EPIC_POOL.forEach(pushUnique);
+      // #75 bosses, tyrants, nemesis & omega bioweapon
+      [
+        're_boss_01_cerberus_alpha', 're_boss_05_acid_broodmother',
+        're_boss_07_alpha_licker', 're_boss_10_sewer_gator',
+        're_boss_12_winged_gargoyle', 're_boss_13_nemesis_p2',
+        're_boss_14_super_tyrant', 're_boss_15_omega_bioweapon'
+      ].forEach(pushUnique);
+    } else {
+      if (kind === 'boss_ghost' && state.bossEntity && state.bossEntity.spriteKey) {
+        pushUnique(state.bossEntity.spriteKey);
+      }
+      // SCP-173/096/049 & core local anomaly pool
+      [
+        'e_scp173', 'e_scp096', 'e_scp096_rage', 'e_scp049', 'e_scp939',
+        'e_scp106', 'e_scp076', 'e_scp035', 'e_scp610', 'e_scp682',
+        'e_scp3000', 'e_scp001', 'e_scp058', 'e_scp053', 'e_scp1048',
+        'e_scp3008', 'e_infected', 'boss_610_colossus'
+      ].forEach(pushUnique);
+      // #54 / #58 remote Tripo & expansion boss reference textures
+      if (typeof TRIPO_REF_ELITE_MAP === 'object' && TRIPO_REF_ELITE_MAP) {
+        Object.values(TRIPO_REF_ELITE_MAP).forEach(pushUnique);
+      }
+      if (typeof TRIPO_REF_BOSS_MAP === 'object' && TRIPO_REF_BOSS_MAP) {
+        Object.values(TRIPO_REF_BOSS_MAP).forEach(pushUnique);
+      }
+      if (typeof EXP_BOSS_3D_MAP === 'object' && EXP_BOSS_3D_MAP) {
+        Object.values(EXP_BOSS_3D_MAP).forEach(pushUnique);
+      }
+      // #64 / #65 / #66 any loaded remote SCP anomaly textures matching scp / boss_ keys
+      if (typeof window !== 'undefined' && window.REMOTE_IMG_CACHE && typeof window.REMOTE_IMG_CACHE === 'object') {
+        Object.keys(window.REMOTE_IMG_CACHE).forEach((k) => {
+          if (/^(e_scp|tripo_ref_scp|tripo_boss_scp|boss_|scp_)/i.test(k)) pushUnique(k);
+        });
+      }
     }
-    const fb = Math.random() < 0.5 ? 'e_scp096_rage' : 'e_scp173';
+
+    const readyPool = [];
+    for (let i = 0; i < rawKeys.length; i++) {
+      const k = rawKeys[i];
+      if (typeof getReadyRemoteImg === 'function' && getReadyRemoteImg(k)) {
+        readyPool.push({ type: 'remote', key: k });
+      } else if (IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0) {
+        readyPool.push({ type: 'local', key: k });
+      }
+    }
+
+    if (readyPool.length > 0) {
+      const filtered = (readyPool.length > 1 && state.lastJumpScareKey)
+        ? readyPool.filter((it) => it.key !== state.lastJumpScareKey)
+        : readyPool;
+      const pool = filtered.length > 0 ? filtered : readyPool;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      state.lastJumpScareKey = picked.key;
+      return picked;
+    }
+
+    const fallbackKeys = ['e_scp096_rage', 'e_scp173'];
+    const fbPool = (state.lastJumpScareKey && fallbackKeys.length > 1)
+      ? fallbackKeys.filter((k) => k !== state.lastJumpScareKey)
+      : fallbackKeys;
+    const fb = fbPool[Math.floor(Math.random() * fbPool.length)];
+    state.lastJumpScareKey = fb;
     return { type: 'local', key: fb };
   }
 
@@ -5829,6 +5896,12 @@ const GAME_ASSETS = {
       side: Math.random() < 0.5 ? -1 : 1
     };
     if (!forceTest) state.jumpScareCd = 28.0;
+    if (AudioEngine && !AudioEngine.muted) {
+      if (typeof AudioEngine.init === 'function') AudioEngine.init();
+      if (AudioEngine.ctx && AudioEngine.ctx.state === 'suspended') {
+        try { AudioEngine.ctx.resume().catch(() => {}); } catch (_e) {}
+      }
+    }
     if (safeKind === 'blackout') {
       if (AudioEngine && AudioEngine.sfxFlashlightFlicker) AudioEngine.sfxFlashlightFlicker();
       if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerFlashlightFlicker) {
@@ -6278,7 +6351,7 @@ const GAME_ASSETS = {
     // Top-center compact puzzle timer banner
     const bw = Math.min(W - 28, 370);
     const bx = (W - bw) * 0.5;
-    const by = 62;
+    const by = W < 640 ? 96 : 78;
     ctx.fillStyle = 'rgba(20, 4, 8, 0.90)';
     ctx.strokeStyle = pz.timer <= 4 ? '#ef4444' : '#fbbf24';
     ctx.lineWidth = 2;
@@ -6595,12 +6668,14 @@ const GAME_ASSETS = {
     state.jumpScare = null;
     state.jumpScareCd = 0;
     state.jumpScareAmbientTimer = 16.0;
+    state.lastJumpScareKey = null;
     state.stageDoubleMerit = false;
     state.stageBranchDone = false;
     state.lastStageRankReport = null;
     if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
     state.p1 = makePlayerState(1, settings.op1, isOnlineGuest() ? settings.secLoadout : settings.secLoadout);
     state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : settings.secLoadout);
+    if (typeof syncActiveSurvivorPortrait === 'function') syncActiveSurvivorPortrait();
     clampPlayerSecondaryAmmo(state.p1);
     clampPlayerSecondaryAmmo(state.p2);
     const hpBonus = (metaData.lv.hp || 0) * 12;
@@ -11302,7 +11377,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v12.5 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v12.5.1 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -13179,7 +13254,7 @@ const GAME_ASSETS = {
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       try {
-        navigator.serviceWorker.register('./sw.js?v=12.5').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=12.5.1').catch(() => {});
       } catch (_e) {}
     }
 

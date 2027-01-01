@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 export const LOCAL_PACK_BASE_URL = './assets/packs/';
-export const PACK_CACHE_TAG = 'site19-v12.5';
-export const PACK_QUERY_VERSION = 'v=12.5';
+export const PACK_CACHE_TAG = 'site19-v12.5.1';
+export const PACK_QUERY_VERSION = 'v=12.5.1';
 
 function appendPackVersion(url) {
   if (!url || !/^https?:/i.test(url)) return url;

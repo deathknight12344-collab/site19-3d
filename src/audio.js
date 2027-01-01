@@ -1,4 +1,4 @@
-// SITE-19 v12.5 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
+// SITE-19 v12.5.1 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
 import TJK_BGM_V32, { createEngine as createV32Engine } from './bgm_library_v3.2.js';
 
 const BGM_V35_TRACKS = {
@@ -485,16 +485,50 @@ const AudioEngine = {
     this.playTone(58, 36, 0.11, 'sine', vol, 0);
     this.playTone(46, 30, 0.13, 'sine', vol * 0.78, 0.14);
   },
-  // v12.5 Jump Scare sharp explosive screech/sting (protected by DynamicsCompressorNode)
+  // v12.5.1 Jump Scare 3-variant sharp horror synth (0.35~0.55s, protected by DynamicsCompressorNode)
+  _lastJumpScareVariant: -1,
+  sfx_jumpscare_sting(shortMode = false) {
+    return this.sfxJumpScareSting(shortMode);
+  },
   sfxJumpScareSting(shortMode = false) {
     if (this.muted) return;
     if (!this.ctx) this.init();
     if (!this.ctx) return;
-    this.playChamberPunch(115, 28, shortMode ? 0.24 : 0.42, 0.50, 320, 'sawtooth', 0);
-    this.playTone(940, 2680, shortMode ? 0.22 : 0.38, 'sawtooth', 0.34, 0.0);
-    this.playTone(1330, 3360, shortMode ? 0.22 : 0.40, 'square', 0.24, 0.01);
-    this.playTone(466, 210, shortMode ? 0.20 : 0.36, 'sawtooth', 0.26, 0.02);
-    this.playNoise(shortMode ? 0.22 : 0.40, 2400, 0.42, 0, 'highpass', 2.2);
+    if (this.ctx.state === 'suspended') {
+      try { this.ctx.resume().catch(() => {}); } catch (_e) {}
+    }
+    const variants = [0, 1, 2];
+    const pool = variants.filter((v) => v !== this._lastJumpScareVariant);
+    const variant = pool[Math.floor(Math.random() * pool.length)];
+    this._lastJumpScareVariant = variant;
+
+    if (variant === 0) {
+      // ① 怪獸撕裂尖嘯＋不協和滑音 (0.42~0.50s)
+      const dur = shortMode ? 0.42 : 0.48;
+      this.playChamberPunch(112, 28, dur * 0.85, 0.48, 300, 'sawtooth', 0);
+      this.playTone(920, 2850, dur, 'sawtooth', 0.34, 0.0);
+      this.playTone(1310, 3480, dur * 0.94, 'square', 0.22, 0.01);
+      this.playTone(466, 195, dur * 0.90, 'sawtooth', 0.26, 0.02);
+      this.playNoise(dur, 2600, 0.40, 0, 'highpass', 2.4);
+    } else if (variant === 1) {
+      // ② 深淵低吼咆哮＋重低音衝擊 (0.45~0.55s)
+      const dur = shortMode ? 0.45 : 0.54;
+      this.playChamberPunch(110, 26, dur, 0.58, 220, 'sawtooth', 0);
+      this.playTone(148, 42, dur * 0.95, 'sawtooth', 0.36, 0.0);
+      this.playTone(162, 48, dur * 0.92, 'triangle', 0.32, 0.015);
+      this.playTone(96, 30, dur, 'sine', 0.40, 0.0);
+      this.playNoise(dur * 0.90, 640, 0.46, 0.01, 'lowpass', 1.4);
+      this.playNoise(dur * 0.65, 1180, 0.26, 0.03, 'bandpass', 2.0);
+    } else {
+      // ③ 恐怖片銳利金屬弦樂爆音 (0.35~0.45s)
+      const dur = shortMode ? 0.36 : 0.44;
+      this.playChamberPunch(130, 38, 0.20, 0.44, 340, 'triangle', 0);
+      this.playTone(1480, 1525, dur, 'sawtooth', 0.22, 0.0);
+      this.playTone(1568, 1530, dur, 'sawtooth', 0.22, 0.005);
+      this.playTone(2093, 2170, dur * 0.95, 'square', 0.16, 0.008);
+      this.playTone(2217, 2140, dur * 0.92, 'sawtooth', 0.17, 0.012);
+      this.playNoise(Math.min(0.18, dur * 0.48), 4200, 0.34, 0.0, 'highpass', 3.0);
+    }
   },
   sfxItemPickup() {
     if (this.muted) return;
