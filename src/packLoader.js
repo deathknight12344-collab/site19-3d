@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 export const PACK_BASE_URL = 'https://deathknight12344-collab.github.io/taojinke-assets/packs/';
 export const LOCAL_PACK_BASE_URL = './assets/packs/';
-export const PACK_CACHE_TAG = 'site19-v12.0';
-export const PACK_QUERY_VERSION = 'v=12.0';
+export const PACK_CACHE_TAG = 'site19-v12.1';
+export const PACK_QUERY_VERSION = 'v=12.1';
 
 function appendPackVersion(url) {
   if (!url || !/^https?:/i.test(url)) return url;
@@ -551,134 +551,247 @@ export const RE_EXTRA_PACKS = {
   hotdHorror: 'pack_hotd_horror.json',               // #11
   reBiohazard: 'pack_re_biohazard.json',             // #14
   pbrFloorsHorror: 'pack_pbr_floors_horror_wow.json',// #18
-  scenesHorror: 'pack_scenes_horror_wow.json',       // #20
+  scenesHorror: 'pack_scenes_horror_wow.json',       // #20 scenes
+  fpsWeapons: 'pack_fps_weapons_3d.json',            // #20 fps weapons
+  lootItems: 'pack_loot_items_3d.json',              // #21 loot items
   horrorProps: 'pack_horror_props_3d.json',          // #26
   horrorFrontFps: 'pack_horror_front_fps_3d.json'    // #27
 };
 
-// #79 Survivor slots reserved for upcoming 3 new RE characters (fallback to existing portraits, ZERO fetch)
+// #20 Secondary weapon card artwork mapping for RE Tab 2
+export const RE_WEAPON_CARD_KEYS_20 = {
+  sg: 'fps_shotgun_double',
+  magnum: 'fps_revolver_magnum',
+  flame: 'fps_flamethrower',
+  cryo: 'fps_cryo_cannon',
+  rail: 'fps_railgun',
+  rpg: 'fps_rocket_launcher'
+};
+
+// Balanced 3 Raccoon Abyss Survivors (clean display copy, zero raw HTML or dev notes)
 export const RE_SURVIVOR_SLOTS_79 = [
   {
-    id: 're_surv_leon',
-    opId: 'mtf',
-    badge: 'S.T.A.R.S. · 01 / 03',
-    title: '里昂・甘乃迪（R.P.D. 警員）',
+    id: 're_surv_victor',
+    opId: 're_victor',
+    name: '維克多・陳',
+    badge: 'R.P.D. · 01 / 03',
+    roleTag: '平衡型・精準點射',
+    title: '維克多・陳（R.P.D. 戰術警官）',
     portraitKey79: 'hero_re79_leon',
     fallbackImg: 'hero_mtf',
     fallbackUnit: 'u_mtf',
     emblem: '🔦',
-    hp: 'HP 105',
-    primary: '主武：連散衝鋒 (60%傷害)',
+    hp: 'HP 100',
+    primary: '主武：雷射9mm手槍',
     color: '#38bdf8',
-    desc: '【#79 角色插槽預留・既有立繪保底】近距破門突圍專家，換彈敏捷。<br>大招【超載光束】：8秒雙聯雷射無限連發！'
+    desc: '精準控槍與敏捷換彈的平衡型警官，搭配雷射瞄具穩定爆頭。\n大招【精準雷射連射】：7秒無限彈藥高暴擊連發！'
   },
   {
-    id: 're_surv_claire',
-    opId: 'sniper',
-    badge: 'SURVIVOR · 02 / 03',
-    title: '克蕾兒・雷德菲爾（弱點狙擊）',
+    id: 're_surv_elena',
+    opId: 're_elena',
+    name: '艾蓮娜・羅斯',
+    badge: 'S.T.A.R.S. · 02 / 03',
+    roleTag: '機動型・近距壓制',
+    title: '艾蓮娜・羅斯（S.T.A.R.S. 突擊醫護）',
     portraitKey79: 'hero_re79_claire',
     fallbackImg: 'hero_sniper',
     fallbackUnit: 'u_sniper',
-    emblem: '🎯',
-    hp: 'HP 95',
-    primary: '主武：穿甲步槍 (60%傷害)',
+    emblem: '🩺',
+    hp: 'HP 105',
+    primary: '主武：輕型微衝',
     color: '#4ade80',
-    desc: '【#79 角色插槽預留・既有立繪保底】精準爆頭專家，對喪屍弱點傷害提升。<br>大招【SRA 時停錨】：全場定身＋必爆擊！'
+    desc: '高機動與強化生存力的突擊手，輕型微衝快速壓制逼近屍群。\n大招【緊急醫療防線】：回血＋4.5秒防護震退近身喪屍！'
   },
   {
-    id: 're_surv_hunk',
-    opId: 'heavy',
+    id: 're_surv_zero',
+    opId: 're_zero',
+    name: 'ZERO',
     badge: 'U.S.S. · 03 / 03',
-    title: '漢克・死神（重裝特種兵）',
+    roleTag: '特戰型・消音破甲',
+    title: 'ZERO（U.S.S. 隱秘特務）',
     portraitKey79: 'hero_re79_hunk',
     fallbackImg: 'hero_heavy',
     fallbackUnit: 'u_heavy',
     emblem: '☣',
-    hp: 'HP 130',
-    primary: '主武：彈鼓機槍 (60%傷害)',
+    hp: 'HP 100',
+    primary: '主武：消音點射步槍',
     color: '#f43f5e',
-    desc: '【#79 角色插槽預留・既有立繪保底】高耐久火力壓制，擅長屍潮生存。<br>大招【O5 機甲掃蕩】：5秒無敵護盾＋清彈轟炸！'
+    desc: '冷靜致命的隱秘特務，消音點射具備貫穿力與高弱點倍率。\n大招【戰術時停鎖定】：震懾全場喪屍＋5.5秒必爆擊！'
   }
 ];
+
+export const RE_CHAPTER_THEME_KEYS = [
+  're_abyss_mansion',
+  're_abyss_rpd',
+  're_abyss_hospital',
+  're_abyss_sewer',
+  're_abyss_crypt',
+  're_abyss_street',
+  're_abyss_lab',
+  're_abyss_train'
+];
+
+// Reserved #79 Escape Puzzle Prop Keys (zero remote fetch; falls back to #26/#21/#54)
+export const RE_PUZZLE_KEYS_79 = {
+  keypad: {
+    key79: 'prop_re79_keypad_lock',
+    fallbacks: ['prop_terminal_scp', 'item_energy_cell', 'tripo_prop_tesla_gate']
+  },
+  keyCrate: {
+    key79: 'prop_re79_key_crate',
+    fallbacks: ['prop_bloody_crate', 'item_gold_gems', 'tripo_prop_hanging_crate']
+  },
+  keyItem: {
+    key79: 'item_re79_master_key',
+    fallbacks: ['item_gold_gems', 'prop_typewriter_save', 'item_re_med_capsule']
+  },
+  valve: {
+    key79: 'prop_re79_power_valve',
+    fallbacks: ['prop_generator', 'item_energy_cell', 'tripo_prop_tesla_gate']
+  },
+  redBarrel: {
+    key79: 'prop_re79_red_barrel',
+    fallbacks: ['prop_rusty_barrel', 'item_grenade_he', 'tripo_prop_barrel_red']
+  },
+  blastDoor: {
+    key79: 'prop_re79_sealed_door',
+    fallbacks: ['prop_security_door', 'prop_warning_beacon', 'tripo_prop_tesla_gate']
+  }
+};
 
 export const RE_SECTOR_PBR_KEYS = {
   re_abyss_mansion: {
     wall: 're_pbr_05_mansion_ivy_wall',
+    wallKeys: ['re_pbr_05_mansion_ivy_wall', 'wall_sec06_mansion_wood'],
     floor: 're_pbr_01_mansion_wood_floor',
     floorAlt18: 'bg_re_mansion_floor',
+    floorKeys: ['re_pbr_01_mansion_wood_floor', 'bg_re_mansion_floor', 'floor_sec06_mansion_wood'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xd8c3a5,
+    floorTint: 0xc8b29b,
+    ceilTint: 0x6f5a4a,
     fallbackTheme: 're_mansion',
     bgKey: 'scn_re_mansion_hall',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_rpd: {
     wall: 're_pbr_07_prison_bars_wall',
-    floor: 're_pbr_01_mansion_wood_floor',
+    wallKeys: ['re_pbr_07_prison_bars_wall', 'wall_exp_prison_bars', 'wall_sec06_mansion_wood'],
+    floor: 'bg_re_mansion_floor',
     floorAlt18: 'bg_re_mansion_floor',
+    floorKeys: ['bg_re_mansion_floor', 're_pbr_01_mansion_wood_floor', 'floor_sec06_mansion_wood'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xbac7d4,
+    floorTint: 0xd8e2ec,
+    ceilTint: 0x6b7c8e,
     fallbackTheme: 're_corridor',
     bgKey: 'scn_re_corridor',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_hospital: {
-    wall: 're_pbr_06_lab_bulkhead_wall',
+    wall: 'wall_sec03_hospital_tile',
+    wallKeys: ['wall_sec03_hospital_tile', 're_pbr_06_lab_bulkhead_wall'],
     floor: 're_pbr_03_hospital_wet_tile',
     floorAlt18: 'bg_horror_hospital',
+    floorKeys: ['re_pbr_03_hospital_wet_tile', 'bg_horror_hospital', 'floor_sec03_hospital_tile'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xaed0c5,
+    floorTint: 0x9ec6ba,
+    ceilTint: 0x5c756d,
     fallbackTheme: 'horror_hospital',
     bgKey: 'scn_horror_hospital_ward',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_sewer: {
     wall: 're_pbr_08_catacomb_bone_wall',
+    wallKeys: ['re_pbr_08_catacomb_bone_wall', 're_pbr_05_mansion_ivy_wall', 'wall_sec04_flesh_catacomb'],
     floor: 're_pbr_04_sewer_cobble',
     floorAlt18: 'bg_plague_graveyard',
+    floorKeys: ['re_pbr_04_sewer_cobble', 'bg_plague_graveyard', 'floor_sec04_flesh_basalt'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xa3c2a8,
+    floorTint: 0x8fa893,
+    ceilTint: 0x526356,
     fallbackTheme: 'catacomb_vault',
     bgKey: 'scn_catacomb_vault',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_crypt: {
     wall: 're_pbr_08_catacomb_bone_wall',
+    wallKeys: ['re_pbr_08_catacomb_bone_wall', 'wall_sec04_flesh_catacomb'],
     floor: 're_pbr_04_sewer_cobble',
     floorAlt18: 'bg_plague_graveyard',
+    floorKeys: ['re_pbr_04_sewer_cobble', 'bg_plague_graveyard', 'floor_sec04_flesh_basalt'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xc9a9b9,
+    floorTint: 0xb299a8,
+    ceilTint: 0x624957,
     fallbackTheme: 'catacomb_vault',
     bgKey: 'scn_catacomb_vault',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_street: {
-    wall: 're_pbr_07_prison_bars_wall',
-    floor: 're_pbr_04_sewer_cobble',
+    wall: 'wall_sec08_city_ruin_wall',
+    wallKeys: ['wall_sec08_city_ruin_wall', 're_pbr_07_prison_bars_wall'],
+    floor: 'floor_sec08_city_asphalt',
     floorAlt18: 'bg_plague_graveyard',
+    floorKeys: ['floor_sec08_city_asphalt', 're_pbr_04_sewer_cobble', 'bg_plague_graveyard'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xc2b2b0,
+    floorTint: 0x9fa1a8,
+    ceilTint: 0x5c5358,
     fallbackTheme: 'zombie_street',
     bgKey: 'scn_zombie_street',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_lab: {
     wall: 're_pbr_06_lab_bulkhead_wall',
+    wallKeys: ['re_pbr_06_lab_bulkhead_wall', 'wall_sec03_hospital_tile'],
     floor: 're_pbr_02_lab_steel_grate',
     floorAlt18: 'bg_re_lab_grate',
+    floorKeys: ['re_pbr_02_lab_steel_grate', 'bg_re_lab_grate', 'floor_sec02_reactor_plate'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xc4b5ca,
+    floorTint: 0xaab4c0,
+    ceilTint: 0x5c5368,
     fallbackTheme: 'biolab',
     bgKey: 're_pbr_10_bunker_corridor_16x9',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
   },
   re_abyss_train: {
     wall: 're_pbr_07_prison_bars_wall',
+    wallKeys: ['re_pbr_07_prison_bars_wall', 're_pbr_06_lab_bulkhead_wall', 'wall_sec02_reactor_blast'],
     floor: 're_pbr_02_lab_steel_grate',
     floorAlt18: 'bg_re_lab_grate',
+    floorKeys: ['re_pbr_02_lab_steel_grate', 'bg_re_lab_grate', 'floor_sec01_steel_grate'],
     door: 're_pbr_09_bio_blast_door',
+    doorKeys: ['re_pbr_09_bio_blast_door', 'door_site19_blast_gate'],
     ceil: SHARED_PBR_KEYS.ceil,
+    ceilKeys: ['ceil_site19_industrial_pipe', 're_pbr_06_lab_bulkhead_wall', 're_pbr_01_mansion_wood_floor'],
+    wallTint: 0xc7a8a4,
+    floorTint: 0x9ea5ad,
+    ceilTint: 0x5f4e4c,
     fallbackTheme: 'zombie_street',
     bgKey: 're_pbr_10_bunker_corridor_16x9',
     bgFallbackKey: 're_pbr_10_bunker_corridor_16x9'
@@ -867,5 +980,7 @@ export function loadHotdHorrorPack() { return loadLazyTexturePack(RE_EXTRA_PACKS
 export function loadReBiohazardPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.reBiohazard, { wrap: false }); }
 export function loadPbrFloorsHorrorPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.pbrFloorsHorror, { wrap: true }); }
 export function loadScenesHorrorPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.scenesHorror, { wrap: false }); }
+export function loadFpsWeaponsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.fpsWeapons, { wrap: false }); }
+export function loadLootItemsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.lootItems, { wrap: false }); }
 export function loadHorrorPropsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.horrorProps, { wrap: false }); }
 export function loadHorrorFrontFpsPack() { return loadLazyTexturePack(RE_EXTRA_PACKS.horrorFrontFps, { wrap: false }); }

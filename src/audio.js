@@ -1,4 +1,4 @@
-// SITE-19 v12.0 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
+// SITE-19 v12.1 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
 import TJK_BGM_V32, { createEngine as createV32Engine } from './bgm_library_v3.2.js';
 
 const BGM_V35_TRACKS = {
@@ -718,14 +718,15 @@ const AudioEngine = {
     };
 
     if (this.campaign === 'raccoon') {
-      if (mode === 'lobby' || mode === 'weapons') return 'bgm_31_abyss_drone';
+      if (mode === 'puzzle') return 'bgm_32_puzzle_heartbeat'; // #32
+      if (mode === 'explore' || mode === 'lobby' || mode === 'weapons') return 'bgm_31_abyss_drone'; // #31
       if (mode === 'victory') return pick('bgm_08_wow_march', 'bgm_04_doom_lobby');
       if (mode === 'boss') {
         return sIdx >= 12
           ? pick('bgm_26_umbrella_escape', 'bgm_25_raccoon_siege', 'bgm_32_puzzle_heartbeat', 'bgm_20_scp682_boss_3d')
           : pick('bgm_25_raccoon_siege', 'bgm_32_puzzle_heartbeat', 'bgm_20_scp682_boss_3d');
       }
-      // Alternate eerie #31 Abyss Drone (mansion/sewer/crypt) & #32 Heartbeat Clock (RPD/hospital/street/lab/train)
+      // Combat / exploration strictly alternates eerie #31 Abyss Drone & #32 Heartbeat Clock
       if (sIdx <= 1 || sIdx === 6 || sIdx === 7 || sIdx === 8 || sIdx === 9) return 'bgm_31_abyss_drone';
       return 'bgm_32_puzzle_heartbeat';
     }
@@ -746,13 +747,18 @@ const AudioEngine = {
   _pickRealMp3(mode, stageIdx) {
     const sIdx = stageIdx != null ? stageIdx : this.currentStageIdx;
     if (this.campaign === 'raccoon') {
-      if (mode === 'lobby' || mode === 'weapons') return REAL_MP3_FILES.mansionStealth; // #13
+      if (mode === 'explore' || mode === 'lobby' || mode === 'weapons') {
+        return REAL_MP3_FILES.mansionStealth; // #13
+      }
+      if (mode === 'puzzle') {
+        return (sIdx % 2 === 1) ? REAL_MP3_FILES.mansionStealth : REAL_MP3_FILES.darkHorror; // #13 / #06
+      }
       if (mode === 'victory') return REAL_MP3_FILES.victoryTriumph; // #18
       if (mode === 'boss') {
-        return sIdx >= 12 ? REAL_MP3_FILES.reactorMeltdown : REAL_MP3_FILES.darkHorror; // #14 / #06
+        return sIdx >= 14 ? REAL_MP3_FILES.reactorMeltdown : REAL_MP3_FILES.darkHorror; // #14 finale / #06
       }
-      if (sIdx >= 12) return REAL_MP3_FILES.reactorMeltdown; // #14
-      if (sIdx <= 1 || sIdx === 5 || sIdx === 6 || sIdx === 10 || sIdx === 11) {
+      // All 16 RE combat stages strictly alternate eerie #13 and #06 (no sci-fi reactorMeltdown)
+      if (sIdx <= 1 || sIdx === 4 || sIdx === 5 || sIdx === 6 || sIdx === 10 || sIdx === 11) {
         return REAL_MP3_FILES.mansionStealth; // #13
       }
       return REAL_MP3_FILES.darkHorror; // #06
@@ -886,7 +892,7 @@ const AudioEngine = {
     }
 
     // Synth fallback (explicit synth mode, eco mode, or offline)
-    if (this.bgmMode === mode && this.bgmTrackId === synthTrackId && this.bgmV2 && this.bgmV2.isPlaying && !this._mp3Url) {
+    if (this.bgmMode === mode && this.bgmTrackId === synthTrackId && ((this.bgmV2 && this.bgmV2.isPlaying) || this._v35TrackId === synthTrackId) && !this._mp3Url) {
       return;
     }
     this._mp3OpId += 1;

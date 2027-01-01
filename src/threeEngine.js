@@ -830,7 +830,7 @@ export function applyPbrQualityProfile(envMats, procTex, pbrPack, { isMobile = i
   }
 
   if (procTex && typeof procTex === 'object') {
-    const sets = ['containmentFloor', 'containmentWall', 'obsidianFloor', 'obsidianWall', 'underwaterFloor', 'wetAsphaltFloor'];
+    const sets = ['containmentFloor', 'containmentWall', 'obsidianFloor', 'obsidianWall', 'underwaterFloor', 'wetAsphaltFloor', 'reHorrorFloor', 'reHorrorWall', 'reHorrorCeil', 'reHorrorDoor'];
     for (let i = 0; i < sets.length; i++) {
       const s = procTex[sets[i]];
       if (!s) continue;
@@ -1458,6 +1458,194 @@ function buildWetAsphaltFloorPbr() {
   return { map, bumpMap, roughnessMap };
 }
 
+function buildReHorrorFloorPbr() {
+  const S = 512;
+  const rx = 2, ry = 8;
+
+  const map = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(811);
+    g.fillStyle = '#251e19';
+    g.fillRect(0, 0, w, h);
+    // Aged wood planks / damp stone slabs
+    const cols = 4;
+    const rows = 4;
+    const cw = w / cols;
+    const rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const shade = Math.floor((rand() - 0.5) * 18);
+        g.fillStyle = `rgb(${40 + shade}, ${31 + Math.floor(shade * 0.8)}, ${25 + Math.floor(shade * 0.7)})`;
+        g.fillRect(c * cw + 2, r * rh + 2, cw - 4, rh - 4);
+        // Subtle grain / crack streaks
+        for (let k = 0; k < 4; k++) {
+          g.strokeStyle = rand() > 0.5 ? 'rgba(12, 8, 6, 0.35)' : 'rgba(92, 74, 58, 0.16)';
+          g.lineWidth = 1.5 + rand() * 2;
+          const gy = r * rh + 10 + rand() * (rh - 20);
+          g.beginPath();
+          g.moveTo(c * cw + 4, gy);
+          g.lineTo((c + 1) * cw - 4, gy + (rand() - 0.5) * 8);
+          g.stroke();
+        }
+      }
+    }
+    drawNoiseDots(g, w, h, rand, 1800, 0.34, 0.08, 7);
+    // Damp dark puddles & dried crimson stains
+    for (let i = 0; i < 10; i++) {
+      const x = rand() * w, y = rand() * h, rad = 24 + rand() * 60;
+      const isBlood = rand() < 0.35;
+      const rg = g.createRadialGradient(x, y, 4, x, y, rad);
+      rg.addColorStop(0, isBlood ? 'rgba(72, 16, 18, 0.48)' : 'rgba(10, 14, 14, 0.42)');
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = rg;
+      g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    g.strokeStyle = 'rgba(10, 8, 7, 0.8)';
+    g.lineWidth = 4;
+    for (let i = 0; i <= cols; i++) {
+      g.beginPath(); g.moveTo(i * cw, 0); g.lineTo(i * cw, h); g.stroke();
+    }
+    for (let j = 0; j <= rows; j++) {
+      g.beginPath(); g.moveTo(0, j * rh); g.lineTo(w, j * rh); g.stroke();
+    }
+  }, rx, ry);
+
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(812);
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1200, 0.28, 0.24, 5);
+    g.strokeStyle = '#1f1f1f';
+    g.lineWidth = 5;
+    for (let i = 0; i <= 4; i++) {
+      g.beginPath(); g.moveTo((w / 4) * i, 0); g.lineTo((w / 4) * i, h); g.stroke();
+      g.beginPath(); g.moveTo(0, (h / 4) * i); g.lineTo(w, (h / 4) * i); g.stroke();
+    }
+  }, rx, ry);
+
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(813);
+    g.fillStyle = '#aeaeae';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 900, 0.22, 0.12, 8);
+  }, rx, ry);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function buildReHorrorWallPbr() {
+  const S = 512;
+  const rx = 6, ry = 1;
+
+  const map = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(821);
+    g.fillStyle = '#2f241f';
+    g.fillRect(0, 0, w, h);
+    // Upper aged masonry brick
+    const bH = 38;
+    const bW = 84;
+    for (let y = 0; y < h * 0.62; y += bH) {
+      const offset = (Math.floor(y / bH) % 2) * (bW * 0.5);
+      for (let x = -bW; x < w + bW; x += bW) {
+        const s = Math.floor((rand() - 0.5) * 18);
+        g.fillStyle = `rgb(${56 + s}, ${44 + Math.floor(s * 0.8)}, ${38 + Math.floor(s * 0.7)})`;
+        g.fillRect(x + offset + 2, y + 2, bW - 4, bH - 4);
+      }
+    }
+    // Lower dark wainscoting wood panels
+    g.fillStyle = '#231914';
+    g.fillRect(0, h * 0.62, w, h * 0.38);
+    for (let px = 0; px < w; px += 64) {
+      g.fillStyle = px % 128 === 0 ? '#2e211a' : '#261b15';
+      g.fillRect(px + 4, h * 0.65, 56, h * 0.30);
+      g.strokeStyle = 'rgba(10, 7, 6, 0.7)';
+      g.lineWidth = 3;
+      g.strokeRect(px + 4, h * 0.65, 56, h * 0.30);
+    }
+    // Mold, moisture & dark rust streaks
+    for (let i = 0; i < 18; i++) {
+      const x = rand() * w;
+      const sw = 8 + rand() * 24;
+      const sl = 70 + rand() * 240;
+      const gr = g.createLinearGradient(0, 0, 0, sl);
+      gr.addColorStop(0, rand() < 0.3 ? 'rgba(62, 16, 18, 0.44)' : 'rgba(18, 28, 18, 0.38)');
+      gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = gr;
+      g.fillRect(x, 0, sw, sl);
+    }
+    drawNoiseDots(g, w, h, rand, 1500, 0.30, 0.08, 6);
+  }, rx, ry);
+
+  const bumpMap = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(822);
+    g.fillStyle = '#7c7c7c';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1100, 0.28, 0.22, 5);
+  }, rx, ry);
+
+  const roughnessMap = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(823);
+    g.fillStyle = '#c0c0c0';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 800, 0.20, 0.12, 8);
+  }, rx, ry);
+
+  return { map, bumpMap, roughnessMap };
+}
+
+function buildReHorrorCeilPbr() {
+  const S = 512;
+  const rx = 4, ry = 10;
+
+  const map = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(831);
+    g.fillStyle = '#181412';
+    g.fillRect(0, 0, w, h);
+    // Dark concrete / aged timber ceiling ribs
+    for (let y = 0; y < h; y += 64) {
+      g.fillStyle = '#241e1a';
+      g.fillRect(0, y, w, 18);
+      g.fillStyle = '#0d0a09';
+      g.fillRect(0, y + 18, w, 5);
+    }
+    for (let x = 0; x < w; x += 128) {
+      g.fillStyle = 'rgba(42, 34, 28, 0.65)';
+      g.fillRect(x, 0, 14, h);
+    }
+    drawNoiseDots(g, w, h, rand, 1200, 0.35, 0.06, 7);
+  }, rx, ry);
+
+  return { map, bumpMap: null, roughnessMap: null };
+}
+
+function buildReHorrorDoorPbr() {
+  const S = 512;
+  const map = makePbrTex(S, S, (g, w, h) => {
+    const rand = seededRand(841);
+    g.fillStyle = '#261e1d';
+    g.fillRect(0, 0, w, h);
+    drawNoiseDots(g, w, h, rand, 1100, 0.32, 0.08, 6);
+    // Recessed rusted steel bulkhead panels
+    g.strokeStyle = '#4b3b37';
+    g.lineWidth = 14;
+    g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#332624';
+    g.fillRect(46, 48, w - 92, h * 0.36);
+    g.fillRect(46, h * 0.50, w - 92, h * 0.36);
+    g.strokeStyle = '#181110';
+    g.lineWidth = 6;
+    g.strokeRect(46, 48, w - 92, h * 0.36);
+    g.strokeRect(46, h * 0.50, w - 92, h * 0.36);
+    // Rust & crimson seal bar
+    g.fillStyle = '#6b1d1d';
+    g.fillRect(w * 0.20, h * 0.43, w * 0.60, h * 0.07);
+    g.strokeStyle = '#991b1b';
+    g.lineWidth = 4;
+    g.strokeRect(w * 0.20, h * 0.43, w * 0.60, h * 0.07);
+  }, 1, 1, true);
+
+  return { map, bumpMap: null, roughnessMap: null };
+}
+
 export function createProceduralPbrTextures(options = {}) {
   try {
     const isMobile = typeof options.isMobile === 'boolean' ? options.isMobile : isMobileDevice();
@@ -1471,9 +1659,13 @@ export function createProceduralPbrTextures(options = {}) {
     const obsidianWall = buildObsidianWallPbr();
     const underwaterFloor = buildUnderwaterFloorPbr();
     const wetAsphaltFloor = buildWetAsphaltFloorPbr();
+    const reHorrorFloor = buildReHorrorFloorPbr();
+    const reHorrorWall = buildReHorrorWallPbr();
+    const reHorrorCeil = buildReHorrorCeilPbr();
+    const reHorrorDoor = buildReHorrorDoorPbr();
 
     // Ensure diffuse/emissive maps use sRGB while bump/roughness remain linear
-    for (const set of [containmentFloor, containmentWall, obsidianFloor, obsidianWall, underwaterFloor, wetAsphaltFloor]) {
+    for (const set of [containmentFloor, containmentWall, obsidianFloor, obsidianWall, underwaterFloor, wetAsphaltFloor, reHorrorFloor, reHorrorWall, reHorrorCeil, reHorrorDoor]) {
       if (set.map && THREE.SRGBColorSpace) set.map.colorSpace = THREE.SRGBColorSpace;
       if (set.emissiveMap && THREE.SRGBColorSpace) set.emissiveMap.colorSpace = THREE.SRGBColorSpace;
     }
@@ -1523,6 +1715,10 @@ export function createProceduralPbrTextures(options = {}) {
       obsidianWall,
       underwaterFloor,
       wetAsphaltFloor,
+      reHorrorFloor,
+      reHorrorWall,
+      reHorrorCeil,
+      reHorrorDoor,
       // Backward-compatible aliases
       floor: containmentFloor.map,
       wall: containmentWall.map,

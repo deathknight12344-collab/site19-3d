@@ -652,19 +652,59 @@
     .op-grid { grid-template-columns: 1fr; }
     .op-card { flex-direction: row; text-align: left; gap: 10px; }
     .op-card img { width: 46px; height: 46px; margin-bottom: 0; }
-    .bar-track { width: 54px; }
-    #bottomPods { padding: 4px 4px max(18px, calc(env(safe-area-inset-bottom, 0px) + 18px)); }
+    #bottomPods { padding: 3px 4px max(18px, calc(env(safe-area-inset-bottom, 0px) + 18px)); }
+    #podP1.pod {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 4px 5px;
+      overflow: hidden;
+    }
+    #podP1 .pod-col {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+    #podP1 .bar-row { flex: 1 1 0; min-width: 0; font-size: 10px; gap: 4px; }
+    #podP1 .bar-track { flex: 1 1 auto; width: auto; min-width: 40px; height: 8px; }
+    #podP1 .orb-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 3px;
+      width: 100%;
+    }
+    #podP1 .orb-btn,
+    #podP1 .orb-btn.slot-main,
+    #podP1 .orb-btn.slot-sec,
+    #podP1 .orb-btn.cycle-btn,
+    #podP1 .orb-btn.skill-btn,
+    #podP1 .orb-btn.reload-btn {
+      min-width: 0 !important;
+      width: 100%;
+      padding: 4px 2px !important;
+      font-size: 9.5px !important;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 1;
+    }
+    #podP1 .sub-tiny { font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pod { width: 100%; overflow-x: auto; gap: 4px; padding: 5px 6px; -webkit-overflow-scrolling: touch; }
+    .bar-track { width: 54px; }
     .orb-row { flex-wrap: nowrap; }
     .orb-btn { min-width: 44px; padding: 4px 5px; font-size: 10px; flex-shrink: 0; white-space: nowrap; }
-    .orb-btn.cycle-btn { min-width: 68px; padding: 5px 8px; white-space: nowrap; }
-    .orb-btn.slot-main { min-width: 76px; padding: 5px 8px; white-space: nowrap; }
-    .orb-btn.slot-sec { min-width: 70px; padding: 5px 7px; white-space: nowrap; }
+    .orb-btn.cycle-btn { min-width: 62px; padding: 4px 6px; white-space: nowrap; }
+    .orb-btn.slot-main { min-width: 66px; padding: 4px 6px; white-space: nowrap; }
+    .orb-btn.slot-sec { min-width: 62px; padding: 4px 5px; white-space: nowrap; }
     .sub-tiny { white-space: nowrap; }
-    .orb-btn.reload-btn { min-width: 64px; padding: 6px 6px; font-size: 11px; }
-    #routeTrack { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 95px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; padding: 2px 8px; }
-    #radioSub { bottom: calc(env(safe-area-inset-bottom, 0px) + 146px); font-size: 11.5px; max-width: 74vw; }
-    #thumbDock { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); gap: 6px; }
+    .orb-btn.reload-btn { min-width: 58px; padding: 5px 5px; font-size: 10.5px; }
+    #routeTrack { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; padding: 2px 8px; }
+    #radioSub { bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); font-size: 11.5px; max-width: 74vw; }
+    #thumbDock { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); gap: 6px; }
     .thumb-fab { min-width: 74px; padding: 8px 8px; font-size: 11.5px; }
   }
 
@@ -895,7 +935,7 @@
       background: rgba(30,41,59,0.9); border: 1px solid rgba(148,163,184,0.35);
       border-radius: 8px; padding: 3px 8px;
     }
-    .hero-desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+    .hero-desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; white-space: pre-line; }
     .hero-dots { display: flex; justify-content: center; gap: 8px; margin: 4px 0 8px; }
     .hero-dot {
       width: 10px; height: 10px; border-radius: 99px; border: none;
@@ -1534,7 +1574,7 @@
       color: #ecfdf5;
     }
 
-    /* v12.0 Dual-Game Entry Portal, Mode B RE Lobby, Switch Button & CONTINUE? (zero shadowBlur) */
+    /* v12.1 Dual-Game Entry Portal, Mode B RE Lobby, Switch Button & CONTINUE? (zero shadowBlur) */
     .portal-card {
       max-width: 780px !important;
       width: min(94vw, 780px) !important;
@@ -1700,6 +1740,11 @@
       background: linear-gradient(90deg, #991b1b, #15803d) !important;
       border-color: #4ade80 !important;
     }
+    .re-sec-card img {
+      object-fit: contain !important;
+      background: radial-gradient(circle at 50% 48%, rgba(72, 18, 28, 0.72), rgba(7, 10, 16, 0.96));
+      padding: 4px 6px;
+    }
     .re-sec-card.selected {
       border-color: #4ade80 !important;
       background: linear-gradient(145deg, rgba(20, 83, 45, 0.65), rgba(69, 10, 10, 0.78)) !important;
@@ -1710,11 +1755,13 @@
       border-radius: 10px;
       border: 1.5px solid rgba(74, 222, 128, 0.55);
       background: rgba(6, 20, 14, 0.9);
+      overflow: hidden;
     }
     .re-save-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       font-size: 11.5px;
       font-weight: 900;
       color: #86efac;
@@ -1726,26 +1773,103 @@
       background: rgba(153, 27, 27, 0.75);
       color: #fde047;
       font-size: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .re-save-info {
       font-size: 11.5px;
       color: #cbd5e1;
       font-weight: 700;
       margin-bottom: 6px;
+      line-height: 1.35;
     }
     .re-save-actions {
       display: flex;
       gap: 6px;
-      align-items: center;
+      align-items: stretch;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .re-save-actions .primary-btn {
+      width: auto !important;
+      flex: 1 1 0;
+      min-width: 0;
+      margin-top: 0;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .re-save-actions .secondary-btn {
+      width: auto !important;
+      flex: 0 0 auto;
+      margin-top: 0;
+      padding: 8px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fecdd3;
+      background: rgba(69, 10, 14, 0.88);
     }
     .re-stage-box {
-      border-color: rgba(74, 222, 128, 0.42) !important;
+      border-color: rgba(185, 28, 28, 0.55) !important;
+      background: rgba(16, 6, 10, 0.86) !important;
     }
     .re-chapter-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 5px;
       margin-bottom: 6px;
+    }
+    .re-chapter-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(185, 28, 28, 0.62);
+      background: linear-gradient(160deg, rgba(36, 9, 14, 0.94), rgba(11, 8, 12, 0.97));
+      color: #f8fafc;
+      width: 100%;
+      min-width: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .re-chapter-btn:active { transform: scale(0.96); }
+    .re-chapter-btn.boss-stage {
+      border-color: rgba(244, 63, 94, 0.88);
+      background: linear-gradient(160deg, rgba(96, 12, 26, 0.95), rgba(24, 6, 12, 0.98));
+    }
+    .re-ch-code {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fca5a5;
+      white-space: nowrap;
+    }
+    .re-chapter-btn.boss-stage .re-ch-code {
+      color: #fde047;
+    }
+    .re-ch-name {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stage-jump-btn.boss-jump {
+      border-color: rgba(244, 63, 94, 0.78);
+      background: linear-gradient(160deg, rgba(96, 12, 26, 0.92), rgba(24, 6, 12, 0.95));
+      color: #fde047;
+    }
+    body.re-mode #beamStyleBtn {
+      display: none !important;
     }
     .re-chapter-cell {
       display: flex;
