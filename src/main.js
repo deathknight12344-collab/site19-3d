@@ -995,12 +995,18 @@ const GAME_ASSETS = {
     devRampageBtn: document.getElementById('devRampageBtn'),
     devStalkerBtn: document.getElementById('devStalkerBtn'),
     devRePuzzleBtn: document.getElementById('devRePuzzleBtn'),
+    devReModKitBtn: document.getElementById('devReModKitBtn'),
     devHordeBtn: document.getElementById('devHordeBtn') || document.getElementById('devRampageBtn'),
     radioSubText: document.getElementById('radioSubText'),
     radioPortrait: document.getElementById('radioPortrait'),
     hudHeroPortrait: document.getElementById('hudHeroPortrait'),
     reTypewriterIcon: document.getElementById('reTypewriterIcon'),
     pauseTypewriterIcon: document.getElementById('pauseTypewriterIcon'),
+    reModStrip: document.getElementById('reModStrip'),
+    reModToast: document.getElementById('reModToast'),
+    reModToastImg: document.getElementById('reModToastImg'),
+    reModToastTitle: document.getElementById('reModToastTitle'),
+    reModToastSub: document.getElementById('reModToastSub'),
     beamStyleBtn: document.getElementById('beamStyleBtn'),
     continueModal: document.getElementById('continueModal'),
     continueTimerNum: document.getElementById('continueTimerNum'),
@@ -1115,6 +1121,56 @@ const GAME_ASSETS = {
     };
   }
 
+  // v12.3 Locked secondary ammo cap helper (strictly enforces RE scarce limits)
+  function getSecondaryAmmoCap(sw) {
+    const w = WEAPONS[sw];
+    if (!w || w.isPrimary) return 0;
+    if (settings.campaign === 'raccoon') {
+      const reCaps = getReScarceAmmo(metaData.lv ? metaData.lv.ammo : 0);
+      return reCaps[sw] != null ? reCaps[sw] : 2;
+    }
+    return Math.max((w.startAmmo || 4) * 2, (w.startAmmo || 4) + 6);
+  }
+
+  function clampPlayerSecondaryAmmo(pl) {
+    if (!pl || !pl.ammo || settings.campaign !== 'raccoon') return;
+    Object.keys(pl.ammo).forEach((sw) => {
+      if (WEAPONS[sw] && !WEAPONS[sw].isPrimary) {
+        const cap = getSecondaryAmmoCap(sw);
+        pl.ammo[sw] = Math.max(0, Math.min(cap, Number(pl.ammo[sw]) || 0));
+      }
+    });
+  }
+
+  // v12.3 RE Weapon Mod Kit System (zero new images: reuses #79 re_puz_ammo_locker & #57 relief badges)
+  const RE_WEAPON_MOD_DEFS = [
+    { id: 'ext_mag',     name: '加長彈匣',     badgeKey: 'ico_s19_ammo_regen',    maxLv: 3, desc: '主武彈容+35% / 換彈快25%' },
+    { id: 'long_barrel', name: '強化長槍管',   badgeKey: 'ico_s19_boss_rush',     maxLv: 3, desc: '主副武傷害+20% / 槍口火光銳利' },
+    { id: 'laser_sight', name: '戰術雷射紅點', badgeKey: 'ico_s19_headshot_exec', maxLv: 3, desc: '弱點爆頭+30% / 準星鎖定放寬' },
+    { id: 'ap_hollow',   name: '中空穿甲彈頭', badgeKey: 'ico_s19_beam_widen',    maxLv: 3, desc: '打斷硬直+35% / 破防加速橘紅火花' }
+  ];
+
+  function normalizeReWeaponMods(src) {
+    const out = { ext_mag: 0, long_barrel: 0, laser_sight: 0, ap_hollow: 0 };
+    if (src && typeof src === 'object') {
+      RE_WEAPON_MOD_DEFS.forEach((d) => {
+        out[d.id] = Math.max(0, Math.min(d.maxLv, Math.floor(Number(src[d.id]) || 0)));
+      });
+    }
+    return out;
+  }
+
+  function getReWeaponModLv(id) {
+    if (settings.campaign !== 'raccoon') return 0;
+    const mods = (state && state.reWeaponMods) ? state.reWeaponMods : null;
+    return mods && mods[id] ? Math.max(0, Math.min(3, mods[id])) : 0;
+  }
+
+  function getTotalReModLv() {
+    if (settings.campaign !== 'raccoon' || !state || !state.reWeaponMods) return 0;
+    return RE_WEAPON_MOD_DEFS.reduce((acc, d) => acc + (state.reWeaponMods[d.id] || 0), 0);
+  }
+
   function makePlayerState(id, opId, customSec) {
     const isReAmmo = settings.campaign === 'raccoon';
     const fallbackOp = isReAmmo ? (OPERATORS[settings.reOp1] || OPERATORS.re_victor) : OPERATORS.mtf;
@@ -1129,7 +1185,9 @@ const GAME_ASSETS = {
     const ammoLv = metaData.lv.ammo || 0;
     const relLv = metaData.lv.reload || 0;
     const regenLv = metaData.lv.ammo_regen || 0;
-    const maxMag = Math.round(WEAPONS[pId].mag * (1 + magLv * 0.15));
+    const baseMaxMag = Math.round(WEAPONS[pId].mag * (1 + magLv * 0.15));
+    const extMagLv = isReAmmo ? getReWeaponModLv('ext_mag') : 0;
+    const maxMag = extMagLv > 0 ? Math.round(baseMaxMag * (1 + extMagLv * 0.35)) : baseMaxMag;
     return {
       id, op, primaryId: pId, loadout: [pId, sec[0], sec[1]],
       color: id === 1 ? op.color : '#fbbf24',
@@ -1261,7 +1319,10 @@ const GAME_ASSETS = {
       const raw = localStorage.getItem(RE_SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      if (d && typeof d.stageIdx === 'number') return d;
+      if (d && typeof d.stageIdx === 'number') {
+        d.reWeaponMods = normalizeReWeaponMods(d.reWeaponMods);
+        return d;
+      }
     } catch (_e) {}
     return null;
   }
@@ -1269,8 +1330,9 @@ const GAME_ASSETS = {
     try {
       const idx = Math.max(0, Math.min(RE_STAGES.length - 1, stageIdxOverride != null ? stageIdxOverride : state.stageIdx));
       const st = RE_STAGES[idx] || RE_STAGES[0];
+      const mods = normalizeReWeaponMods((state && state.reWeaponMods) ? state.reWeaponMods : (loadReSave()?.reWeaponMods));
       const payload = {
-        v: '12.1',
+        v: '12.3',
         stageIdx: idx,
         chapter: st.chapter || 1,
         shortCode: st.shortCode || '1-1',
@@ -1279,10 +1341,12 @@ const GAME_ASSETS = {
         secLoadout: settings.secLoadout.slice(0, 2),
         hp: Math.max(25, Math.round(state.hp || state.maxHp || 100)),
         score: state.score || 0,
+        reWeaponMods: mods,
         savedAt: Date.now()
       };
       localStorage.setItem(RE_SAVE_KEY, JSON.stringify(payload));
       renderReSaveCard();
+      renderReModStrip();
       if (!silent) {
         if (AudioEngine.sfxReTypewriter) AudioEngine.sfxReTypewriter();
         showRadio('⌨️ 打字機已存檔：' + payload.shortCode + '（site19_re15_save_v1）', 2.6);
@@ -1294,10 +1358,88 @@ const GAME_ASSETS = {
   }
   function clearReSave() {
     try { localStorage.removeItem(RE_SAVE_KEY); } catch (_e) {}
+    if (state) state.reWeaponMods = normalizeReWeaponMods(null);
     renderReSaveCard();
+    renderReModStrip();
+  }
+  function renderReModStrip() {
+    if (!dom.reModStrip) return;
+    const saved = loadReSave();
+    const mods = normalizeReWeaponMods(
+      (state && state.phase === 'playing' && settings.campaign === 'raccoon' && state.reWeaponMods)
+        ? state.reWeaponMods
+        : (saved ? saved.reWeaponMods : null)
+    );
+    dom.reModStrip.innerHTML = RE_WEAPON_MOD_DEFS.map((d) => {
+      const lv = mods[d.id] || 0;
+      const badgeImg = (typeof getReadyRemoteImg === 'function' ? getReadyRemoteImg(d.badgeKey) : null) || IMG.item_ammo_crate;
+      const src = (badgeImg && badgeImg.src) ? badgeImg.src : '';
+      return `<div class="re-mod-chip${lv > 0 ? ' active' : ''}" title="${d.name}：${d.desc}">` +
+        (src ? `<img src="${src}" alt="" />` : '') +
+        `<div class="re-mod-chip-txt"><span class="re-mod-chip-name">${d.name}</span><span class="re-mod-chip-lv">Lv.${lv}/${d.maxLv}</span></div>` +
+        `</div>`;
+    }).join('');
+  }
+  let _reModToastTimer = 0;
+  function showReModToast(def, lv, sourceLabel) {
+    if (!dom.reModToast) return;
+    const imgEl = dom.reModToastImg;
+    if (imgEl) {
+      const locker = typeof getReadyRemoteImg === 'function' ? getReadyRemoteImg('re_puz_ammo_locker') : null;
+      const badge = typeof getReadyRemoteImg === 'function' ? getReadyRemoteImg(def.badgeKey) : null;
+      const pick = (locker && locker.complete && locker.naturalWidth > 0 && locker.src)
+        ? locker.src
+        : ((badge && badge.src) ? badge.src : (IMG.item_ammo_crate?.src || ''));
+      if (pick) imgEl.src = pick;
+    }
+    if (dom.reModToastTitle) {
+      dom.reModToastTitle.textContent = `🔧 ${def.name} Lv.${lv}/${def.maxLv}`;
+    }
+    if (dom.reModToastSub) {
+      dom.reModToastSub.textContent = `${sourceLabel ? sourceLabel + '掉落 · ' : ''}${def.desc}`;
+    }
+    dom.reModToast.classList.add('show');
+    if (_reModToastTimer) clearTimeout(_reModToastTimer);
+    _reModToastTimer = setTimeout(() => {
+      if (dom.reModToast) dom.reModToast.classList.remove('show');
+    }, 3200);
+  }
+  function grantRandomReWeaponMod(sourceLabel) {
+    if (settings.campaign !== 'raccoon') return null;
+    if (!state.reWeaponMods) {
+      const sv = loadReSave();
+      state.reWeaponMods = normalizeReWeaponMods(sv ? sv.reWeaponMods : null);
+    }
+    const candidates = RE_WEAPON_MOD_DEFS.filter((d) => (state.reWeaponMods[d.id] || 0) < d.maxLv);
+    if (candidates.length === 0) {
+      addFloat(W * 0.5, H * 0.36, '🔧 所有改造套件已滿級 Lv.3！', '#4ade80', 1.15);
+      return null;
+    }
+    const def = candidates[Math.floor(Math.random() * candidates.length)];
+    const nextLv = (state.reWeaponMods[def.id] || 0) + 1;
+    state.reWeaponMods[def.id] = nextLv;
+    if (def.id === 'ext_mag') {
+      const magLv = metaData.lv.mag || 0;
+      [state.p1, state.p2].forEach((pl) => {
+        if (!pl || !pl.primaryId || !WEAPONS[pl.primaryId]) return;
+        const baseMax = Math.round(WEAPONS[pl.primaryId].mag * (1 + magLv * 0.15));
+        const newMax = Math.round(baseMax * (1 + nextLv * 0.35));
+        const diff = Math.max(0, newMax - (pl.maxMag || baseMax));
+        pl.maxMag = newMax;
+        pl.mgMag = Math.min(pl.maxMag, (pl.mgMag || 0) + diff);
+      });
+    }
+    saveReProgress(null, true);
+    showReModToast(def, nextLv, sourceLabel || '');
+    if (AudioEngine && AudioEngine.sfxItemPickup) AudioEngine.sfxItemPickup();
+    showRadio(`🔧 獲得武器改造套件：${def.name} Lv.${nextLv}/${def.maxLv}（${def.desc}）`, 3.0);
+    renderReModStrip();
+    updateHudDom(true);
+    return { def, lv: nextLv };
   }
   function renderReSaveCard() {
     if (typeof applyPack79UiIcons === 'function') applyPack79UiIcons();
+    renderReModStrip();
     const sv = loadReSave();
     if (!dom.reSaveBadge || !dom.reSaveInfo || !dom.reContinueSaveBtn) return;
     if (!sv) {
@@ -1380,7 +1522,12 @@ const GAME_ASSETS = {
     { id: 'sec_ammo',    badgeKey: 'ico_s19_beam_widen',     icon: '🚀', name: '重火力後勤補給', desc: '攜帶的 2 把副武器立即大補彈，且菁英掉彈量 +1', apply: () => {
       state.perks.ammoDropBonus += 1;
       [state.p1, state.p2].forEach((pl) => {
-        for (let s = 1; s < pl.loadout.length; s++) { const sw = pl.loadout[s]; pl.ammo[sw] += WEAPONS[sw].ammoDrop * 2; }
+        for (let s = 1; s < pl.loadout.length; s++) {
+          const sw = pl.loadout[s];
+          const cap = getSecondaryAmmoCap(sw);
+          const add = settings.campaign === 'raccoon' ? 1 : WEAPONS[sw].ammoDrop * 2;
+          pl.ammo[sw] = Math.min(cap, (pl.ammo[sw] || 0) + add);
+        }
       });
     }},
     { id: 'vamp',        badgeKey: 'ico_s19_scp500_revive',  icon: '💚', name: '戰場急救包', desc: '立即回復 30 HP，且擊殺菁英／史詩額外回血 +6', apply: () => {
@@ -4961,7 +5108,7 @@ const GAME_ASSETS = {
       getV98Diagnostics() {
         const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.5.0' };
         return {
-          version: '12.2.0',
+          version: '12.3.0',
           cacheTag: PACK_CACHE_TAG,
           campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
           s19ExpLoaded: {
@@ -5030,19 +5177,46 @@ const GAME_ASSETS = {
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
+  function getSafeFallbackPortraitSrc(opId) {
+    const fbMap = { re_victor: 'hero_mtf', re_elena: 'hero_sniper', re_zero: 'hero_heavy' };
+    const fb = IMG[fbMap[opId] || 'hero_mtf'];
+    return (fb && fb.complete && fb.naturalWidth > 0 && fb.src) ? fb.src : '';
+  }
+
   function getActiveReSurvivorPortraitSrc() {
     const opId = (state && state.p1 && state.p1.op && state.p1.op.id && state.p1.op.id.indexOf('re_') === 0)
       ? state.p1.op.id
       : (settings.reOp1 || 're_victor');
     const keyMap = { re_victor: 're_hero_victor', re_elena: 're_hero_elena', re_zero: 're_hero_zero' };
-    const fbMap = { re_victor: 'hero_mtf', re_elena: 'hero_sniper', re_zero: 'hero_heavy' };
     const rem = getReadyRemoteImg(keyMap[opId] || 're_hero_victor');
-    if (rem && rem.src) return rem.src;
-    const fb = IMG[fbMap[opId] || 'hero_mtf'];
-    return (fb && fb.src) ? fb.src : '';
+    if (rem && rem.complete && rem.naturalWidth > 0 && rem.src) return rem.src;
+    return getSafeFallbackPortraitSrc(opId);
+  }
+
+  let _portraitErrBound = false;
+  function bindPortraitErrorHandlers() {
+    if (_portraitErrBound) return;
+    _portraitErrBound = true;
+    const attach = (el) => {
+      if (!el) return;
+      el.addEventListener('error', () => {
+        const opId = (state && state.p1 && state.p1.op && state.p1.op.id && state.p1.op.id.indexOf('re_') === 0)
+          ? state.p1.op.id
+          : (settings.reOp1 || 're_victor');
+        const fbSrc = getSafeFallbackPortraitSrc(opId);
+        if (fbSrc && el.src !== fbSrc) {
+          el.src = fbSrc;
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    };
+    attach(dom.hudHeroPortrait);
+    attach(dom.radioPortrait);
   }
 
   function syncActiveSurvivorPortrait() {
+    bindPortraitErrorHandlers();
     const isRe = settings.campaign === 'raccoon';
     const isInPlay = state.phase === 'playing' || state.phase === 'cutscene' || state.phase === 'paused';
     const src = isRe ? getActiveReSurvivorPortraitSrc() : '';
@@ -5052,6 +5226,15 @@ const GAME_ASSETS = {
         dom.hudHeroPortrait.classList.remove('hidden');
       } else {
         dom.hudHeroPortrait.classList.add('hidden');
+      }
+    }
+    if (dom.radioPortrait) {
+      const radioShowing = !!(dom.radioSub && dom.radioSub.classList.contains('show'));
+      if (isRe && src && (radioShowing || isInPlay)) {
+        if (dom.radioPortrait.src !== src) dom.radioPortrait.src = src;
+        if (radioShowing) dom.radioPortrait.classList.remove('hidden');
+      } else {
+        dom.radioPortrait.classList.add('hidden');
       }
     }
   }
@@ -5215,20 +5398,28 @@ const GAME_ASSETS = {
       if (!pack || !pack.ready || !pack.assets) return;
       registerRemotePackImages(pack.assets);
       const keys = Object.keys(pack.assets);
+      const decodes = [];
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i];
         const im = typeof window !== 'undefined' && window.ensureRemoteImg ? window.ensureRemoteImg(k, pack.assets[k]) : null;
         if (im && typeof im.decode === 'function') {
-          im.decode().catch(() => {});
+          decodes.push(im.decode().catch(() => {}));
         }
       }
       if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setRePack) {
         ThreeEngine.setRePack('survivorsPuzzles79', pack);
       }
-      if (typeof renderReHeroCarousel === 'function') renderReHeroCarousel();
-      if (typeof applyPack79UiIcons === 'function') applyPack79UiIcons();
-      if (typeof renderReSaveCard === 'function') renderReSaveCard();
-      if (typeof syncActiveSurvivorPortrait === 'function') syncActiveSurvivorPortrait();
+      const refreshAll = () => {
+        if (typeof renderReHeroCarousel === 'function') renderReHeroCarousel();
+        if (typeof applyPack79UiIcons === 'function') applyPack79UiIcons();
+        if (typeof renderReSaveCard === 'function') renderReSaveCard();
+        if (typeof renderReModStrip === 'function') renderReModStrip();
+        if (typeof syncActiveSurvivorPortrait === 'function') syncActiveSurvivorPortrait();
+      };
+      refreshAll();
+      if (decodes.length > 0 && typeof Promise.allSettled === 'function') {
+        Promise.allSettled(decodes).then(refreshAll);
+      }
     }).catch(() => {});
   }
 
@@ -5447,6 +5638,7 @@ const GAME_ASSETS = {
       state.hp = Math.min(state.maxHp, state.hp + 15);
       addFloat(W * 0.5, H * 0.34, '🔓 解鎖成功！' + (g1 ? g1.name + '+' + g1.amt + ' ' : '') + '🌿+15HP +600', '#4ade80', 1.32);
       showRadio('防爆門解除封鎖！獲得稀缺彈藥與綠草藥補給！', 2.8);
+      if (settings.campaign === 'raccoon') grantRandomReWeaponMod('密室解謎');
     } else {
       if (AudioEngine && AudioEngine.sfxBreachSiren) AudioEngine.sfxBreachSiren();
       damagePlayer(10, '封鎖機關超時', false);
@@ -5674,6 +5866,7 @@ const GAME_ASSETS = {
       const refill = (pl) => {
         pl.mgMag = pl.maxMag;
         grantRandomSecondaryAmmo(pl, 1, 2);
+        clampPlayerSecondaryAmmo(pl);
       };
       refill(state.p1);
       if (settings.players === 2) refill(state.p2);
@@ -5702,8 +5895,12 @@ const GAME_ASSETS = {
         settings.op2 = net.guestOp || settings.op2;
       }
     }
+    const savedRe = settings.campaign === 'raccoon' ? loadReSave() : null;
+    state.reWeaponMods = normalizeReWeaponMods(savedRe ? savedRe.reWeaponMods : null);
     state.p1 = makePlayerState(1, settings.op1, isOnlineGuest() ? settings.secLoadout : settings.secLoadout);
     state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : settings.secLoadout);
+    clampPlayerSecondaryAmmo(state.p1);
+    clampPlayerSecondaryAmmo(state.p2);
     const hpBonus = (metaData.lv.hp || 0) * 12;
     state.maxHp = (settings.players === 2 ? Math.max(state.p1.op.maxHp, state.p2.op.maxHp) + 20 : state.p1.op.maxHp) + hpBonus;
     state.perks = { dmgMult: 1.0, hsBonus: 0, reloadMult: 1.0, ammoDropBonus: 0, vampHeal: 0, synergyBonus: 0, skillMult: 1.0, dodgeShock: false, scoreMult: 1.0 };
@@ -5851,9 +6048,7 @@ const GAME_ASSETS = {
       amt = Math.min(1, amt);
       if (Math.random() > 0.28) return null;
     }
-    const cap = settings.campaign === 'raccoon'
-      ? Math.max(WEAPONS[sw].startAmmo, Math.round(WEAPONS[sw].startAmmo * 1.4))
-      : Math.max(WEAPONS[sw].startAmmo * 2, WEAPONS[sw].startAmmo + 6);
+    const cap = getSecondaryAmmoCap(sw);
     if ((pl.ammo[sw] || 0) >= cap) return null;
     const actual = Math.min(amt, cap - (pl.ammo[sw] || 0));
     if (actual <= 0) return null;
@@ -6624,7 +6819,9 @@ const GAME_ASSETS = {
       pl.shieldTimer = 3.0;
       pl.loadout.slice(1).forEach((sw) => {
         if (WEAPONS[sw] && !WEAPONS[sw].isPrimary) {
-          pl.ammo[sw] = (pl.ammo[sw] || 0) + 2;
+          const cap = getSecondaryAmmoCap(sw);
+          const add = settings.campaign === 'raccoon' ? 1 : 2;
+          pl.ammo[sw] = Math.min(cap, (pl.ammo[sw] || 0) + add);
         }
       });
     };
@@ -6799,8 +6996,15 @@ const GAME_ASSETS = {
     }
     const bColor = isOd ? '#f472b6' : w.color;
     const beamWidenMul = 1 + (metaData.lv.beam_widen || 0) * 0.22;
-    const beamPadMul = 1 + (metaData.lv.beam_widen || 0) * 0.14;
+    const laserLv = settings.campaign === 'raccoon' ? getReWeaponModLv('laser_sight') : 0;
+    const barrelLv = settings.campaign === 'raccoon' ? getReWeaponModLv('long_barrel') : 0;
+    const apHollowLv = settings.campaign === 'raccoon' ? getReWeaponModLv('ap_hollow') : 0;
+    const beamPadMul = (1 + (metaData.lv.beam_widen || 0) * 0.14) * (1 + laserLv * 0.12);
     const execMult = 1 + (metaData.lv.headshot_exec || 0) * 0.15;
+    const reModDmgMult = 1 + barrelLv * 0.20;
+    const reModHsBonus = laserLv * 0.30;
+    const reModBreakMult = 1 + apHollowLv * 0.35;
+    const reModArmorMult = 1 + apHollowLv * 0.25;
 
     if (state.beams.length >= 20) state.beams.shift();
     state.beams.push({
@@ -6822,7 +7026,7 @@ const GAME_ASSETS = {
     // v8.6 Gun-only vibration on firing (ZERO full-screen camera shake when shooting!)
 
     const rePrimaryMult = (settings.campaign === 'raccoon' && w.isPrimary && String(wId || w.id || '').indexOf('re_p_') !== 0) ? 0.60 : 1.0;
-    const dmgMult = (isOd ? 2.0 : 1.0) * state.perks.dmgMult * rePrimaryMult;
+    const dmgMult = (isOd ? 2.0 : 1.0) * state.perks.dmgMult * rePrimaryMult * reModDmgMult;
     const isAoE = !!w.aoe;
     let hitAny = false;
 
@@ -6865,6 +7069,9 @@ const GAME_ASSETS = {
             herbNote = ' 🌿+8HP';
           }
           addFloat(pos.x, pos.y - 12, (g1 ? ('彈藥箱！' + g1.name + ' +' + g1.amt) : '彈藥箱！主武已滿') + herbNote, '#fbbf24', 1.2);
+          if (settings.campaign === 'raccoon' && Math.random() < 0.45) {
+            grantRandomReWeaponMod('金光軍火箱');
+          }
         } else if (c.kind === 'hp') {
           state.hp = Math.min(state.maxHp, state.hp + 28);
           if (settings.campaign === 'raccoon' && AudioEngine.sfxReHerbHeal) AudioEngine.sfxReHerbHeal();
@@ -7046,19 +7253,19 @@ const GAME_ASSETS = {
           if (rayBull || Math.hypot(x - rx, y - ry) <= rr) {
             const sniperBoost = player.op.id === 'sniper' ? 1.3 : 1.0;
             const magBoost = w.magnumCrit || 1.0;
-            const critDmg = Math.round(w.dmg * dmgMult * (2.5 + state.perks.hsBonus) * sniperBoost * magBoost * execMult);
+            const critDmg = Math.round(w.dmg * dmgMult * (2.5 + state.perks.hsBonus + reModHsBonus) * sniperBoost * magBoost * execMult);
             spawnVfxSprite('vfx_crit_slash', x, y, 125, 0.26, 2.0);
             if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
-              ThreeEngine.spawnImpactSparks3D((rayHit && rayHit.point) ? rayHit.point : { nx: e.nx, z: e.z, yMeters: 2.8 }, 'spark', '#fde047');
+              ThreeEngine.spawnImpactSparks3D((rayHit && rayHit.point) ? rayHit.point : { nx: e.nx, z: e.z, yMeters: 2.8 }, 'spark', apHollowLv > 0 ? '#ff5a1f' : '#fde047');
             }
-            be.hp -= critDmg;
+            be.hp -= Math.round(critDmg * reModArmorMult);
             e.hp -= critDmg;
             e.hitFlash = 0.14;
-            player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fde047';
+            player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = apHollowLv > 0 ? '#fb923c' : '#fde047';
             state.hitstopTimer = Math.max(state.hitstopTimer, 0.035);
             player.skillCharge = Math.min(100, player.skillCharge + 6);
             AudioEngine.sfxBullseye();
-            addParticles(x, y, '#fde047', 10);
+            addParticles(x, y, apHollowLv > 0 ? '#ff5a1f' : '#fde047', apHollowLv > 0 ? 14 : 10);
             addFloat(x, y - 16, '◎ 靶心暴擊 -' + critDmg + '!', '#fde047', 1.25);
             hitBullseye = true;
             hitAny = true;
@@ -7099,13 +7306,13 @@ const GAME_ASSETS = {
         const ry = box.y + box.h * 0.36;
         const rr = Math.max(30, box.w * 0.28) + w.radius * 0.42;
         if (Math.hypot(x - rx, y - ry) <= rr) {
-          const critDmg = Math.round(w.dmg * dmgMult * 2.2 * execMult);
-          cr.hp -= critDmg;
+          const critDmg = Math.round(w.dmg * dmgMult * 2.2 * execMult * reModBreakMult);
+          cr.hp -= Math.round(critDmg * reModArmorMult);
           e.hp -= critDmg;
           e.hitFlash = 0.14;
-          player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = '#fde047';
+          player.hitPulse = 1.0; player.hitMarkerTimer = 0.18; player.hitMarkerCol = apHollowLv > 0 ? '#fb923c' : '#fde047';
           AudioEngine.sfxBullseye();
-          addParticles(rx, ry, '#fde047', 8);
+          addParticles(rx, ry, apHollowLv > 0 ? '#ff5a1f' : '#fde047', apHollowLv > 0 ? 12 : 8);
           addFloat(rx, ry - 14, '⚡ 打斷弱點 -' + critDmg, '#fde047', 1.15);
           hitAny = true;
           if (cr.hp <= 0) {
@@ -7135,7 +7342,7 @@ const GAME_ASSETS = {
         const isHead = (y <= box.y + box.h * 0.34) || player.critTimer > 0;
         let dmg = Math.round(w.dmg * dmgMult * (e.isBoss && e.bossAnim === 'stagger' ? 1.35 : 1.0) * (e.isBoss && e.partBroken ? 1.2 : 1.0));
         if (isHead) {
-          dmg = Math.round(dmg * (player.op.hsMult + state.perks.hsBonus) * (w.magnumCrit || 1.0) * execMult);
+          dmg = Math.round(dmg * (player.op.hsMult + state.perks.hsBonus + reModHsBonus) * (w.magnumCrit || 1.0) * execMult);
           spawnVfxSprite('vfx_crit_slash', x, y, w.magnumCrit ? 132 : 96, 0.24, 1.6);
           state.headshots++;
           state.hsStreak++;
@@ -7143,9 +7350,9 @@ const GAME_ASSETS = {
           state.hitstopTimer = Math.max(state.hitstopTimer, 0.035);
           if (!e.isBoss) { e.z = Math.max(0.05, e.z - 0.055); e.stunTimer = Math.max(e.stunTimer, 0.22); }
           AudioEngine.sfxHeadshot();
-          addShockwave(x, y, 58, '#fb7185', 0.20, 4);
+          addShockwave(x, y, 58, apHollowLv > 0 ? '#ff5a1f' : '#fb7185', 0.20, 4);
           addFloat(x, y - 16, '爆頭 -' + dmg + '!', '#fb7185', 1.15);
-          addParticles(x, y, '#f43f5e', 8);
+          addParticles(x, y, apHollowLv > 0 ? '#ff5a1f' : '#f43f5e', apHollowLv > 0 ? 12 : 8);
           if (state.hsStreak > 0 && state.hsStreak % 3 === 0) {
             state.score += 300; player.score += 300;
             showMedal('🎯 神槍手 ' + state.hsStreak + ' 連爆頭 +300！');
@@ -7449,7 +7656,7 @@ const GAME_ASSETS = {
         let bestRatio = 99;
         for (let i = 0; i < secs.length; i++) {
           const sw = secs[i];
-          const cap = Math.max(WEAPONS[sw].startAmmo + 2, Math.round(WEAPONS[sw].startAmmo * 1.6));
+          const cap = getSecondaryAmmoCap(sw);
           if (p.ammo[sw] >= cap) continue;
           const ratio = p.ammo[sw] / Math.max(1, WEAPONS[sw].startAmmo);
           if (ratio < bestRatio) { bestRatio = ratio; bestSw = sw; }
@@ -8004,6 +8211,7 @@ const GAME_ASSETS = {
             if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
             addFloat(W * 0.5, H * 0.30, '🚪 追蹤者暫時撤退！+800', '#38bdf8', 1.25);
             showRadio('追蹤者受挫暫時撤退至側廊，保持警戒！', 3.0);
+            if (settings.campaign === 'raccoon') grantRandomReWeaponMod('擊退追蹤者');
             if (state.bossEntity === e) state.bossEntity = null;
             state.enemies.splice(i, 1);
             continue;
@@ -8319,9 +8527,10 @@ const GAME_ASSETS = {
     const needReload1 = state.phase === 'playing' && p1.weapon === p1.primaryId && p1.mgMag <= 0 && p1.reloading <= 0 && p1.odTimer <= 0;
     const s0 = p1.loadout[0], s1 = p1.loadout[1], s2 = p1.loadout[2];
     const justReady = state.phase === 'playing' && isRedAttackImminent(0.45) && p1.dodgeCd <= 0 && p1.dodgeTimer <= 0;
-    const p1Key = state.phase + '|' + settings.players + '|' + settings.thumbSide + '|' + p1.weapon + '|' + p1.mgMag + '|' + (p1.reloading > 0 ? p1.reloadMode : 'no') + '|' + s0 + '|' + s1 + ':' + p1.ammo[s1] + '|' + s2 + ':' + p1.ammo[s2] + '|' + sk1Pct + '|' + (p1.odTimer > 0) + '|' + (p1.dodgeTimer > 0) + '|' + Math.ceil(p1.dodgeCd) + '|' + needReload1 + '|' + justReady;
+    const totalReMods = settings.campaign === 'raccoon' ? getTotalReModLv() : 0;
+    const p1Key = state.phase + '|' + settings.players + '|' + settings.thumbSide + '|' + p1.weapon + '|' + p1.mgMag + '|' + (p1.reloading > 0 ? p1.reloadMode : 'no') + '|' + s0 + '|' + s1 + ':' + p1.ammo[s1] + '|' + s2 + ':' + p1.ammo[s2] + '|' + sk1Pct + '|' + (p1.odTimer > 0) + '|' + (p1.dodgeTimer > 0) + '|' + Math.ceil(p1.dodgeCd) + '|' + needReload1 + '|' + justReady + '|m' + totalReMods;
     setCached('p1pod', p1Key, () => {
-      dom.wSlot0Btn.firstChild.nodeValue = '1 ' + WEAPONS[s0].name;
+      dom.wSlot0Btn.firstChild.nodeValue = '1 ' + WEAPONS[s0].name + (totalReMods > 0 ? (' 🔧+' + totalReMods) : '');
       dom.wSlot0Sub.textContent = p1.odTimer > 0 ? '無限' : (p1.reloading > 0 ? '裝填' : (p1.mgMag + '/' + p1.maxMag));
       dom.wSlot0Btn.classList.toggle('active', p1.weapon === s0);
       dom.wSlot1Btn.firstChild.nodeValue = '2 ' + WEAPONS[s1].name;
@@ -9114,7 +9323,8 @@ const GAME_ASSETS = {
   // v9.7 Compact Semi-Transparent Tactical Crosshair + crisp hit feedback (zero shadowBlur)
   function drawReticle(p) {
     const x = Math.max(20, Math.min(W - 20, p.aimX || W * 0.5));
-    const y = Math.max(20, Math.min(H - 20, p.aimY || H * 0.45));
+    const y = Math.max(24, Math.min(Math.max(64, H - 56), p.aimY || H * 0.45));
+    const hasLaserMod = settings.campaign === 'raccoon' && getReWeaponModLv('laser_sight') > 0;
     const w = WEAPONS[p.weapon] || WEAPONS.p_mg;
     const hitFrac = p.hitMarkerTimer > 0 ? Math.min(1, p.hitMarkerTimer / 0.18) : 0;
     const hitCol = p.hitMarkerCol || '#fde047';
@@ -9162,11 +9372,19 @@ const GAME_ASSETS = {
     ctx.moveTo(0, tIn);  ctx.lineTo(0, tOut);
     ctx.stroke();
 
-    // 3. Compact center dot (expands slightly on hit)
-    const dotR = 2.2 + hitFrac * 1.4;
+    // 3. Compact center dot (expands slightly on hit; red-dot laser sight when mod active)
+    const dotR = (hasLaserMod ? 3.2 : 2.2) + hitFrac * 1.4;
+    if (hasLaserMod) {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(8, r * 0.42), 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(0, 0, dotR + 1.6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = hitFrac > 0 ? hitCol : (p.odTimer > 0 ? '#f472b6' : '#fde047');
+    ctx.fillStyle = hitFrac > 0 ? hitCol : (hasLaserMod ? '#ef4444' : (p.odTimer > 0 ? '#f472b6' : '#fde047'));
     ctx.beginPath(); ctx.arc(0, 0, dotR, 0, Math.PI * 2); ctx.fill();
+    if (hasLaserMod) {
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath(); ctx.arc(0, 0, 1.3, 0, Math.PI * 2); ctx.fill();
+    }
 
     // 4. Enhanced hit marker: expanding impact ring + outlined X + crit diamond flash
     if (hitFrac > 0) {
@@ -9320,7 +9538,8 @@ const GAME_ASSETS = {
             ctx.save();
             ctx.translate(b.x1, b.y1);
             ctx.rotate(ang);
-            const flLen = (b.wpn === 'sg' || b.wpn === 'magnum' ? 30 : 20) * a;
+            const barrelBoost = settings.campaign === 'raccoon' ? (1 + getReWeaponModLv('long_barrel') * 0.18) : 1.0;
+            const flLen = (b.wpn === 'sg' || b.wpn === 'magnum' ? 30 : 20) * a * barrelBoost;
             const flWid = flLen * 0.45;
             ctx.globalAlpha = a * 0.88;
             ctx.fillStyle = '#f97316';
@@ -9887,6 +10106,7 @@ const GAME_ASSETS = {
     if (state.rePuzzle && state.rePuzzle.active) drawRePuzzleOverlay();
 
     // 5. Enemy HP bars, Counter-Attack Interrupt Rings & Boss Weakpoint Tactical Readouts
+    const placedInterruptTags = [];
     for (let i = 0; i < state.enemies.length; i++) {
       const e = state.enemies[i];
       if (e.hp <= 0) continue;
@@ -9901,13 +10121,22 @@ const GAME_ASSETS = {
       if (e.chargeRing && e.chargeRing.timer > 0 && box.y + box.h * 0.42 < H - 44) {
         const prog = 1 - (e.chargeRing.timer / (e.chargeRing.maxTime || e.chargeRing.max || 2.5));
         const r = Math.max(24, 52 * box.scale * (1.2 - prog * 0.5));
+        let tagX = Math.max(54, Math.min(W - 54, box.cx));
+        let tagY = Math.max(28, box.y + box.h * 0.42 - r - 6);
+        for (let k = 0; k < placedInterruptTags.length; k++) {
+          const pt = placedInterruptTags[k];
+          if (Math.abs(tagX - pt.x) < 96 && Math.abs(tagY - pt.y) < 20) {
+            tagY = Math.max(28, tagY - 20);
+          }
+        }
+        placedInterruptTags.push({ x: tagX, y: tagY });
         ctx.save();
         ctx.strokeStyle = prog > 0.7 ? '#f43f5e' : '#fbbf24';
         ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(box.cx, box.y + box.h * 0.42, r, 0, Math.PI * 2); ctx.stroke();
         ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.lineWidth = 3; ctx.strokeStyle = '#020617'; ctx.strokeText('⚡ 射爆打斷!', box.cx, box.y + box.h * 0.42 - r - 6);
-        ctx.fillStyle = '#fde047'; ctx.fillText('⚡ 射爆打斷!', box.cx, box.y + box.h * 0.42 - r - 6);
+        ctx.lineWidth = 3; ctx.strokeStyle = '#020617'; ctx.strokeText('⚡ 射爆打斷!', tagX, tagY);
+        ctx.fillStyle = '#fde047'; ctx.fillText('⚡ 射爆打斷!', tagX, tagY);
         ctx.restore();
       }
       if (e.isBoss && e.bullseyes && e.bullseyes.length > 0) {
@@ -9949,7 +10178,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v12.2 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v12.3 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -10053,10 +10282,11 @@ const GAME_ASSETS = {
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const p = assignPlayerForPointer(x);
     activePointers.set(e.pointerId, p.id);
-    p.aimX = x; p.aimY = y; p.firing = true;
+    const clampedAimY = Math.max(24, Math.min(Math.max(64, H - 56), y));
+    p.aimX = x; p.aimY = clampedAimY; p.firing = true;
     if (isOnlineGuest()) {
       p.recoil = Math.min(1, (p.recoil || 0) + 0.35);
-      netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(y / Math.max(1, H)).toFixed(4), f: 1, tap: 1 });
+      netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(clampedAimY / Math.max(1, H)).toFixed(4), f: 1, tap: 1 });
       return;
     }
     if (p.fireCd <= 0) fireShot(x, y, p);
@@ -10065,25 +10295,26 @@ const GAME_ASSETS = {
   canvas.addEventListener('pointermove', function (e) {
     const rect = canvas.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const clampedAimY = Math.max(24, Math.min(Math.max(64, H - 56), y));
     const pid = activePointers.get(e.pointerId);
     if (pid) {
       const p = pid === 1 ? state.p1 : state.p2;
-      p.aimX = x; p.aimY = y;
+      p.aimX = x; p.aimY = clampedAimY;
       if (isOnlineGuest()) {
         const now = performance.now();
         if (now - net.inputTimer >= 38) {
           net.inputTimer = now;
-          netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(y / Math.max(1, H)).toFixed(4), f: p.firing ? 1 : 0 });
+          netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(clampedAimY / Math.max(1, H)).toFixed(4), f: p.firing ? 1 : 0 });
         }
       }
     } else if (e.pointerType === 'mouse' && state.phase === 'playing') {
       const lp = getLocalPlayer();
-      lp.aimX = x; lp.aimY = y;
+      lp.aimX = x; lp.aimY = clampedAimY;
       if (isOnlineGuest()) {
         const now = performance.now();
         if (now - net.inputTimer >= 65) {
           net.inputTimer = now;
-          netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(y / Math.max(1, H)).toFixed(4), f: lp.firing ? 1 : 0 });
+          netSend({ t: 'inp', nx: +(x / Math.max(1, W)).toFixed(4), ny: +(clampedAimY / Math.max(1, H)).toFixed(4), f: lp.firing ? 1 : 0 });
         }
       }
     }
@@ -10477,7 +10708,16 @@ const GAME_ASSETS = {
     forceExitPauseToPlay(); activateOperatorSkill(state.p1);
   });
   dom.devAmmoBtn.addEventListener('click', function () {
-    const fill = (pl) => { pl.mgMag = pl.maxMag; pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6; };
+    const fill = (pl) => {
+      pl.mgMag = pl.maxMag;
+      if (settings.campaign === 'raccoon') {
+        ['sg', 'rail', 'flame', 'cryo', 'rpg', 'magnum'].forEach((sw) => {
+          pl.ammo[sw] = getSecondaryAmmoCap(sw);
+        });
+      } else {
+        pl.ammo.sg = 16; pl.ammo.rail = 8; pl.ammo.flame = 24; pl.ammo.cryo = 10; pl.ammo.rpg = 6;
+      }
+    };
     fill(state.p1); fill(state.p2);
     forceExitPauseToPlay(); updateHudDom(true);
   });
@@ -10504,6 +10744,14 @@ const GAME_ASSETS = {
       ensurePack79Lazy();
       state.rePuzzle = null;
       startReEscapePuzzle(null, true);
+      updateHudDom(true);
+    });
+  }
+  if (dom.devReModKitBtn) {
+    dom.devReModKitBtn.addEventListener('click', function () {
+      forceExitPauseToPlay('raccoon');
+      ensurePack79Lazy();
+      grantRandomReWeaponMod('測試掉落');
       updateHudDom(true);
     });
   }
@@ -11781,7 +12029,7 @@ const GAME_ASSETS = {
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       try {
-        navigator.serviceWorker.register('./sw.js?v=12.2').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=12.3').catch(() => {});
       } catch (_e) {}
     }
 

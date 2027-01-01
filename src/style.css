@@ -1750,8 +1750,8 @@
       background: linear-gradient(145deg, rgba(20, 83, 45, 0.65), rgba(69, 10, 10, 0.78)) !important;
     }
     .re-save-card {
-      margin-bottom: 8px;
-      padding: 8px 10px;
+      margin-bottom: 6px;
+      padding: 6px 10px;
       border-radius: 10px;
       border: 1.5px solid rgba(74, 222, 128, 0.55);
       background: rgba(6, 20, 14, 0.9);
@@ -1761,11 +1761,167 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
       font-size: 11.5px;
       font-weight: 900;
       color: #86efac;
       margin-bottom: 4px;
+    }
+    .re-save-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .re-save-title-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .re-typewriter-icon {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      background: rgba(2, 6, 23, 0.65);
+    }
+    #pauseTypewriterIcon.re-typewriter-icon {
+      width: 20px;
+      height: 20px;
+      vertical-align: middle;
+      margin-right: 6px;
+      border: none;
+      background: transparent;
+    }
+    .hud-hero-portrait {
+      width: 34px;
+      height: 34px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1.5px solid rgba(74, 222, 128, 0.65);
+      background: rgba(2, 6, 23, 0.78);
+      flex-shrink: 0;
+    }
+    .radio-portrait {
+      width: 24px;
+      height: 24px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      flex-shrink: 0;
+    }
+    .re-mod-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      margin: 6px 0;
+    }
+    .re-mod-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 5px;
+      border-radius: 7px;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      background: rgba(6, 24, 16, 0.85);
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 800;
+      min-width: 0;
+    }
+    .re-mod-chip.active {
+      border-color: #4ade80;
+      background: rgba(20, 83, 45, 0.65);
+      color: #f0fdf4;
+    }
+    .re-mod-chip img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border-radius: 4px;
+    }
+    .re-mod-chip-txt {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.15;
+    }
+    .re-mod-chip-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #e2e8f0;
+    }
+    .re-mod-chip-lv {
+      color: #4ade80;
+      font-size: 9.5px;
+    }
+    #reModToast {
+      position: fixed;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%) scale(0.95);
+      z-index: 65;
+      min-width: 230px;
+      max-width: min(90vw, 360px);
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid #4ade80;
+      background: rgba(4, 18, 12, 0.94);
+      color: #f0fdf4;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    #reModToast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #reModToastImg {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid rgba(74, 222, 128, 0.65);
+      background: rgba(2, 6, 23, 0.72);
+      flex-shrink: 0;
+    }
+    .re-mod-toast-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .re-mod-toast-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #4ade80;
+    }
+    .re-mod-toast-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.3;
+    }
+    .re-mod-hud-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(74, 222, 128, 0.75);
+      background: rgba(20, 83, 45, 0.78);
+      color: #bbf7d0;
+      font-size: 9px;
+      font-weight: 900;
+      vertical-align: middle;
     }
     .re-save-badge {
       padding: 1px 6px;
@@ -1956,6 +2112,7 @@
       .switch-game-btn { top: 8px; left: 8px; padding: 4px 9px; font-size: 11px; }
       .hud-hero-portrait { width: 28px; height: 28px; }
       .radio-portrait { width: 20px; height: 20px; }
+      .re-mod-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
 
