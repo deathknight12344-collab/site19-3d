@@ -1,4 +1,4 @@
-// SITE-19 v12.4 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
+// SITE-19 v12.5 Dual-Track Audio Engine v3.5 (Real MP3 0.8s Crossfade + bgm_library v3.5/v3.4/v3.3/v3.2 Fallback)
 import TJK_BGM_V32, { createEngine as createV32Engine } from './bgm_library_v3.2.js';
 
 const BGM_V35_TRACKS = {
@@ -20,7 +20,8 @@ const SFX_V35_IDS = [
   'sfx_flashlight_flicker',
   'sfx_keypad_beep',
   'sfx_door_unlock',
-  'sfx_re_typewriter'
+  'sfx_re_typewriter',
+  'sfx_jumpscare_sting'
 ];
 
 const REAL_MP3_BASE = 'https://deathknight12344-collab.github.io/taojinke-assets/audio/';
@@ -396,6 +397,7 @@ const AudioEngine = {
     if (sfxId === 'sfx_flashlight_flicker') { this.sfxFlashlightFlicker(); return; }
     if (sfxId === 'sfx_keypad_beep') { this.sfxKeypadBeep(); return; }
     if (sfxId === 'sfx_door_unlock') { this.sfxDoorUnlock(); return; }
+    if (sfxId === 'sfx_jumpscare_sting') { this.sfxJumpScareSting(); return; }
     const eng = this._ensureV32Engine();
     if (eng && typeof eng.playSfx === 'function') {
       try { eng.playSfx(sfxId); } catch (_e) {}
@@ -482,6 +484,24 @@ const AudioEngine = {
     const vol = Math.min(0.42, Math.max(0.10, 0.12 + intensity * 0.28));
     this.playTone(58, 36, 0.11, 'sine', vol, 0);
     this.playTone(46, 30, 0.13, 'sine', vol * 0.78, 0.14);
+  },
+  // v12.5 Jump Scare sharp explosive screech/sting (protected by DynamicsCompressorNode)
+  sfxJumpScareSting(shortMode = false) {
+    if (this.muted) return;
+    if (!this.ctx) this.init();
+    if (!this.ctx) return;
+    this.playChamberPunch(115, 28, shortMode ? 0.24 : 0.42, 0.50, 320, 'sawtooth', 0);
+    this.playTone(940, 2680, shortMode ? 0.22 : 0.38, 'sawtooth', 0.34, 0.0);
+    this.playTone(1330, 3360, shortMode ? 0.22 : 0.40, 'square', 0.24, 0.01);
+    this.playTone(466, 210, shortMode ? 0.20 : 0.36, 'sawtooth', 0.26, 0.02);
+    this.playNoise(shortMode ? 0.22 : 0.40, 2400, 0.42, 0, 'highpass', 2.2);
+  },
+  sfxItemPickup() {
+    if (this.muted) return;
+    if (!this.ctx) this.init();
+    if (!this.ctx) return;
+    this.playTone(660, 990, 0.09, 'triangle', 0.18, 0);
+    this.playTone(990, 1320, 0.12, 'sine', 0.16, 0.06);
   },
   sfxJustGuard() {
     this.playV3Sfx('sfx_shield_charge');

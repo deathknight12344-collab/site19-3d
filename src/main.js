@@ -812,6 +812,8 @@ const GAME_ASSETS = {
     thumbReloadSub: document.getElementById('thumbReloadSub'),
     thumbDodgeBtn: document.getElementById('thumbDodgeBtn'),
     thumbDodgeSub: document.getElementById('thumbDodgeSub'),
+    thumbHerbBtn: document.getElementById('thumbHerbBtn'),
+    thumbHerbSub: document.getElementById('thumbHerbSub'),
     routeTrack: document.getElementById('routeTrack'),
     rt0: document.getElementById('rt0'), rt1: document.getElementById('rt1'), rt2: document.getElementById('rt2'),
     medalBanner: document.getElementById('medalBanner'),
@@ -914,6 +916,7 @@ const GAME_ASSETS = {
     perkGrid: document.getElementById('perkGrid'),
     perkSelectedHint: document.getElementById('perkSelectedHint'),
     perkConfirmBtn: document.getElementById('perkConfirmBtn'),
+    perkStageRankBox: document.getElementById('perkStageRankBox'),
     armoryModal: document.getElementById('armoryModal'),
     armoryGrid: document.getElementById('armoryGrid'),
     armoryMeritHeader: document.getElementById('armoryMeritHeader'),
@@ -997,6 +1000,10 @@ const GAME_ASSETS = {
     devStalkerBtn: document.getElementById('devStalkerBtn'),
     devRePuzzleBtn: document.getElementById('devRePuzzleBtn'),
     devReModKitBtn: document.getElementById('devReModKitBtn'),
+    lobbyJumpScareBtn: document.getElementById('lobbyJumpScareBtn'),
+    reLobbyJumpScareBtn: document.getElementById('reLobbyJumpScareBtn'),
+    pauseJumpScareBtn: document.getElementById('pauseJumpScareBtn'),
+    devJumpScareBtn: document.getElementById('devJumpScareBtn'),
     devHordeBtn: document.getElementById('devHordeBtn') || document.getElementById('devRampageBtn'),
     radioSubText: document.getElementById('radioSubText'),
     radioPortrait: document.getElementById('radioPortrait'),
@@ -1039,6 +1046,7 @@ const GAME_ASSETS = {
     difficulty: 'normal',
     godMode: false,
     shakeEnabled: true,
+    jumpScareEnabled: (typeof localStorage !== 'undefined' ? localStorage.getItem('site19_jumpscare_enabled') !== '0' : true),
     thumbSide: 'right',
     viewMode: 'fp'
   };
@@ -1254,7 +1262,23 @@ const GAME_ASSETS = {
     clawSlashTimer: 0,
     dreadIntensity: 0,
     heartbeatTimer: 0.9,
-    dreadFlickerCd: 1.5
+    dreadFlickerCd: 1.5,
+    // v12.5 Guaranteed #79 Puzzle Shuffle Bag, Jump Scare, Branching Paths, Herb Pouch & Stage Tactical Rank
+    puzzleBag: [],
+    lastPuzzleKind: '',
+    reStagesSincePuzzle: 0,
+    puzzlesSolved: 0,
+    puzzlePendingAdvance: false,
+    jumpScare: null,
+    jumpScareCd: 0,
+    jumpScareAmbientTimer: 16.0,
+    jumpScareTestIdx: 0,
+    stageDoubleMerit: false,
+    stageBranchDone: false,
+    herbs: 0,
+    herbDmgReduceTimer: 0,
+    lastStageRankReport: null,
+    stageStats: { shotsFired: 0, shotsHit: 0, headshots: 0, kills: 0, perfectDodges: 0, puzzlesSolved: 0, puzzleOffered: false, revivesUsed: 0, rescues: 0, scoreStart: 0 }
   };
 
 
@@ -1327,6 +1351,9 @@ const GAME_ASSETS = {
       const d = JSON.parse(raw);
       if (d && typeof d.stageIdx === 'number') {
         d.reWeaponMods = normalizeReWeaponMods(d.reWeaponMods);
+        d.herbs = Math.max(0, Math.min(2, d.herbs != null ? Math.floor(Number(d.herbs) || 0) : 1));
+        d.puzzleBag = Array.isArray(d.puzzleBag) ? d.puzzleBag.slice(0, 4) : [];
+        d.reStagesSincePuzzle = Math.max(0, Math.floor(Number(d.reStagesSincePuzzle) || 0));
         return d;
       }
     } catch (_e) {}
@@ -1338,7 +1365,7 @@ const GAME_ASSETS = {
       const st = RE_STAGES[idx] || RE_STAGES[0];
       const mods = normalizeReWeaponMods((state && state.reWeaponMods) ? state.reWeaponMods : (loadReSave()?.reWeaponMods));
       const payload = {
-        v: '12.4',
+        v: '12.5',
         stageIdx: idx,
         chapter: st.chapter || 1,
         shortCode: st.shortCode || '1-1',
@@ -1348,6 +1375,9 @@ const GAME_ASSETS = {
         hp: Math.max(25, Math.round(state.hp || state.maxHp || 100)),
         score: state.score || 0,
         reWeaponMods: mods,
+        herbs: Math.max(0, Math.min(2, Math.floor(Number(state && state.herbs) || 0))),
+        puzzleBag: Array.isArray(state && state.puzzleBag) ? state.puzzleBag.slice(0, 4) : [],
+        reStagesSincePuzzle: Math.max(0, Math.floor(Number(state && state.reStagesSincePuzzle) || 0)),
         savedAt: Date.now()
       };
       localStorage.setItem(RE_SAVE_KEY, JSON.stringify(payload));
@@ -1599,6 +1629,25 @@ const GAME_ASSETS = {
     dom.perkTitle.textContent = (settings.mode === 'boss_rush' && state.bossRush.active)
       ? ('🔥 連戰擊破 ' + state.bossRush.defeated + '/' + state.bossRush.total + '！挑選 1 張戰術強化卡' + (isOnlineCoop() ? '（雙人共享）' : ''))
       : ('⚡ 區域 ' + (state.stageIdx + 1) + ' 突破！挑選 1 張戰術強化卡' + (isOnlineCoop() ? '（雙人共享）' : ''));
+    if (dom.perkStageRankBox) {
+      const rep = state.lastStageRankReport;
+      if (rep && !(settings.mode === 'boss_rush' && state.bossRush.active)) {
+        dom.perkStageRankBox.className = 'perk-rank-box rank-' + rep.rank;
+        const puzTxt = rep.puzzlesSolved > 0 ? '解謎✔' : (rep.puzzleOffered ? '解謎✘' : '無解謎');
+        const revTxt = rep.revivesUsed === 0 ? '無復活✔' : ('復活' + rep.revivesUsed + '次');
+        const rewardParts = ['軍功 +' + rep.meritEarned + (rep.doubleRoute ? ' (血路2×)' : '') + (rep.rank === 'S' ? ' (S級2×)' : '')];
+        if (rep.modReward) rewardParts.push('FREE改造：' + rep.modReward);
+        dom.perkStageRankBox.innerHTML =
+          '<div class="perk-rank-badge rank-' + rep.rank + '">RANK ' + rep.rank + '</div>' +
+          '<div class="perk-rank-body">' +
+          '<div class="perk-rank-stats">命中 ' + rep.acc + '% · 爆頭率 ' + rep.hsRate + '% · 完美掩護 ' + rep.perfectDodges + ' · ' + puzTxt + ' · ' + revTxt + '</div>' +
+          '<div class="perk-rank-reward">🏆 ' + rewardParts.join(' ｜ ') + '</div>' +
+          '</div>';
+      } else {
+        dom.perkStageRankBox.className = 'perk-rank-box hidden';
+        dom.perkStageRankBox.innerHTML = '';
+      }
+    }
     dom.perkGrid.innerHTML = '';
     if (dom.perkSelectedHint) {
       dom.perkSelectedHint.textContent = '👆 請先點選上方 1 張戰術強化卡，確認後再繼續';
@@ -1681,6 +1730,7 @@ const GAME_ASSETS = {
       flashlightHalo: null,
       flashlightFlickerTimer: 0,
       doorBreachTimer: 0,
+      doorLocked: false,
       ambientLight: null,
       hemiLight: null,
       dirLight: null,
@@ -2981,7 +3031,7 @@ const GAME_ASSETS = {
       };
       const lg = makeGate(0x34d399, 'left');
       lg.grp.position.set(-2.9, 2.55, -13.5);
-      const rg = makeGate(0xfde047, 'right');
+      const rg = makeGate(0xf43f5e, 'right');
       rg.grp.position.set(2.9, 2.55, -13.5);
       T.branchGroup.add(lg.grp);
       T.branchGroup.add(rg.grp);
@@ -3342,9 +3392,9 @@ const GAME_ASSETS = {
       T.camera.lookAt(lookX, lookY, lookZ);
       T.camera.rotation.z = bankRoll;
 
-      // Animate 3D Blast Doors sliding open during corridor transition or Stalker Boss breach!
+      // Animate 3D Blast Doors sliding open during corridor transition or Stalker Boss breach (locked during puzzles)!
       if (T.doorBreachTimer > 0) T.doorBreachTimer = Math.max(0, T.doorBreachTimer - rDt);
-      const targetDoor = (walking || T.doorBreachTimer > 0) ? 4.35 : 0;
+      const targetDoor = T.doorLocked ? 0 : ((walking || T.doorBreachTimer > 0) ? 4.35 : 0);
       const prevDoor = T.prevDoorOpenAmt || 0;
       const doorRate = T.doorBreachTimer > 0 ? 11.0 : 4.0;
       T.doorOpenAmt += (targetDoor - T.doorOpenAmt) * Math.min(1, rDt * doorRate);
@@ -4317,10 +4367,14 @@ const GAME_ASSETS = {
         T.muzzleLight.intensity = 0;
       }
 
-      // v12.2 RE Exclusive 3D Tactical Flashlight SpotLight + Aim Halo (flickers on hit / boss appear)
+      // v12.2 RE Exclusive 3D Tactical Flashlight SpotLight + Aim Halo (flickers on hit / boss appear; cuts during blackout jump scare)
       if (T.flashlight && T.flashlightTarget) {
         if (T.flashlightFlickerTimer > 0) T.flashlightFlickerTimer = Math.max(0, T.flashlightFlickerTimer - rDt);
-        if (isReTheme && T.qualityMode !== 'eco' && T.camera) {
+        const isJsBlackout = !!(typeof state !== 'undefined' && state.jumpScare && state.jumpScare.kind === 'blackout' && state.jumpScare.elapsed < 0.30);
+        if (isJsBlackout) {
+          T.flashlight.intensity = 0;
+          if (T.flashlightHalo) T.flashlightHalo.visible = false;
+        } else if (isReTheme && T.qualityMode !== 'eco' && T.camera) {
           const p1 = (typeof state !== 'undefined' && state.p1) ? state.p1 : null;
           const sx = (p1 && W > 0) ? p1.aimX : W * 0.5;
           const sy = (p1 && H > 0) ? p1.aimY : H * 0.45;
@@ -5099,6 +5153,10 @@ const GAME_ASSETS = {
         T.doorBreachTimer = Math.max(T.doorBreachTimer || 0, dur);
         if (typeof AudioEngine !== 'undefined' && AudioEngine.sfxBlastDoor) AudioEngine.sfxBlastDoor();
       },
+      setDoorLocked(flag) {
+        T.doorLocked = !!flag;
+        if (flag) T.doorBreachTimer = 0;
+      },
       triggerDualOverdriveBeam(nx = 0, z = 0.48, duration = 2.5) {
         if (!T.dualOverdriveFx) return false;
         T.dualOverdriveFx.targetNx = nx;
@@ -5117,7 +5175,7 @@ const GAME_ASSETS = {
       getV98Diagnostics() {
         const audioInfo = (typeof AudioEngine !== 'undefined' && AudioEngine.getV32Info) ? AudioEngine.getV32Info() : { version: '3.5.0' };
         return {
-          version: '12.4.0',
+          version: '12.5.0',
           cacheTag: PACK_CACHE_TAG,
           campaign: (typeof settings !== 'undefined' && settings.campaign) ? settings.campaign : 'site19',
           s19ExpLoaded: {
@@ -5626,69 +5684,420 @@ const GAME_ASSETS = {
     return null;
   }
 
-  function startReEscapePuzzle(forceType, forceTrigger) {
+  // =========================================================================
+  // v12.5 4-Type #79 Shuffle Bag Escape Puzzle Suite (zero shadowBlur)
+  // =========================================================================
+  const PUZZLE_POOL_V125 = ['keypad', 'fusebox', 'crest_key', 'valve'];
+  const MAX_HERBS = 2;
+
+  function drawNextPuzzleKind() {
+    if (!Array.isArray(state.puzzleBag) || state.puzzleBag.length === 0) {
+      const fresh = PUZZLE_POOL_V125.slice();
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = fresh[i]; fresh[i] = fresh[j]; fresh[j] = tmp;
+      }
+      // Avoid immediate repeat across Shuffle Bag boundary
+      if (state.lastPuzzleKind && fresh[fresh.length - 1] === state.lastPuzzleKind && fresh.length > 1) {
+        const tmp = fresh[0]; fresh[0] = fresh[fresh.length - 1]; fresh[fresh.length - 1] = tmp;
+      }
+      state.puzzleBag = fresh;
+    }
+    const next = state.puzzleBag.pop();
+    state.lastPuzzleKind = next;
+    return next;
+  }
+
+  function grantHerbItem(count = 1, sourceLabel = '') {
+    const addN = Math.max(1, Math.floor(count || 1));
+    if ((state.herbs || 0) < MAX_HERBS) {
+      state.herbs = Math.min(MAX_HERBS, (state.herbs || 0) + addN);
+      if (AudioEngine && AudioEngine.sfxKeycardBeep) AudioEngine.sfxKeycardBeep();
+      if (typeof pushCombatFeed === 'function') {
+        pushCombatFeed('🌿 ' + (sourceLabel ? sourceLabel + '・' : '') + '拾取草藥存入背包 (' + state.herbs + '/' + MAX_HERBS + ')', '#4ade80');
+      }
+      updateHudDom(true);
+      return true;
+    }
+    state.hp = Math.min(state.maxHp, state.hp + 15);
+    if (AudioEngine && AudioEngine.sfxReHerbHeal) AudioEngine.sfxReHerbHeal();
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed('🌿 草藥袋已滿，立即服用 +15 HP', '#34d399');
+    }
+    updateHudDom(true);
+    return false;
+  }
+
+  function useHerb() {
+    if (state.phase !== 'playing' || (state.herbs || 0) <= 0) {
+      if (state.phase === 'playing') {
+        addFloat(W * 0.5, H * 0.62, '🌿 草藥袋已空！(上限 ' + MAX_HERBS + ' 份)', '#94a3b8', 0.95);
+      }
+      return false;
+    }
+    state.herbs = Math.max(0, (state.herbs || 0) - 1);
+    const healAmt = Math.round(state.maxHp * 0.45);
+    state.hp = Math.min(state.maxHp, state.hp + healAmt);
+    state.herbDmgReduceTimer = 2.5;
+    if (AudioEngine && AudioEngine.sfxReHerbHeal) AudioEngine.sfxReHerbHeal();
+    triggerEdgePulse('#22c55e', 0.48, 'normal');
+    addFloat(W * 0.5, H * 0.42, '🌿 草藥急救 +' + healAmt + ' HP · 2.5s 減傷50%！', '#4ade80', 1.32);
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed('🌿 使用隨身草藥 +' + healAmt + ' HP（2.5秒減傷50%）', '#4ade80');
+    }
+    updateHudDom(true);
+    return true;
+  }
+
+  function syncJumpScareUi() {
+    const on = !!settings.jumpScareEnabled;
+    const shortTxt = on ? '👻 驚嚇：開' : '👻 驚嚇：關';
+    if (dom.pauseJumpScareBtn) {
+      dom.pauseJumpScareBtn.textContent = shortTxt;
+      dom.pauseJumpScareBtn.classList.toggle('selected', on);
+    }
+    [dom.lobbyJumpScareBtn, dom.reLobbyJumpScareBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.classList.toggle('selected', on);
+      btn.innerHTML = shortTxt + '<small>突發驚嚇／28s冷卻（預設開啟）</small>';
+    });
+  }
+
+  function toggleJumpScareSetting() {
+    settings.jumpScareEnabled = !settings.jumpScareEnabled;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('site19_jumpscare_enabled', settings.jumpScareEnabled ? '1' : '0');
+      }
+    } catch (_e) {}
+    syncJumpScareUi();
+    if (AudioEngine && AudioEngine.sfxKeycardBeep) AudioEngine.sfxKeycardBeep();
+  }
+
+  function pickJumpScareImageKey(kind) {
+    const isRe = settings.campaign === 'raccoon';
+    const candidates = isRe
+      ? (kind === 'boss_ghost'
+          ? [state.bossEntity && state.bossEntity.packRefKey, 're_boss_13_nemesis_p2', 're_boss_14_super_tyrant', 're_boss_07_alpha_licker', 'hz_fps_crawler_licker']
+          : ['hz_fps_crawler_licker', 'hz_fps_nurse_horror', 're_boss_07_alpha_licker', 're_mob_hospital_patient', 'hz_fps_chainsaw_maniac', 're_boss_13_nemesis_p2'])
+      : (kind === 'boss_ghost'
+          ? [state.bossEntity && state.bossEntity.spriteKey, 'e_scp096_rage', 'e_scp173', 'e_scp096']
+          : ['e_scp096_rage', 'e_scp173', 'e_scp096']);
+    for (let i = 0; i < candidates.length; i++) {
+      const k = candidates[i];
+      if (!k) continue;
+      if (typeof getReadyRemoteImg === 'function' && getReadyRemoteImg(k)) return { type: 'remote', key: k };
+      if (IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0) return { type: 'local', key: k };
+    }
+    const fb = Math.random() < 0.5 ? 'e_scp096_rage' : 'e_scp173';
+    return { type: 'local', key: fb };
+  }
+
+  function spawnAmbushLungeEnemy() {
+    const isRe = settings.campaign === 'raccoon';
+    const pool = isRe ? ['hz_fps_crawler_licker', 're_claw_stalker', 'zmb_runner'] : ['e_scp939', 'e_scp173'];
+    const key = pool[Math.floor(Math.random() * pool.length)];
+    const side = Math.random() < 0.5 ? -0.16 : 0.16;
+    const e = spawnEnemy(key, side, 0.72);
+    if (e) {
+      const lHp = Math.max(36, Math.round(e.maxHp * 0.38));
+      e.lungeState = { timer: 0.9, maxTime: 0.9, hp: lHp, maxHp: lHp, isAmbush: true };
+      e.lungeDone = false;
+      e.pounceFlash = 0.45;
+      if (typeof pushCombatFeed === 'function') {
+        pushCombatFeed('👻 破門貼臉突襲！0.9 秒極限射爆打斷！', '#f43f5e');
+      }
+    }
+    return e;
+  }
+
+  function triggerJumpScare(kind, forceTest) {
+    if (!forceTest && (!settings.jumpScareEnabled || (state.jumpScareCd || 0) > 0 || state.jumpScare)) return false;
+    if (!forceTest && state.phase !== 'playing') return false;
+    const safeKind = (kind === 'ambush' || kind === 'boss_ghost') ? kind : 'blackout';
+    const imgRef = pickJumpScareImageKey(safeKind);
+    const dur = safeKind === 'blackout' ? 0.75 : (safeKind === 'ambush' ? 0.28 : 0.25);
+    const flashColor = Math.random() < 0.65 ? '#dc2626' : '#f8fafc';
+    state.jumpScare = {
+      kind: safeKind,
+      elapsed: 0,
+      dur,
+      imgRef,
+      flashColor,
+      flashAt: safeKind === 'blackout' ? 0.30 : 0.0,
+      triggeredSfx: false,
+      side: Math.random() < 0.5 ? -1 : 1
+    };
+    if (!forceTest) state.jumpScareCd = 28.0;
+    if (safeKind === 'blackout') {
+      if (AudioEngine && AudioEngine.sfxFlashlightFlicker) AudioEngine.sfxFlashlightFlicker();
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerFlashlightFlicker) {
+        ThreeEngine.triggerFlashlightFlicker(0.32);
+      }
+      state.flashlightFlickerTimer = Math.max(state.flashlightFlickerTimer || 0, 0.32);
+    } else if (safeKind === 'ambush') {
+      if (AudioEngine && AudioEngine.sfxJumpScareSting) AudioEngine.sfxJumpScareSting(true);
+      state.jumpScare.triggeredSfx = true;
+      spawnAmbushLungeEnemy();
+    } else {
+      if (AudioEngine && AudioEngine.sfxJumpScareSting) AudioEngine.sfxJumpScareSting(true);
+      state.jumpScare.triggeredSfx = true;
+    }
+    return true;
+  }
+
+  function updateJumpScare(dt) {
+    if ((state.jumpScareCd || 0) > 0) state.jumpScareCd = Math.max(0, state.jumpScareCd - dt);
+    const js = state.jumpScare;
+    if (!js) return;
+    js.elapsed += dt;
+    if (js.kind === 'blackout' && !js.triggeredSfx && js.elapsed >= js.flashAt) {
+      js.triggeredSfx = true;
+      if (AudioEngine && AudioEngine.sfxJumpScareSting) AudioEngine.sfxJumpScareSting(false);
+    }
+    if (js.elapsed >= js.dur) {
+      state.jumpScare = null;
+    }
+  }
+
+  function drawJumpScareOverlay() {
+    const js = state.jumpScare;
+    if (!js) return;
+    const im = js.imgRef
+      ? (js.imgRef.type === 'remote' ? (typeof getReadyRemoteImg === 'function' ? getReadyRemoteImg(js.imgRef.key) : null) : IMG[js.imgRef.key])
+      : null;
+    ctx.save();
+    if (js.kind === 'blackout') {
+      if (js.elapsed < js.flashAt) {
+        // 0.30s sudden blackout dead silence
+        ctx.fillStyle = 'rgba(2, 4, 10, 0.90)';
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const subT = Math.min(1, (js.elapsed - js.flashAt) / Math.max(0.05, js.dur - js.flashAt));
+        const flashAlpha = subT < 0.22 ? (1 - subT / 0.22) * 0.65 : 0;
+        if (flashAlpha > 0.01) {
+          ctx.fillStyle = js.flashColor;
+          ctx.globalAlpha = flashAlpha;
+          ctx.fillRect(0, 0, W, H);
+        }
+        const zoom = 0.55 + Math.pow(Math.min(1, subT * 1.45), 0.55) * 0.93;
+        const size = Math.min(W, H) * 0.88 * zoom;
+        ctx.globalAlpha = Math.min(0.95, (1 - subT * 0.35));
+        if (im && im.complete && im.naturalWidth > 0) {
+          ctx.drawImage(im, W * 0.5 - size * 0.5, H * 0.5 - size * 0.52, size, size);
+        } else {
+          ctx.fillStyle = '#7f1d1d';
+          ctx.beginPath(); ctx.arc(W * 0.5, H * 0.48, size * 0.34, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = (1 - subT) * 0.65;
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = Math.max(18, Math.min(W, H) * 0.045);
+        ctx.strokeRect(0, 0, W, H);
+      }
+    } else if (js.kind === 'ambush') {
+      const subT = Math.min(1, js.elapsed / Math.max(0.05, js.dur));
+      const zoom = 0.65 + subT * 0.68;
+      const size = Math.min(W, H) * 0.72 * zoom;
+      ctx.globalAlpha = (1 - subT * 0.55) * 0.88;
+      if (im && im.complete && im.naturalWidth > 0) {
+        ctx.drawImage(im, W * 0.5 - size * 0.5, H * 0.5 - size * 0.5, size, size);
+      }
+      ctx.globalAlpha = (1 - subT) * 0.48;
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      // boss_ghost: 0.25s static snow scanlines + translucent crimson ghost silhouette
+      const subT = Math.min(1, js.elapsed / Math.max(0.05, js.dur));
+      ctx.fillStyle = 'rgba(127, 29, 29, ' + ((1 - subT) * 0.36).toFixed(2) + ')';
+      ctx.fillRect(0, 0, W, H);
+      const size = Math.min(W, H) * (0.76 + subT * 0.22);
+      const gx = W * (0.5 + (js.side || 1) * 0.14) - size * 0.5;
+      ctx.globalAlpha = (1 - subT) * 0.62;
+      if (im && im.complete && im.naturalWidth > 0) {
+        ctx.drawImage(im, gx, H * 0.5 - size * 0.52, size, size);
+      }
+      // Lightweight horizontal snow/static scanlines (26 rects, zero shadowBlur)
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.34)';
+      for (let i = 0; i < 26; i++) {
+        const sy = Math.random() * H;
+        const sh = 1 + Math.random() * 4;
+        const sx = Math.random() * W * 0.45;
+        const sw = W * (0.2 + Math.random() * 0.7);
+        ctx.fillRect(sx, sy, sw, sh);
+      }
+    }
+    ctx.restore();
+  }
+
+  function evaluateTacticalRank(stats, isVictory) {
+    const sf = Math.max(0, stats.shotsFired || 0);
+    const sh = Math.max(0, stats.shotsHit || 0);
+    const kl = Math.max(0, stats.kills || 0);
+    const hs = Math.max(0, stats.headshots || 0);
+    const acc = sf > 0 ? Math.min(100, Math.round((sh / sf) * 100)) : 0;
+    const hsRate = kl > 0 ? Math.min(100, Math.round((hs / kl) * 100)) : 0;
+    const perfectDodges = stats.perfectDodges || 0;
+    const puzzlesSolved = stats.puzzlesSolved || 0;
+    const puzzleOffered = !!stats.puzzleOffered;
+    const revivesUsed = stats.revivesUsed || 0;
+
+    let rating = 0;
+    rating += acc >= 60 ? 30 : (acc >= 45 ? 20 : (acc >= 30 ? 10 : 0));
+    rating += hsRate >= 30 ? 25 : (hsRate >= 15 ? 15 : (hsRate >= 5 ? 8 : 0));
+    rating += perfectDodges >= 2 ? 15 : (perfectDodges >= 1 ? 8 : 0);
+    rating += puzzlesSolved >= 1 ? 15 : (!puzzleOffered ? 10 : 0);
+    rating += revivesUsed === 0 ? 15 : 0;
+
+    let rank = 'C';
+    if (isVictory && rating >= 75 && revivesUsed === 0) rank = 'S';
+    else if ((isVictory && rating >= 55) || (!isVictory && rating >= 70)) rank = 'A';
+    else if (rating >= 35) rank = 'B';
+
+    return { rank, rating, acc, hsRate, perfectDodges, puzzlesSolved, puzzleOffered, revivesUsed };
+  }
+
+  function grantFreeWeaponModUpgrade(sourceLabel) {
+    if (settings.campaign === 'raccoon') {
+      const res = grantRandomReWeaponMod(sourceLabel);
+      if (res && res.def) return res.def.name + ' Lv.' + res.lv;
+      metaData.merit = (metaData.merit || 0) + 150;
+      saveMeta();
+      if (typeof syncMeritLabels === 'function') syncMeritLabels();
+      return '全套件已滿級 (+150 軍功)';
+    }
+    const candidates = META_DEFS.filter((d) => (metaData.lv[d.id] || 0) < d.maxLv && d.id !== 'scp500_revive');
+    if (candidates.length === 0) {
+      metaData.merit = (metaData.merit || 0) + 200;
+      saveMeta();
+      if (typeof syncMeritLabels === 'function') syncMeritLabels();
+      return '軍功強化全滿 (+200 軍功)';
+    }
+    const def = candidates[Math.floor(Math.random() * candidates.length)];
+    const nextLv = (metaData.lv[def.id] || 0) + 1;
+    metaData.lv[def.id] = nextLv;
+    saveMeta();
+    if (typeof syncMeritLabels === 'function') syncMeritLabels();
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed('🔧 ' + (sourceLabel || '免費改造') + '：' + def.name + ' Lv.' + nextLv, '#fde047');
+    }
+    return def.name + ' Lv.' + nextLv;
+  }
+
+  function resumeSegmentWalkAfterPuzzle() {
+    const st = getStageData();
+    if (state.segIdx < 1 && st && st.segments && st.segments.length > 1) {
+      state.segIdx = 1;
+      state.segKills = 0;
+      const seg = st.segments[state.segIdx];
+      const baseQuota = settings.mode === 'campaign' ? seg.quota : (6 + state.stageIdx * 2);
+      const isCoop2P = settings.players === 2 || isOnlineCoop();
+      state.segQuota = isCoop2P ? Math.round(baseQuota * 3.2) : baseQuota;
+      startRailWalk(seg.dir || 1, seg.label || '轉彎推進', 1.8);
+      if (seg.radio) showRadio(seg.radio, 2.8);
+    } else {
+      rail.navLabel = '⬆ 防爆門已解除封鎖';
+    }
+  }
+
+  function startReEscapePuzzle(forceType, forceTrigger, opts) {
     if (settings.campaign !== 'raccoon' && !forceType && !forceTrigger) return false;
     if (state.rePuzzle && state.rePuzzle.active && !forceTrigger) return false;
     ensurePack79Lazy();
-    const pool = ['combat_keypad', 'combat_keycrate', 'escape_fusebox', 'escape_valves', 'escape_barrels'];
-    const kind = (forceType && pool.indexOf(forceType) >= 0) ? forceType : pool[Math.floor(Math.random() * pool.length)];
-    const isCombat = (kind === 'combat_keypad' || kind === 'combat_keycrate');
-    const maxTimer = isCombat ? 12.0 : 14.0;
-    const code = [
-      String(Math.floor(1 + Math.random() * 8)),
-      String(Math.floor(1 + Math.random() * 8)),
-      String(Math.floor(1 + Math.random() * 8))
-    ];
+    const o = opts || {};
+    const kind = (forceType && PUZZLE_POOL_V125.indexOf(forceType) >= 0) ? forceType : drawNextPuzzleKind();
+    let maxTimer = kind === 'valve' ? 15.0 : 18.0;
     let targets = [];
-    if (kind === 'combat_keypad') {
-      targets = [
-        { id: 0, nx: -0.34, ny: 0.48, r: 44, label: code[0], hit: false, kind: 'keypad' },
-        { id: 1, nx: 0.0, ny: 0.44, r: 44, label: code[1], hit: false, kind: 'keypad' },
-        { id: 2, nx: 0.34, ny: 0.48, r: 44, label: code[2], hit: false, kind: 'keypad' }
+    let code = [];
+    let title = '';
+    let phase = 'main';
+    let fuseCrateIdx = Math.floor(Math.random() * 2);
+    let wallNx = -0.56, wallNy = 0.30;
+
+    if (kind === 'keypad') {
+      title = '血印密碼鎖（手電筒照血字）';
+      const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+      for (let i = digits.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = digits[i]; digits[i] = digits[j]; digits[j] = tmp;
+      }
+      code = [digits[0], digits[1], digits[2]];
+      const keys = [digits[0], digits[1], digits[2], digits[3], digits[4]];
+      for (let i = keys.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = keys[i]; keys[i] = keys[j]; keys[j] = tmp;
+      }
+      const posList = [
+        [0.06, 0.44], [0.28, 0.44], [0.50, 0.44],
+        [0.17, 0.60], [0.39, 0.60]
       ];
-    } else if (kind === 'combat_keycrate') {
+      targets = keys.map((digit, idx) => ({
+        id: idx, nx: posList[idx][0], ny: posList[idx][1], r: 40, label: digit, digit, hit: false, kind: 'keypad'
+      }));
+    } else if (kind === 'fusebox') {
+      title = '跳電配電箱（破箱拾取保險絲）';
+      phase = 'crate';
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.triggerFlashlightFlicker) {
+        ThreeEngine.triggerFlashlightFlicker(1.1);
+      }
+      state.flashlightFlickerTimer = Math.max(state.flashlightFlickerTimer || 0, 1.1);
       targets = [
-        { id: 0, nx: -0.38, ny: 0.56, r: 48, label: '補給箱1', hit: false, kind: 'crate' },
-        { id: 1, nx: 0.04, ny: 0.52, r: 48, label: '紋章鑰匙', hit: false, kind: 'key' },
-        { id: 2, nx: 0.40, ny: 0.56, r: 48, label: '補給箱2', hit: false, kind: 'crate' }
+        { id: 0, nx: -0.44, ny: 0.54, r: 48, label: '木箱 A', hit: false, kind: 'crate', hasFuse: fuseCrateIdx === 0 },
+        { id: 1, nx: -0.02, ny: 0.52, r: 48, label: '木箱 B', hit: false, kind: 'crate', hasFuse: fuseCrateIdx === 1 },
+        { id: 2, nx: 0.44, ny: 0.46, r: 50, label: '配電箱', hit: false, kind: 'fusebox' }
       ];
-    } else if (kind === 'escape_fusebox') {
+    } else if (kind === 'crest_key') {
+      title = '古堡紋章鑰匙（尋物解鎖）';
+      phase = 'find_key';
+      const niches = [[-0.52, 0.36], [-0.04, 0.58], [-0.46, 0.58]];
+      const pickN = niches[Math.floor(Math.random() * niches.length)];
       targets = [
-        { id: 0, nx: -0.36, ny: 0.48, r: 46, label: '保險絲1', hit: false, kind: 'fuse' },
-        { id: 1, nx: 0.0, ny: 0.44, r: 46, label: '保險絲2', hit: false, kind: 'fuse' },
-        { id: 2, nx: 0.36, ny: 0.48, r: 48, label: '配電箱', hit: false, kind: 'fusebox' }
-      ];
-    } else if (kind === 'escape_valves') {
-      targets = [
-        { id: 0, nx: -0.36, ny: 0.46, r: 46, label: '閥 1', hit: false, kind: 'valve' },
-        { id: 1, nx: 0.02, ny: 0.38, r: 46, label: '閥 2', hit: false, kind: 'valve' },
-        { id: 2, nx: 0.38, ny: 0.48, r: 46, label: '閥 3', hit: false, kind: 'valve' }
+        { id: 0, nx: pickN[0], ny: pickN[1], r: 46, label: '紋章鑰匙', hit: false, kind: 'key', hiddenGlow: true },
+        { id: 1, nx: 0.40, ny: 0.48, r: 52, label: '封印鐵櫃', hit: false, kind: 'ammoLocker' }
       ];
     } else {
+      title = '毒氣洩漏壓力閥（1→2→3）';
+      if (AudioEngine && AudioEngine.sfxBreachSiren) AudioEngine.sfxBreachSiren();
       targets = [
-        { id: 0, nx: -0.35, ny: 0.54, r: 48, label: '油桶1', hit: false, kind: 'barrel' },
-        { id: 1, nx: 0.0, ny: 0.46, r: 48, label: '油桶2', hit: false, kind: 'barrel' },
-        { id: 2, nx: 0.35, ny: 0.54, r: 48, label: '油桶3', hit: false, kind: 'barrel' }
+        { id: 0, nx: -0.42, ny: 0.50, r: 48, label: '閥 1', hit: false, kind: 'valve', rot: 0 },
+        { id: 1, nx: 0.00, ny: 0.40, r: 48, label: '閥 2', hit: false, kind: 'valve', rot: 0 },
+        { id: 2, nx: 0.42, ny: 0.50, r: 48, label: '閥 3', hit: false, kind: 'valve', rot: 0 }
       ];
     }
+
     state.rePuzzle = {
       active: true,
       kind,
-      isCombat,
-      title: kind === 'combat_keypad' ? '血字密碼鎖（邊打邊解）'
-        : (kind === 'combat_keycrate' ? '尋紋章鑰匙與補給箱'
-        : (kind === 'escape_fusebox' ? '保險絲配電箱（依序 1→2→3）'
-        : (kind === 'escape_valves' ? '高壓配電閥（依序 1→2→3）' : '引爆封鎖紅油桶'))),
+      phase,
+      isCombat: (kind === 'keypad'),
+      title,
       code,
+      codeRevealed: false,
+      wallNx,
+      wallNy,
+      hasFuse: false,
+      hasKey: false,
       step: 0,
-      keyFound: false,
       timer: maxTimer,
       maxTimer,
+      pendingAdvance: !!o.pendingAdvance,
       targets
     };
     state.reStagePuzzleDone = true;
+    state.reStagesSincePuzzle = 0;
+    if (state.stageStats) state.stageStats.puzzleOffered = true;
+
+    // Lock 3D blast door & halt forward rail advance!
+    rail.walking = false;
+    rail.navLabel = '🔐 防爆門鎖死・密室解謎';
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) {
+      ThreeEngine.setDoorLocked(true);
+    }
     if (AudioEngine && AudioEngine.startBgm) AudioEngine.startBgm('puzzle', state.stageIdx);
-    showRadio('🔐 密室機關觸發：' + state.rePuzzle.title + '！限時 ' + Math.round(maxTimer) + ' 秒！', 3.0);
+    showRadio('🔐 防爆門鎖死！' + title + ' · 限時 ' + Math.round(maxTimer) + ' 秒！', 3.2);
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed('🔐 密室解謎：' + title, '#fde047');
+    }
+    updateHudDom(true);
     return true;
   }
 
@@ -5696,22 +6105,40 @@ const GAME_ASSETS = {
     const pz = state.rePuzzle;
     if (!pz) return;
     state.rePuzzle = null;
+    if (typeof ThreeEngine !== 'undefined') {
+      if (ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
+      if (ThreeEngine.triggerDoorBreach) ThreeEngine.triggerDoorBreach(1.4);
+    }
     if (success) {
+      state.puzzlesSolved = (state.puzzlesSolved || 0) + 1;
+      if (state.stageStats) state.stageStats.puzzlesSolved = (state.stageStats.puzzlesSolved || 0) + 1;
       if (AudioEngine && AudioEngine.sfxDoorUnlock) AudioEngine.sfxDoorUnlock();
-      state.score += 600;
-      const g1 = grantRandomSecondaryAmmo(state.p1, 1, 2);
-      if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
-      state.hp = Math.min(state.maxHp, state.hp + 15);
-      addFloat(W * 0.5, H * 0.34, '🔓 解鎖成功！' + (g1 ? g1.name + '+' + g1.amt + ' ' : '') + '🌿+15HP +600', '#4ade80', 1.32);
-      showRadio('防爆門解除封鎖！獲得稀缺彈藥與綠草藥補給！', 2.8);
-      if (settings.campaign === 'raccoon') grantRandomReWeaponMod('密室解謎');
+      state.score += 800;
+      if (state.p1) state.p1.score += 800;
+      const g1 = grantRandomSecondaryAmmo(state.p1, 2, 2);
+      if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 2, 2);
+      clampPlayerSecondaryAmmo(state.p1);
+      clampPlayerSecondaryAmmo(state.p2);
+      grantHerbItem(1, '密室解謎');
+      const modName = grantFreeWeaponModUpgrade('密室解謎');
+      addFloat(W * 0.5, H * 0.34, '🔓 解鎖成功！' + (g1 ? g1.name + '+' + g1.amt + ' ' : '') + '🔧' + modName + ' +800', '#4ade80', 1.32);
+      showRadio('防爆門已解鎖！必掉武器改造套件【' + modName + '】＋稀缺彈藥＋草藥！', 3.0);
     } else {
       if (AudioEngine && AudioEngine.sfxBreachSiren) AudioEngine.sfxBreachSiren();
-      damagePlayer(10, '封鎖機關超時', false);
+      damagePlayer(pz.kind === 'valve' ? 12 : 10, pz.kind === 'valve' ? '毒氣洩漏超時' : '封鎖機關超時', false);
       addFloat(W * 0.5, H * 0.34, '⏰ 機關超時・強制破門！', '#f87171', 1.24);
     }
     if (AudioEngine && AudioEngine.startBgm && state.phase === 'playing') {
-      AudioEngine.startBgm(state.bossEntity ? 'boss' : 'explore', state.stageIdx);
+      AudioEngine.startBgm(state.bossEntity ? 'boss' : (settings.campaign === 'raccoon' ? 'explore' : 'combat'), state.stageIdx);
+    }
+    // Situation ②: Door-breach Jump Scare + 0.9s lunge interrupt!
+    if (settings.jumpScareEnabled && (state.jumpScareCd || 0) <= 0 && !state.bossEntity && state.phase === 'playing') {
+      if ((state.puzzlesSolved || 0) <= 1 || Math.random() < 0.55) {
+        triggerJumpScare('ambush', false);
+      }
+    }
+    if (pz.pendingAdvance && state.phase === 'playing') {
+      resumeSegmentWalkAfterPuzzle();
     }
     updateHudDom(true);
   }
@@ -5725,27 +6152,97 @@ const GAME_ASSETS = {
       const tx = W * (0.5 + t.nx * 0.72);
       const ty = H * t.ny;
       const dist = Math.hypot(x - tx, y - ty);
-      if (dist <= t.r * 1.15) {
-        const mustOrder = (pz.kind === 'combat_keypad' || pz.kind === 'escape_valves');
-        if (mustOrder && i !== pz.step) {
-          addFloat(tx, ty - 28, '⚠ 請依序點擊 ' + (pz.step + 1), '#fbbf24', 1.0);
-          if (AudioEngine && AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
+      if (dist > t.r * 1.18) continue;
+
+      if (pz.kind === 'keypad') {
+        const expected = pz.code[pz.step];
+        if (t.digit !== expected) {
+          addFloat(tx, ty - 28, '✘ 錯誤！先按【' + expected + '】', '#f87171', 1.0);
+          if (AudioEngine && AudioEngine.sfxEmpty) AudioEngine.sfxEmpty();
           return true;
         }
         t.hit = true;
         pz.step++;
-        if (pz.kind === 'escape_barrels') {
-          addParticles(tx, ty, '#fb923c', 16);
-          addShockwave(tx, ty, 96, '#f97316', 0.35, 6);
+        addParticles(tx, ty, '#4ade80', 10);
+        if (AudioEngine && AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
+        addFloat(tx, ty - 24, '✔ ' + t.digit, '#4ade80', 1.1);
+        if (pz.step >= pz.code.length) finishReEscapePuzzle(true);
+        return true;
+      }
+
+      if (pz.kind === 'fusebox') {
+        if (t.kind === 'crate') {
+          t.hit = true;
+          addParticles(tx, ty, '#fbbf24', 16);
           if (AudioEngine && AudioEngine.sfxBreak) AudioEngine.sfxBreak();
-        } else {
-          addParticles(tx, ty, '#4ade80', 10);
-          if (AudioEngine && AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
+          if (t.hasFuse) {
+            pz.phase = 'pickup';
+            pz.targets.push({ id: 99, nx: t.nx, ny: t.ny, r: 44, label: '保險絲', hit: false, kind: 'fuse' });
+            addFloat(tx, ty - 28, '⚡ 發現保險絲！點擊拾取', '#fde047', 1.15);
+          } else {
+            addFloat(tx, ty - 24, '空木箱！再破另一箱', '#94a3b8', 1.0);
+          }
+          return true;
         }
-        addFloat(tx, ty - 24, '✔ ' + t.label, '#4ade80', 1.08);
-        if (pz.step >= pz.targets.length) {
+        if (t.kind === 'fuse') {
+          t.hit = true;
+          pz.hasFuse = true;
+          pz.phase = 'insert';
+          addParticles(tx, ty, '#38bdf8', 14);
+          if (AudioEngine && AudioEngine.sfxItemPickup) AudioEngine.sfxItemPickup();
+          addFloat(tx, ty - 26, '✔ 已拾取保險絲！射擊配電箱復電', '#38bdf8', 1.15);
+          return true;
+        }
+        if (t.kind === 'fusebox') {
+          if (!pz.hasFuse) {
+            addFloat(tx, ty - 28, '⚠ 先射破木箱拾取保險絲！', '#fbbf24', 1.05);
+            if (AudioEngine && AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
+            return true;
+          }
+          t.hit = true;
+          addParticles(tx, ty, '#4ade80', 20);
+          addShockwave(tx, ty, 90, '#4ade80', 0.35, 6);
           finishReEscapePuzzle(true);
+          return true;
         }
+      }
+
+      if (pz.kind === 'crest_key') {
+        if (t.kind === 'key') {
+          t.hit = true;
+          pz.hasKey = true;
+          pz.phase = 'unlock';
+          addParticles(tx, ty, '#fde047', 16);
+          if (AudioEngine && AudioEngine.sfxItemPickup) AudioEngine.sfxItemPickup();
+          addFloat(tx, ty - 26, '🗝 已取得紋章鑰匙！開啟封印鐵櫃', '#fde047', 1.15);
+          return true;
+        }
+        if (t.kind === 'ammoLocker') {
+          if (!pz.hasKey) {
+            addFloat(tx, ty - 28, '⚠ 先在陰影中找到紋章鑰匙！', '#fbbf24', 1.05);
+            if (AudioEngine && AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
+            return true;
+          }
+          t.hit = true;
+          addParticles(tx, ty, '#4ade80', 18);
+          finishReEscapePuzzle(true);
+          return true;
+        }
+      }
+
+      if (pz.kind === 'valve') {
+        if (i !== pz.step) {
+          addFloat(tx, ty - 28, '⚠ 請依序關閉閥 ' + (pz.step + 1), '#fbbf24', 1.0);
+          if (AudioEngine && AudioEngine.sfxKeypadBeep) AudioEngine.sfxKeypadBeep();
+          return true;
+        }
+        t.hit = true;
+        t.rot = (t.rot || 0) + Math.PI * 0.75;
+        pz.step++;
+        addParticles(tx, ty, '#4ade80', 12);
+        if (AudioEngine && AudioEngine.sfxDoorUnlock) AudioEngine.sfxDoorUnlock();
+        addFloat(tx, ty - 24, '✔ 已關閉 ' + t.label, '#4ade80', 1.08);
+        if (pz.step >= pz.targets.length) finishReEscapePuzzle(true);
         return true;
       }
     }
@@ -5756,6 +6253,13 @@ const GAME_ASSETS = {
     const pz = state.rePuzzle;
     if (!pz || !pz.active) return;
     pz.timer = Math.max(0, pz.timer - dt);
+    if (pz.kind === 'keypad' && state.p1) {
+      const wx = W * (0.5 + pz.wallNx * 0.72);
+      const wy = H * pz.wallNy;
+      if (Math.hypot(state.p1.aimX - wx, state.p1.aimY - wy) < Math.min(W, H) * 0.24) {
+        pz.codeRevealed = true;
+      }
+    }
     if (pz.timer <= 0) finishReEscapePuzzle(false);
   }
 
@@ -5763,8 +6267,16 @@ const GAME_ASSETS = {
     const pz = state.rePuzzle;
     if (!pz || !pz.active) return;
     ctx.save();
-    // Top-center compact horror puzzle timer banner
-    const bw = Math.min(W - 36, 360);
+    // Subtle toxic gas edge haze for valve puzzle (zero shadowBlur)
+    if (pz.kind === 'valve') {
+      const pulse = 0.08 + 0.06 * Math.abs(Math.sin(state.elapsed * 4.5));
+      ctx.strokeStyle = 'rgba(132, 204, 22, ' + (pulse + 0.14).toFixed(2) + ')';
+      ctx.lineWidth = Math.max(18, Math.min(W, H) * 0.045);
+      ctx.strokeRect(0, 0, W, H);
+    }
+
+    // Top-center compact puzzle timer banner
+    const bw = Math.min(W - 28, 370);
     const bx = (W - bw) * 0.5;
     const by = 62;
     ctx.fillStyle = 'rgba(20, 4, 8, 0.90)';
@@ -5776,42 +6288,91 @@ const GAME_ASSETS = {
     ctx.font = '900 13px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('🔐 ' + pz.title + ' · ' + pz.timer.toFixed(1) + 's', W * 0.5, by + 18);
-    if (pz.kind === 'combat_keypad') {
-      const fx = state.p1 ? state.p1.aimX : W * 0.5;
-      const fy = state.p1 ? state.p1.aimY : H * 0.45;
-      const hintLit = Math.hypot(fx - W * 0.5, fy - (by + 34)) < Math.min(W, H) * 0.36;
-      ctx.fillStyle = hintLit ? '#fca5a5' : 'rgba(248, 113, 113, 0.45)';
+    if (pz.kind === 'keypad') {
+      ctx.fillStyle = pz.codeRevealed ? '#fca5a5' : 'rgba(248, 113, 113, 0.65)';
       ctx.font = '900 12px monospace';
-      ctx.fillText('血字提示：' + pz.code.join(' - ') + (hintLit ? '（已照亮）' : '（手電筒掃描）'), W * 0.5, by + 36);
-    } else {
-      ctx.fillStyle = '#86efac';
+      ctx.fillText(pz.codeRevealed ? ('血字密碼：' + pz.code.join(' - ') + '（進度 ' + pz.step + '/3）') : '🔦 用手電筒照亮左側牆上血字！', W * 0.5, by + 36);
+    } else if (pz.kind === 'fusebox') {
+      ctx.fillStyle = pz.hasFuse ? '#38bdf8' : '#86efac';
       ctx.font = '900 12px sans-serif';
-      ctx.fillText('進度：' + pz.step + ' / ' + pz.targets.length, W * 0.5, by + 36);
+      ctx.fillText(pz.hasFuse ? '✔ 已拿保險絲 → 射擊右側配電箱復電！' : (pz.phase === 'pickup' ? '⚡ 快點擊拾取掉落的保險絲！' : '射破木箱找出保險絲'), W * 0.5, by + 36);
+    } else if (pz.kind === 'crest_key') {
+      ctx.fillStyle = pz.hasKey ? '#fde047' : '#86efac';
+      ctx.font = '900 12px sans-serif';
+      ctx.fillText(pz.hasKey ? '🗝 已取得鑰匙 → 射擊右側封印鐵櫃解鎖！' : '🔎 掃描左側陰影尋找閃光紋章鑰匙', W * 0.5, by + 36);
+    } else {
+      ctx.fillStyle = '#a3e635';
+      ctx.font = '900 12px sans-serif';
+      ctx.fillText('☣ 依序關閉壓力閥：' + pz.step + ' / ' + pz.targets.length, W * 0.5, by + 36);
     }
-    // Interactive puzzle targets
+
+    // Keypad wall blood-code spot (flashlight-reactive brightness)
+    if (pz.kind === 'keypad') {
+      const wx = W * (0.5 + pz.wallNx * 0.72);
+      const wy = H * pz.wallNy;
+      const aimDist = state.p1 ? Math.hypot(state.p1.aimX - wx, state.p1.aimY - wy) : 999;
+      const lit = aimDist < Math.min(W, H) * 0.24 || pz.codeRevealed;
+      ctx.save();
+      ctx.fillStyle = lit ? 'rgba(69, 10, 10, 0.85)' : 'rgba(15, 23, 42, 0.45)';
+      ctx.strokeStyle = lit ? '#ef4444' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(wx - 68, wy - 28, 136, 56);
+      ctx.strokeRect(wx - 68, wy - 28, 136, 56);
+      ctx.font = '900 22px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = lit ? '#f87171' : 'rgba(248, 113, 113, 0.14)';
+      ctx.fillText(pz.code.join(' '), wx, wy - 2);
+      ctx.font = '800 10px sans-serif';
+      ctx.fillStyle = lit ? '#fecaca' : '#94a3b8';
+      ctx.fillText(lit ? '血印密碼' : '手電筒照這裡', wx, wy + 19);
+      ctx.restore();
+    }
+
+    // Interactive #79 puzzle targets
     for (let i = 0; i < pz.targets.length; i++) {
       const t = pz.targets[i];
       if (t.hit) continue;
       const tx = W * (0.5 + t.nx * 0.72);
       const ty = H * t.ny;
-      const isNext = (pz.kind === 'combat_keypad' || pz.kind === 'escape_valves') ? (i === pz.step) : true;
+      const isHighlight =
+        (pz.kind === 'valve' && i === pz.step) ||
+        (pz.kind === 'fusebox' && ((t.kind === 'fuse') || (t.kind === 'fusebox' && pz.hasFuse))) ||
+        (pz.kind === 'crest_key' && ((t.kind === 'ammoLocker' && pz.hasKey))) ||
+        (pz.kind === 'keypad' && pz.codeRevealed && t.digit === pz.code[pz.step]);
       const im = resolvePuzzleAssetImg(t.kind);
-      ctx.fillStyle = isNext ? 'rgba(69, 10, 10, 0.88)' : 'rgba(15, 23, 42, 0.78)';
-      ctx.strokeStyle = isNext ? '#fde047' : '#94a3b8';
-      ctx.lineWidth = isNext ? 3 : 2;
-      ctx.beginPath(); ctx.arc(tx, ty, t.r * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      let drawAlpha = 1.0;
+      if (pz.kind === 'crest_key' && t.kind === 'key' && !pz.hasKey) {
+        const dKey = state.p1 ? Math.hypot(state.p1.aimX - tx, state.p1.aimY - ty) : 999;
+        drawAlpha = dKey < Math.min(W, H) * 0.28 ? 1.0 : (0.34 + 0.22 * Math.abs(Math.sin(state.elapsed * 5)));
+      }
+      ctx.save();
+      ctx.globalAlpha = drawAlpha;
+      ctx.fillStyle = isHighlight ? 'rgba(69, 10, 10, 0.90)' : 'rgba(15, 23, 42, 0.80)';
+      ctx.strokeStyle = isHighlight ? '#fde047' : '#94a3b8';
+      ctx.lineWidth = isHighlight ? 3 : 2;
+      ctx.beginPath(); ctx.arc(tx, ty, t.r * 0.80, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (im) {
-        const s = t.r * 1.05;
-        ctx.drawImage(im, tx - s * 0.5, ty - s * 0.5, s, s);
+        const s = t.r * 1.12;
+        if (t.rot) {
+          ctx.translate(tx, ty);
+          ctx.rotate(t.rot);
+          ctx.drawImage(im, -s * 0.5, -s * 0.5, s, s);
+          ctx.rotate(-t.rot);
+          ctx.translate(-tx, -ty);
+        } else {
+          ctx.drawImage(im, tx - s * 0.5, ty - s * 0.5, s, s);
+        }
       }
       ctx.font = '900 15px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = '#020617';
-      ctx.strokeText(t.label, tx, ty);
-      ctx.fillStyle = isNext ? '#fef08a' : '#e2e8f0';
-      ctx.fillText(t.label, tx, ty);
+      ctx.strokeText(t.label, tx, ty + (im ? t.r * 0.56 : 0));
+      ctx.fillStyle = isHighlight ? '#fef08a' : '#e2e8f0';
+      ctx.fillText(t.label, tx, ty + (im ? t.r * 0.56 : 0));
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -5826,6 +6387,18 @@ const GAME_ASSETS = {
     state.enemies = []; state.projectiles = []; state.crates = []; state.traps = []; state.allies = [];
     activePointers.clear();
     state.p1.firing = false; state.p2.firing = false;
+    state.stageDoubleMerit = false;
+    state.stageBranchDone = false;
+    state.rePuzzle = null;
+    state.branchChoice = null;
+    state.stageStats = {
+      shotsFired: 0, shotsHit: 0, headshots: 0, kills: 0,
+      perfectDodges: 0, puzzlesSolved: 0, puzzleOffered: false,
+      revivesUsed: 0, rescues: 0, scoreStart: state.score || 0
+    };
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) {
+      ThreeEngine.setDoorLocked(false);
+    }
 
     const st = getStageData();
     if (settings.campaign === 'raccoon') {
@@ -5833,9 +6406,11 @@ const GAME_ASSETS = {
       if (typeof ThreeEngine !== 'undefined' && ThreeEngine.applyReTheme) {
         ThreeEngine.applyReTheme(st ? (st.chapter || 1) : 1);
       }
-      state.reStagePuzzleSeg = Math.random() < 0.5 ? 0 : 1;
+      state.reStagePuzzleSeg = 1; // guaranteed ②轉彎 timing
       state.reStagePuzzleDone = false;
-      state.rePuzzle = null;
+    state.rePuzzle = null;
+    state.jumpScare = null;
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
     } else {
       ensureSite19ExpansionPacks({ includeBosses: !!(st && st.boss) });
       if (typeof ThreeEngine !== 'undefined' && ThreeEngine.restoreScpTheme && st && st.theme) {
@@ -5911,6 +6486,38 @@ const GAME_ASSETS = {
   function advanceSegmentOrStage() {
     const st = getStageData();
     if (state.segIdx + 1 < st.segments.length) {
+      // v12.5 Guaranteed Escape Puzzle & Branching Paths at ②轉彎 (segIdx 0 -> 1)
+      if (state.segIdx === 0 && !(settings.mode === 'boss_rush' && state.bossRush && state.bossRush.active)) {
+        if (settings.campaign === 'raccoon' && !state.reStagePuzzleDone) {
+          if (state.stageIdx === 0) {
+            // Stage 1-1 ②轉彎: 100% forced Escape Puzzle!
+            startReEscapePuzzle(null, true, { pendingAdvance: true });
+            return;
+          }
+          if (state.stageIdx % 2 === 1 && (state.reStagesSincePuzzle || 0) === 0) {
+            state.reStagesSincePuzzle = (state.reStagesSincePuzzle || 0) + 1;
+            triggerBranchChoice({ pendingAdvance: true });
+            return;
+          }
+          if ((state.reStagesSincePuzzle || 0) >= 1) {
+            startReEscapePuzzle(null, true, { pendingAdvance: true });
+            return;
+          }
+          if (Math.random() < 0.5) {
+            startReEscapePuzzle(null, true, { pendingAdvance: true });
+            return;
+          }
+          state.reStagesSincePuzzle = (state.reStagesSincePuzzle || 0) + 1;
+          triggerBranchChoice({ pendingAdvance: true });
+          return;
+        }
+        if (settings.campaign !== 'raccoon' && !state.stageBranchDone && (state.stageIdx % 2 === 0 || settings.mode === 'endless')) {
+          state.stageBranchDone = true;
+          triggerBranchChoice({ pendingAdvance: true });
+          return;
+        }
+      }
+
       state.segIdx++;
       state.segKills = 0;
       const seg = st.segments[state.segIdx];
@@ -5927,7 +6534,23 @@ const GAME_ASSETS = {
         }, 2100);
       }
     } else {
-      // Completed entire stage -> Advance to next distinct environment!
+      // Completed entire stage -> Evaluate Tactical RANK S/A/B/C Rewards!
+      const stageRank = evaluateTacticalRank(state.stageStats || {}, true);
+      const rawMerit = Math.max(40, Math.round((((state.score - ((state.stageStats && state.stageStats.scoreStart) || 0)) / 90) + ((state.stageStats && state.stageStats.kills) || 0) * 2) * state.perks.scoreMult)) * (state.stageDoubleMerit ? 2 : 1);
+      const rankMult = stageRank.rank === 'S' ? 2.0 : (stageRank.rank === 'A' ? 1.35 : (stageRank.rank === 'B' ? 1.0 : 0.75));
+      const meritEarned = Math.round(rawMerit * rankMult);
+      metaData.merit = (metaData.merit || 0) + meritEarned;
+      saveMeta();
+      if (typeof syncMeritLabels === 'function') syncMeritLabels();
+      let modReward = '';
+      if (stageRank.rank === 'S') {
+        modReward = grantFreeWeaponModUpgrade('RANK S 通關獎勵');
+      }
+      state.lastStageRankReport = Object.assign({}, stageRank, {
+        meritEarned,
+        doubleRoute: !!state.stageDoubleMerit,
+        modReward
+      });
       state.hp = Math.min(state.maxHp, state.hp + 20);
       const refill = (pl) => {
         pl.mgMag = pl.maxMag;
@@ -5963,6 +6586,19 @@ const GAME_ASSETS = {
     }
     const savedRe = settings.campaign === 'raccoon' ? loadReSave() : null;
     state.reWeaponMods = normalizeReWeaponMods(savedRe ? savedRe.reWeaponMods : null);
+    state.herbs = settings.campaign === 'raccoon' ? Math.max(0, Math.min(MAX_HERBS, (savedRe && savedRe.herbs != null) ? savedRe.herbs : 1)) : 0;
+    state.herbDmgReduceTimer = 0;
+    state.puzzleBag = (settings.campaign === 'raccoon' && savedRe && Array.isArray(savedRe.puzzleBag)) ? savedRe.puzzleBag.slice(0, 4) : [];
+    state.lastPuzzleKind = '';
+    state.reStagesSincePuzzle = (settings.campaign === 'raccoon' && savedRe) ? (savedRe.reStagesSincePuzzle || 0) : 0;
+    state.puzzlesSolved = 0;
+    state.jumpScare = null;
+    state.jumpScareCd = 0;
+    state.jumpScareAmbientTimer = 16.0;
+    state.stageDoubleMerit = false;
+    state.stageBranchDone = false;
+    state.lastStageRankReport = null;
+    if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
     state.p1 = makePlayerState(1, settings.op1, isOnlineGuest() ? settings.secLoadout : settings.secLoadout);
     state.p2 = makePlayerState(2, settings.op2, isOnlineCoop() ? net.guestSec : settings.secLoadout);
     clampPlayerSecondaryAmmo(state.p1);
@@ -6662,6 +7298,7 @@ const GAME_ASSETS = {
     state.combo += 4;
     state.comboTimer = 3.5;
     state.perfectDodges++;
+    if (state.stageStats) state.stageStats.perfectDodges = (state.stageStats.perfectDodges || 0) + 1;
     state.score += 500;
     p.score += 500;
     p.skillCharge = Math.min(100, p.skillCharge + 28);
@@ -6671,33 +7308,79 @@ const GAME_ASSETS = {
     showRadio('⚡ 完美掩護反擊！免疫「' + (sourceName || '紅光攻擊') + '」並免費補滿彈匣！', 2.4);
   }
 
-  // Fix #2: Classic House of the Dead Branching Path Choice!
-  function triggerBranchChoice() {
+  // v12.5 Branching Paths (Left: Escape Room Puzzle / Right: Blood Fury 2x Merit)
+  function triggerBranchChoice(opts) {
+    const o = opts || {};
+    rail.walking = false;
+    rail.navLabel = '🔀 轉角分歧抉擇 (5s)';
     state.branchChoice = {
-      timer: 4.8,
-      leftHp: 45, rightHp: 45,
-      leftLabel: '← 左路：軍火補給線', leftSub: '回血 +20 & 全副武補彈',
-      rightLabel: '右路 →：菁英賞金線', rightSub: '+1500 分 & 大招 +45%'
+      timer: 5.0,
+      maxTimer: 5.0,
+      leftHp: 30, leftMaxHp: 30,
+      rightHp: 30, rightMaxHp: 30,
+      leftLabel: '← 左路：密室探索線', leftSub: '必進解謎房・拿套件＋補給',
+      rightLabel: '右路 →：血路狂暴線', rightSub: '怪潮／追蹤者・雙倍軍功＋高階掉落',
+      pendingAdvance: !!o.pendingAdvance
     };
-    showTipOnce('branch', '分歧路線出現！射擊左／右門牌決定前進路線！');
+    if (AudioEngine && AudioEngine.sfxKeycardBeep) AudioEngine.sfxKeycardBeep();
+    showRadio('🔀 轉角分歧！5 秒內射擊【左路密室探索】或【右路血路狂暴】！', 3.4);
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed('🔀 轉角分歧牌出現！射擊左/右路線 (5s)', '#fde047');
+    }
+    updateHudDom(true);
   }
 
   function resolveBranchChoice(side) {
+    const bc = state.branchChoice;
+    if (!bc) return;
     state.branchChoice = null;
+    const pendingAdvance = !!bc.pendingAdvance;
+    if (pendingAdvance && state.segIdx < 1) {
+      const st = getStageData();
+      if (st && st.segments && st.segments.length > 1) {
+        state.segIdx = 1;
+        state.segKills = 0;
+        const seg = st.segments[1];
+        const baseQuota = settings.mode === 'campaign' ? seg.quota : (6 + state.stageIdx * 2);
+        const isCoop2P = settings.players === 2 || isOnlineCoop();
+        state.segQuota = isCoop2P ? Math.round(baseQuota * 3.2) : baseQuota;
+      }
+    }
     if (side === 'left') {
-      state.hp = Math.min(state.maxHp, state.hp + 20);
-      state.p1.ammo.sg += 3; state.p1.ammo.rail += 1; state.p1.ammo.rpg += 1;
-      if (settings.players === 2) { state.p2.ammo.sg += 3; state.p2.ammo.rail += 1; }
-      state.routeLog.push('左路補給線');
-      addFloat(W * 0.35, H * 0.42, '← 進入軍火補給線！+20 HP & 副武補給', '#34d399', 1.3);
-      startRailWalk(-1, '左轉進入軍火補給廊道', 2.1);
+      state.routeLog.push('左路：密室探索線');
+      addFloat(W * 0.35, H * 0.42, '← 選擇【密室探索線】進入封印房間！', '#34d399', 1.28);
+      if (typeof pushCombatFeed === 'function') {
+        pushCombatFeed('← 左路【密室探索線】解謎拿套件與補給！', '#34d399');
+      }
+      startReEscapePuzzle(null, true, { pendingAdvance: false });
     } else {
-      state.score += 1500; state.p1.score += 1500;
-      state.p1.skillCharge = Math.min(100, state.p1.skillCharge + 45);
-      if (settings.players === 2) state.p2.skillCharge = Math.min(100, state.p2.skillCharge + 45);
-      state.routeLog.push('右路賞金線');
-      addFloat(W * 0.65, H * 0.42, '→ 進入菁英賞金線！+1500 分 & 大招充能', '#fde047', 1.3);
-      startRailWalk(1, '右轉進入高風險賞金通道', 2.1);
+      state.routeLog.push('右路：血路狂暴線');
+      state.stageDoubleMerit = true;
+      metaData.merit = (metaData.merit || 0) + 100;
+      saveMeta();
+      if (typeof syncMeritLabels === 'function') syncMeritLabels();
+      state.score += 1200;
+      if (state.p1) state.p1.score += 1200;
+      const g1 = grantRandomSecondaryAmmo(state.p1, 1, 2);
+      if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
+      clampPlayerSecondaryAmmo(state.p1);
+      addFloat(W * 0.65, H * 0.42, '→ 【血路狂暴線】雙倍軍功＋100幣' + (g1 ? '·' + g1.name + '+' + g1.amt : ''), '#f43f5e', 1.3);
+      if (typeof pushCombatFeed === 'function') {
+        pushCombatFeed('→ 右路【血路狂暴線】雙倍軍功啟動！迎戰突襲！', '#f43f5e');
+      }
+      startRailWalk(1, '右轉突入血路狂暴線', 1.3);
+      setTimeout(() => {
+        if (state.phase !== 'playing') return;
+        if (Math.random() < 0.5) {
+          triggerStalkerDoorAmbush(true);
+        } else {
+          triggerHordeRampageEvent(true);
+          if (state.hordeRampage) {
+            state.hordeRampage.remaining = 28;
+            state.hordeRampage.total = 28;
+          }
+        }
+      }, 1350);
     }
     AudioEngine.sfxRescue();
     updateHudDom(true);
@@ -6728,11 +7411,44 @@ const GAME_ASSETS = {
     });
   }
 
+  // v12.5 Emergency Hostage Rescue Side-Quest (both SITE-19 and Raccoon Abyss)
   function spawnRescueEvent() {
-    const is999 = Math.random() < 0.42;
-    const fromLeft = Math.random() < 0.5;
-    state.allies.push({ uid: nextUid++, key: is999 ? 'u_scp999' : 'u_researcher', name: is999 ? 'SCP-999' : '研究員', heal: is999 ? 25 : 15, nx: fromLeft ? -1.06 : 1.06, dir: fromLeft ? 1 : -1, z: 0.52 + Math.random() * 0.2, spd: 0.3 });
-    showRadio(is999 ? 'SCP-999 跑過去了！千萬別誤射！' : '研究員正在撤離！掩護他，勿誤射！', 2.3);
+    if (state.allies.length > 0 || state.bossEntity || rail.walking || state.branchChoice || (state.rePuzzle && state.rePuzzle.active)) return false;
+    const isRe = settings.campaign === 'raccoon';
+    const is999 = !isRe && Math.random() < 0.42;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const hostage = {
+      uid: nextUid++,
+      key: is999 ? 'u_scp999' : 'u_researcher',
+      name: isRe ? (Math.random() < 0.5 ? '拉昆市民' : 'R.P.D. 傷員') : (is999 ? 'SCP-999' : '研究員'),
+      heal: 15,
+      nx: side * 0.28,
+      dir: -side,
+      z: 0.56,
+      spd: 0.14,
+      isHostage: true,
+      timer: 4.0,
+      maxTimer: 4.0,
+      chaserUid: null
+    };
+    const chaserPool = isRe ? ['zmb_runner', 're_mob_hospital_patient', 're_bio_hound'] : ['e_infected', 'e_scp0492'];
+    const chaserKey = chaserPool[Math.floor(Math.random() * chaserPool.length)];
+    const chaser = spawnEnemy(chaserKey, hostage.nx + side * 0.22, 0.50);
+    if (chaser) {
+      chaser.hp = Math.min(115, Math.max(65, 70 + state.stageIdx * 6));
+      chaser.maxHp = chaser.hp;
+      chaser.displayHp = chaser.hp;
+      chaser.spd = 0.04;
+      chaser.isHostageChaser = true;
+      chaser.hostageUid = hostage.uid;
+      hostage.chaserUid = chaser.uid;
+    }
+    state.allies.push(hostage);
+    showRadio('🆘 緊急求救！4 秒內擊斃追兵救下【' + hostage.name + '】，嚴禁誤傷！', 3.2);
+    if (typeof pushCombatFeed === 'function') {
+      pushCombatFeed('🆘 緊急人質救援！4秒內擊斃追兵（禁誤傷）', '#4ade80');
+    }
+    return true;
   }
 
   // ---------- 3-Slot Loadout Weapons (1 Class Primary + 2 Chosen Secondaries) & Dual Reload ----------
@@ -6846,6 +7562,7 @@ const GAME_ASSETS = {
   function tryScp500Revive() {
     if (state.hp > 0 || (metaData.lv.scp500_revive || 0) < 1 || state.scp500Used) return false;
     state.scp500Used = true;
+    if (state.stageStats) state.stageStats.revivesUsed = (state.stageStats.revivesUsed || 0) + 1;
     state.hp = Math.max(1, Math.round(state.maxHp * 0.5));
     state.p1.shieldTimer = Math.max(state.p1.shieldTimer, 3.0);
     state.p2.shieldTimer = Math.max(state.p2.shieldTimer, 3.0);
@@ -6899,6 +7616,7 @@ const GAME_ASSETS = {
     saveMeta();
     if (typeof syncMeritLabels === 'function') syncMeritLabels();
     state.reviveCount = (state.reviveCount || 0) + 1;
+    if (state.stageStats) state.stageStats.revivesUsed = (state.stageStats.revivesUsed || 0) + 1;
     state.hp = state.maxHp;
     const refillRevive = (pl) => {
       if (!pl) return;
@@ -6964,6 +7682,10 @@ const GAME_ASSETS = {
       return;
     }
     if (amount > 0 && (state.hitInvulnTimer || 0) > 0) return;
+    if (amount > 0 && (state.herbDmgReduceTimer || 0) > 0) {
+      amount = Math.max(1, Math.round(amount * 0.5));
+      pushCombatFeed('🌿 草藥減傷 50% (-' + amount + ' HP)', '#4ade80');
+    }
     if (state.p1.dodgeTimer > 0 || state.p2.dodgeTimer > 0) {
       const reduced = Math.max(1, Math.round(amount * 0.30));
       state.hp = Math.max(0, state.hp - reduced);
@@ -7060,6 +7782,7 @@ const GAME_ASSETS = {
     }
 
     state.shotsFired++;
+    if (state.stageStats) state.stageStats.shotsFired = (state.stageStats.shotsFired || 0) + 1;
     player.recentFireTimer = 0.30;
     player.fireCd = isOd ? 0.08 : w.fireRate;
     player.recoil = 1.0;
@@ -7139,7 +7862,7 @@ const GAME_ASSETS = {
           }
           state.projectiles.splice(i, 1);
         }
-        if (!isAoE) { state.shotsHit++; updateHudDom(false); return; }
+        if (!isAoE) { state.shotsHit++; if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1; updateHudDom(false); return; }
       }
     }
 
@@ -7191,7 +7914,7 @@ const GAME_ASSETS = {
           addFloat(pos.x, pos.y - 12, '能量電池 +48%！', '#f472b6', 1.15);
         }
         AudioEngine.sfxRescue(); addParticles(pos.x, pos.y, c.color, 12);
-        state.crates.splice(i, 1); state.shotsHit++; updateHudDom(true); return;
+        state.crates.splice(i, 1); state.shotsHit++; if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1; updateHudDom(true); return;
       }
     }
 
@@ -7203,13 +7926,13 @@ const GAME_ASSETS = {
         bc.leftHp -= Math.round(w.dmg * dmgMult);
         addParticles(x, y, '#34d399', 8); player.hitPulse = 1.0; player.hitMarkerTimer = 0.14; player.hitMarkerCol = '#34d399';
         if (bc.leftHp <= 0) resolveBranchChoice('left');
-        state.shotsHit++; return;
+        state.shotsHit++; if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1; return;
       }
       if ((rayHit && rayHit.data && rayHit.data.type === 'branch' && rayHit.data.side === 'right') || Math.hypot(x - rx, y - gy) <= 84) {
         bc.rightHp -= Math.round(w.dmg * dmgMult);
         addParticles(x, y, '#fde047', 8); player.hitPulse = 1.0; player.hitMarkerTimer = 0.14; player.hitMarkerCol = '#fde047';
         if (bc.rightHp <= 0) resolveBranchChoice('right');
-        state.shotsHit++; return;
+        state.shotsHit++; if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1; return;
       }
     }
 
@@ -7268,7 +7991,7 @@ const GAME_ASSETS = {
           }
           cleanupDeadEnemies(player);
         }
-        state.shotsHit++; updateHudDom(true); return;
+        state.shotsHit++; if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1; updateHudDom(true); return;
       }
     }
 
@@ -7314,7 +8037,7 @@ const GAME_ASSETS = {
               showMedal('⚡ 高壓電網啟動！');
             }
           }
-          state.shotsHit++; updateHudDom(true); return;
+          state.shotsHit++; if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1; updateHudDom(true); return;
         }
       }
     }
@@ -7326,6 +8049,13 @@ const GAME_ASSETS = {
       const ah = Math.min(W, H) * 0.24 * pos.scale, aw = ah * 0.72;
       if (x >= pos.x - aw * 0.42 && x <= pos.x + aw * 0.42 && y >= pos.y - ah * 0.9 && y <= pos.y) {
         AudioEngine.sfxFriendlyFire(); addParticles(x, y, '#f43f5e', 10);
+        if (a.isHostage) {
+          for (let j = 0; j < state.enemies.length; j++) {
+            const en = state.enemies[j];
+            if (en.hostageUid === a.uid) en.isHostageChaser = false;
+          }
+          pushCombatFeed('⚠ 誤傷人質！救援失敗 -10HP', '#f43f5e');
+        }
         state.score = Math.max(0, state.score - 300); player.score = Math.max(0, player.score - 300);
         damagePlayer(10, '誤射' + a.name, false);
         state.allies.splice(i, 1); updateHudDom(true); return;
@@ -7371,6 +8101,7 @@ const GAME_ASSETS = {
             if (be.hp <= 0) {
               e.bullseyes.splice(bIdx, 1);
               state.bullseyeBreaks++;
+              if (state.stageStats) state.stageStats.headshots = (state.stageStats.headshots || 0) + 1;
               AudioEngine.sfxBreak();
               addParticles(rx, ry, '#f43f5e', 16);
               if (e.bullseyes.length === 0) {
@@ -7594,8 +8325,10 @@ const GAME_ASSETS = {
       }
     }
 
-    if (hitAny) state.shotsHit++;
-    else {
+    if (hitAny) {
+      state.shotsHit++;
+      if (state.stageStats) state.stageStats.shotsHit = (state.stageStats.shotsHit || 0) + 1;
+    } else {
       addParticles(x, y, w.blast ? '#f97316' : '#94a3b8', w.blast ? 14 : 3);
       if (typeof ThreeEngine !== 'undefined' && ThreeEngine.spawnImpactSparks3D) {
         ThreeEngine.spawnImpactSparks3D({ screenX: x, screenY: y }, 'wall', w.blast ? '#fb923c' : '#e2e8f0');
@@ -7616,7 +8349,30 @@ const GAME_ASSETS = {
         const pts = Math.round(e.score * mult * state.perks.scoreMult);
         state.score += pts; if (killerPlayer) killerPlayer.score += pts;
         state.kills++;
+        if (state.stageStats) state.stageStats.kills = (state.stageStats.kills || 0) + 1;
         if (e.ability !== 'decoyUnit') state.segKills++;
+        // v12.5 Emergency Hostage Rescue completion reward!
+        if (e.isHostageChaser && e.hostageUid) {
+          const hIdx = state.allies.findIndex((al) => al.uid === e.hostageUid);
+          if (hIdx >= 0) {
+            const rescued = state.allies.splice(hIdx, 1)[0];
+            state.rescues++;
+            if (state.stageStats) state.stageStats.rescues = (state.stageStats.rescues || 0) + 1;
+            const gH = grantRandomSecondaryAmmo(state.p1, 1, 2);
+            if (settings.players === 2) grantRandomSecondaryAmmo(state.p2, 1, 2);
+            clampPlayerSecondaryAmmo(state.p1);
+            clampPlayerSecondaryAmmo(state.p2);
+            grantHerbItem(1, '人質救援');
+            metaData.merit = (metaData.merit || 0) + 60;
+            saveMeta();
+            if (typeof syncMeritLabels === 'function') syncMeritLabels();
+            state.score += 600;
+            if (killerPlayer) killerPlayer.score += 600;
+            if (AudioEngine && AudioEngine.sfxRescue) AudioEngine.sfxRescue();
+            addFloat(W * 0.5, H * 0.34, '💚 救下【' + rescued.name + '】！' + (gH ? gH.name + '+' + gH.amt + ' ' : '') + '草藥＋60幣', '#4ade80', 1.32);
+            pushCombatFeed('💚 人質獲救！副武彈藥＋🌿草藥＋60 軍功', '#4ade80');
+          }
+        }
         // v12.0 Live Coin rewards for Continue? revive & upgrades
         const coinDrop = e.isBoss ? 100 : (e.tier === 'epic' ? 25 : (e.tier === 'elite' ? 10 : 0));
         if (coinDrop > 0) {
@@ -7631,6 +8387,9 @@ const GAME_ASSETS = {
           if (Math.random() < dropChance) {
             g1 = grantRandomSecondaryAmmo(state.p1, 1, 2);
             if (settings.players === 2 && Math.random() < dropChance) grantRandomSecondaryAmmo(state.p2, 1, 2);
+          }
+          if (settings.campaign === 'raccoon' && (state.herbs || 0) < MAX_HERBS && Math.random() < 0.25) {
+            grantHerbItem(1, '菁英掉落');
           }
           if (state.perks.vampHeal > 0) state.hp = Math.min(state.maxHp, state.hp + state.perks.vampHeal);
           if (e.tier === 'epic') {
@@ -7830,8 +8589,12 @@ const GAME_ASSETS = {
       if (state.phase === 'playing') {
         rail.walkTimer -= dt;
         if (rail.walkTimer <= 0) {
+          const wasTurn = rail.turnDir !== 0;
           rail.walking = false;
           rail.turnDir = 0;
+          if (wasTurn && state.segIdx >= 1 && !state.bossEntity && !(state.rePuzzle && state.rePuzzle.active) && !state.branchChoice && settings.jumpScareEnabled && (state.jumpScareCd || 0) <= 0 && Math.random() < 0.35) {
+            triggerJumpScare('ambush', false);
+          }
         }
       }
     } else {
@@ -8061,19 +8824,34 @@ const GAME_ASSETS = {
     updatePlayer(state.p1, dt);
     if (settings.players === 2) updatePlayer(state.p2, dt);
     updateDualResonance(dt);
+    updateRePuzzle(dt);
+    updateJumpScare(dt);
+    if (state.herbDmgReduceTimer > 0) state.herbDmgReduceTimer = Math.max(0, state.herbDmgReduceTimer - dt);
 
     // Segment / Ambush Progression (skipped in Boss Rush mode)
     const isBossRush = settings.mode === 'boss_rush' && state.bossRush.active;
+    const isPuzzleActive = !!(state.rePuzzle && state.rePuzzle.active);
     const seg = getSegData();
     const isBossSeg = isBossRush || !!seg.spawnBoss || (settings.mode === 'endless' && state.waveNum % 3 === 0 && state.segIdx === 2);
 
+    // v12.5 Situation ①: Ambient blackout Jump Scare (exploration or active puzzle, 28s anti-fatigue CD)
+    if (!isBossRush && !state.bossEntity && !state.branchChoice && !rail.walking && settings.jumpScareEnabled && (state.jumpScareCd || 0) <= 0 && !state.jumpScare) {
+      state.jumpScareAmbientTimer = (state.jumpScareAmbientTimer != null ? state.jumpScareAmbientTimer : 16.0) - dt;
+      if (state.jumpScareAmbientTimer <= 0) {
+        state.jumpScareAmbientTimer = 16.0 + Math.random() * 12.0;
+        if (Math.random() < (settings.campaign === 'raccoon' ? 0.65 : 0.40)) {
+          triggerJumpScare('blackout', false);
+        }
+      }
+    }
+
     // v12.0 Mid-Chapter Stalker Door Ambush (both SCP and RE)
-    if (!isBossRush && !rail.walking && state.segIdx === 1 && !state.stalkerAmbushDone && !state.bossEntity && state.segKills >= Math.max(3, Math.floor(state.segQuota * 0.45))) {
+    if (!isBossRush && !isPuzzleActive && !state.branchChoice && !rail.walking && state.segIdx === 1 && !state.stalkerAmbushDone && !state.bossEntity && state.segKills >= Math.max(3, Math.floor(state.segQuota * 0.45))) {
       triggerStalkerDoorAmbush();
     }
 
     // v12.0 Random 8x Horde Rampage Event with highlighted 3D shooting traps
-    if (!isBossRush && !rail.walking && state.hordeRampage && !state.hordeRampage.doneInStage && !state.bossEntity && state.segIdx === 0 && state.segKills >= 5) {
+    if (!isBossRush && !isPuzzleActive && !state.branchChoice && !rail.walking && state.hordeRampage && !state.hordeRampage.doneInStage && !state.bossEntity && state.segIdx === 0 && state.segKills >= 5) {
       if (Math.random() < 0.006 * dt * 60 || state.segKills >= Math.max(6, Math.floor(state.segQuota * 0.6))) {
         triggerHordeRampageEvent();
       }
@@ -8097,7 +8875,7 @@ const GAME_ASSETS = {
       }
     }
 
-    if (!isBossRush && !rail.walking && !(state.hordeRampage && state.hordeRampage.active) && state.segKills >= state.segQuota && !isBossSeg && state.enemies.length === 0) {
+    if (!isBossRush && !isPuzzleActive && !state.branchChoice && !rail.walking && !(state.hordeRampage && state.hordeRampage.active) && state.segKills >= state.segQuota && !isBossSeg && state.enemies.length === 0) {
       advanceSegmentOrStage();
     }
 
@@ -8107,7 +8885,16 @@ const GAME_ASSETS = {
     const isRampage = !!(state.hordeRampage && state.hordeRampage.active);
     const maxOnScreen = isRampage ? 18 : (isCoop2P ? 64 : (isRe ? 38 : 32));
     state.spawnTimer -= sdt;
-    if (!isBossRush && !rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
+    if (isPuzzleActive && !rail.walking && !state.branchChoice && state.spawnTimer <= 0) {
+      const maxPuzzleMobs = state.rePuzzle.kind === 'keypad' ? 3 : 2;
+      if (state.enemies.length < maxPuzzleMobs) {
+        const pPool = isRe ? RE_COMMON_POOL : COMMON_POOL;
+        const pKey = pPool[Math.floor(Math.random() * pPool.length)];
+        const pMob = spawnEnemy(pKey, (Math.random() < 0.5 ? -0.62 : 0.62), 0.06 + Math.random() * 0.08);
+        if (pMob) pMob.spd *= 0.68;
+      }
+      state.spawnTimer = 2.6;
+    } else if (!isBossRush && !isPuzzleActive && !rail.walking && !state.branchChoice && state.spawnTimer <= 0 && state.enemies.length < maxOnScreen) {
       const bossMinionCap = isCoop2P ? 8 : (isRe ? 4 : 3);
       const stillNeed = isRampage
         ? (state.hordeRampage.remaining > 0)
@@ -8162,7 +8949,20 @@ const GAME_ASSETS = {
       }
     }
 
-    // v8.0: Clutter supply crates removed; ammo & HP earned via active Elite/Epic counter-breaks & kills!
+    // v12.5 Lightweight RE Herb Crate drop (spawns green herb when pouch < 2)
+    if (isRe && !isBossRush && !rail.walking && !state.branchChoice && !isPuzzleActive && !state.bossEntity && (state.herbs || 0) < MAX_HERBS && state.crates.length === 0) {
+      state.crateTimer -= sdt;
+      if (state.crateTimer <= 0) {
+        state.crates.push({
+          uid: nextUid++, kind: 'hp', isHerbCrate: true, label: '🌿 綠草藥',
+          color: '#4ade80', icon: '🌿', spriteKey: 'item_medkit',
+          reKey: RE_ITEM_MAP.herb, reFallbackKey: RE_ITEM_MAP.hp,
+          nx: (Math.random() < 0.5 ? -1 : 1) * (0.42 + Math.random() * 0.30),
+          z: 0.48 + Math.random() * 0.24, life: 9.0
+        });
+        state.crateTimer = 18.0 + Math.random() * 8.0;
+      }
+    }
     state.barrelTimer -= sdt;
     if (!rail.walking && !state.branchChoice && state.barrelTimer <= 0 && state.barrels.length < 1 && state.enemies.length >= 2) {
       spawnBarrel(); state.barrelTimer = 11.5 + Math.random() * 5.0;
@@ -8394,6 +9194,12 @@ const GAME_ASSETS = {
           }
         } else if (e.bossAnim === 'retreat_side') {
           e.retreatDuration = (e.retreatDuration || 0) - dt;
+          if (e.retreatDuration <= 0.25 && !e.ghostTeaseDone) {
+            e.ghostTeaseDone = true;
+            if (settings.jumpScareEnabled && (state.jumpScareCd || 0) <= 0) {
+              triggerJumpScare('boss_ghost', false);
+            }
+          }
           if (e.retreatDuration <= 0) {
             e.bossAnim = 'advance';
             e.nx = (e.retreatSide || 1) * 0.52;
@@ -8415,6 +9221,7 @@ const GAME_ASSETS = {
         } else if (e.stalkerNextRetreatRatio > 0.05 && (e.hp / Math.max(1, e.maxHp)) <= e.stalkerNextRetreatRatio) {
           e.stalkerNextRetreatRatio -= 0.30;
           e.bossAnim = 'retreat_side';
+          e.ghostTeaseDone = false;
           e.retreatSide = Math.random() < 0.5 ? -1 : 1;
           e.retreatDuration = 3.0 + Math.random() * 1.0;
           e.bullseyes = [];
@@ -9202,22 +10009,36 @@ const GAME_ASSETS = {
   function drawBranchChoice() {
     if (!state.branchChoice) return;
     const bc = state.branchChoice;
-    const drawGate = (gx, gy, label, sub, hp, col) => {
+    const drawGate = (gx, gy, label, sub, hp, maxHp, col, bg) => {
+      const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp || 30)));
+      const bw = Math.min(W * 0.38, 198);
+      const bh = 96;
       ctx.save();
-      ctx.fillStyle = 'rgba(6, 12, 26, 0.88)';
-      ctx.strokeStyle = col; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(gx, gy, 76, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(gx, gy, 54, 0, Math.PI * 2); ctx.stroke();
-      ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = col;
-      ctx.fillText(label, gx, gy - 8);
-      ctx.font = '800 11.5px sans-serif'; ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(sub, gx, gy + 14);
-      ctx.fillStyle = '#fde047'; ctx.fillText('射擊選擇 (' + Math.ceil(bc.timer) + 's)', gx, gy + 34);
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3.5;
+      ctx.fillRect(gx - bw * 0.5, gy - bh * 0.5, bw, bh);
+      ctx.strokeRect(gx - bw * 0.5, gy - bh * 0.5, bw, bh);
+      ctx.font = '900 ' + (W < 500 ? 12.5 : 14.5) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = col;
+      ctx.fillText(label, gx, gy - 24);
+      ctx.font = '800 ' + (W < 500 ? 10 : 11) + 'px sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(sub, gx, gy - 2);
+      // HP bar
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.fillRect(gx - bw * 0.38, gy + 14, bw * 0.76, 8);
+      ctx.fillStyle = col;
+      ctx.fillRect(gx - bw * 0.38 + 1, gy + 15, Math.max(0, (bw * 0.76 - 2) * ratio), 6);
+      ctx.font = '900 11px sans-serif';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('射擊選擇 (' + Math.ceil(bc.timer) + 's)', gx, gy + 34);
       ctx.restore();
     };
-    drawGate(W * 0.28, H * 0.44, bc.leftLabel, bc.leftSub, bc.leftHp, '#34d399');
-    drawGate(W * 0.72, H * 0.44, bc.rightLabel, bc.rightSub, bc.rightHp, '#fde047');
+    drawGate(W * 0.28, H * 0.44, bc.leftLabel, bc.leftSub, bc.leftHp, bc.leftMaxHp, '#34d399', 'rgba(6, 40, 30, 0.90)');
+    drawGate(W * 0.72, H * 0.44, bc.rightLabel, bc.rightSub, bc.rightHp, bc.rightMaxHp, '#f43f5e', 'rgba(58, 10, 20, 0.90)');
   }
 
   function drawAllies() {
@@ -9229,10 +10050,26 @@ const GAME_ASSETS = {
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath(); ctx.ellipse(pos.x, pos.y, aw * 0.36, ah * 0.08, 0, 0, Math.PI * 2); ctx.fill();
       if (spr && spr.complete && spr.naturalWidth > 0) ctx.drawImage(spr, pos.x - aw * 0.5, pos.y - ah, aw, ah);
-      ctx.fillStyle = 'rgba(6, 78, 59, 0.94)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
-      ctx.fillRect(pos.x - 50, pos.y - ah - 28, 100, 22); ctx.strokeRect(pos.x - 50, pos.y - ah - 28, 100, 22);
-      ctx.fillStyle = '#6ee7b7'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('勿射！' + a.name, pos.x, pos.y - ah - 17);
+      if (a.isHostage) {
+        ctx.save();
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(pos.x - aw * 0.54, pos.y - ah - 4, aw * 1.08, ah + 8);
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.95)';
+        ctx.fillRect(pos.x - 62, pos.y - ah - 30, 124, 22);
+        ctx.strokeRect(pos.x - 62, pos.y - ah - 30, 124, 22);
+        ctx.fillStyle = '#bbf7d0';
+        ctx.font = '900 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('救人!禁誤傷 ' + Math.max(0, a.timer).toFixed(1) + 's', pos.x, pos.y - ah - 19);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.94)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+        ctx.fillRect(pos.x - 50, pos.y - ah - 28, 100, 22); ctx.strokeRect(pos.x - 50, pos.y - ah - 28, 100, 22);
+        ctx.fillStyle = '#6ee7b7'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('勿射！' + a.name, pos.x, pos.y - ah - 17);
+      }
     }
   }
 
@@ -10347,21 +11184,36 @@ const GAME_ASSETS = {
       ctx.fillStyle = c.color; ctx.fillText(c.label, pos.x, pos.y);
       ctx.restore();
     }
-    // 3. Ally "Do Not Shoot" badges
+    // 3. Ally / Hostage "Do Not Shoot" Rescue badges (zero shadowBlur)
     for (let i = 0; i < state.allies.length; i++) {
       const a = state.allies[i], pos = project(a.nx, a.z, -210);
       ctx.save();
-      ctx.fillStyle = 'rgba(6, 78, 59, 0.92)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
-      ctx.fillRect(pos.x - 52, pos.y - 12, 104, 22); ctx.strokeRect(pos.x - 52, pos.y - 12, 104, 22);
-      ctx.fillStyle = '#6ee7b7'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('勿射！' + a.name, pos.x, pos.y - 1);
+      if (a.isHostage) {
+        const foot = project(a.nx, a.z, 0);
+        const ah = Math.min(W, H) * 0.22 * foot.scale, aw = ah * 0.72;
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(foot.x - aw * 0.56, foot.y - ah - 4, aw * 1.12, ah + 8);
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.95)';
+        ctx.fillRect(pos.x - 66, pos.y - 12, 132, 22);
+        ctx.strokeRect(pos.x - 66, pos.y - 12, 132, 22);
+        ctx.fillStyle = '#bbf7d0';
+        ctx.font = '900 11.5px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('救人!禁誤傷 ' + Math.max(0, a.timer).toFixed(1) + 's', pos.x, pos.y - 1);
+      } else {
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.92)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+        ctx.fillRect(pos.x - 52, pos.y - 12, 104, 22); ctx.strokeRect(pos.x - 52, pos.y - 12, 104, 22);
+        ctx.fillStyle = '#6ee7b7'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('勿射！' + a.name, pos.x, pos.y - 1);
+      }
       ctx.restore();
     }
     // 4. Branch Choice Gate Labels
     if (state.branchChoice) drawBranchChoice();
     // 4b. v10.0 Fast incoming enemy projectile trails & intercept tags in 3D mode
     drawProjectileTrailsAndTags(true);
-    // 4c. v12.1 RE Escape Puzzle overlay
+    // 4c. v12.5 RE Escape Puzzle overlay
     if (state.rePuzzle && state.rePuzzle.active) drawRePuzzleOverlay();
 
     // 5. Enemy HP bars, Counter-Attack Interrupt Rings & Boss Weakpoint Tactical Readouts
@@ -10376,6 +11228,19 @@ const GAME_ASSETS = {
         ctx.fillStyle = 'rgba(2,6,23,0.85)'; ctx.fillRect(bx, by, bw, 7);
         ctx.fillStyle = e.tier === 'epic' ? '#f59e0b' : (e.tier === 'elite' ? '#c084fc' : '#ef4444');
         ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (e.hp / e.maxHp)), 5);
+      }
+      if (e.isHostageChaser) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.92)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.fillRect(box.cx - 48, box.y - 34, 96, 20);
+        ctx.strokeRect(box.cx - 48, box.y - 34, 96, 20);
+        ctx.fillStyle = '#fecaca';
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🎯 追兵!快擊斃', box.cx, box.y - 24);
+        ctx.restore();
       }
       if (e.chargeRing && e.chargeRing.timer > 0 && box.y + box.h * 0.42 < H - 44) {
         const prog = 1 - (e.chargeRing.timer / (e.chargeRing.maxTime || e.chargeRing.max || 2.5));
@@ -10437,7 +11302,7 @@ const GAME_ASSETS = {
       const st = (typeof ThreeEngine !== 'undefined' && ThreeEngine.getDiagStatus)
         ? ThreeEngine.getDiagStatus()
         : { gl: '2D', glb: '-' };
-      el.textContent = `v12.4 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
+      el.textContent = `v12.5 | GL:${st.gl} | GLB:${st.glb} | 2D:${renderFrameCount}`;
     } catch (_e) {}
   }
 
@@ -10462,6 +11327,7 @@ const GAME_ASSETS = {
           }
         } catch (err) { reportRuntimeError('2D Gun', err); }
         try { drawEffects(); } catch (err) { reportRuntimeError('2D Fx', err); }
+        try { if (state.jumpScare) drawJumpScareOverlay(); } catch (_err) {}
       }
       ctx.restore();
       return;
@@ -10480,8 +11346,10 @@ const GAME_ASSETS = {
     drawBarrels();
     drawTrapPrompts();
     drawDeathGhosts();
+    drawAllies();
     drawEnemies();
     drawProjectiles();
+    if (state.branchChoice) drawBranchChoice();
     if (state.rePuzzle && state.rePuzzle.active) drawRePuzzleOverlay();
     if (state.phase !== 'lobby' && state.phase !== 'portal') {
       if (net.active) {
@@ -10492,6 +11360,7 @@ const GAME_ASSETS = {
       }
     }
     drawEffects();
+    if (state.jumpScare) drawJumpScareOverlay();
     ctx.restore();
   }
 
@@ -10528,6 +11397,7 @@ const GAME_ASSETS = {
     else if (act === 'cycle') cycleWeapon(lp, val);
     else if (act === 'skill') activateOperatorSkill(lp);
     else if (act === 'dodge') triggerDodge(lp);
+    else if (act === 'herb') useHerb();
     else if (act === 'cutscene') advanceCutsceneBeat();
     else if (act === 'skip_cutscene') finishCutscene();
   }
@@ -10615,6 +11485,7 @@ const GAME_ASSETS = {
     else if (e.code === 'Tab') { e.preventDefault(); localAction('cycle', 1); }
     else if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); localAction('skill'); }
     else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); localAction('dodge'); }
+    else if (e.code === 'KeyH') { e.preventDefault(); localAction('herb'); }
   });
 
   // Mouse Wheel to smoothly cycle available weapons + Right-Click for quick manual reload
@@ -10719,6 +11590,7 @@ const GAME_ASSETS = {
   dom.thumbSwapBtn.addEventListener('click', () => localAction('cycle', 1));
   dom.thumbReloadBtn.addEventListener('click', () => localAction('reload'));
   dom.thumbDodgeBtn.addEventListener('click', () => localAction('dodge'));
+  if (dom.thumbHerbBtn) dom.thumbHerbBtn.addEventListener('click', () => localAction('herb'));
   function setThumbSide(side) {
     settings.thumbSide = side;
     dom.handRightBtn.classList.toggle('selected', side === 'right');
@@ -10891,6 +11763,8 @@ const GAME_ASSETS = {
       state.bossSpawned = false;
       state.bossEntity = null;
       state.rePuzzle = null;
+      state.jumpScare = null;
+      if (typeof ThreeEngine !== 'undefined' && ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
       state.enemies = []; state.projectiles = []; state.crates = []; state.traps = []; state.allies = [];
       rail.walking = false;
       state.phase = 'playing';
@@ -11014,6 +11888,20 @@ const GAME_ASSETS = {
       updateHudDom(true);
     });
   }
+  [dom.lobbyJumpScareBtn, dom.reLobbyJumpScareBtn, dom.pauseJumpScareBtn].forEach((btn) => {
+    if (btn) btn.addEventListener('click', toggleJumpScareSetting);
+  });
+  if (dom.devJumpScareBtn) {
+    dom.devJumpScareBtn.addEventListener('click', function () {
+      const kinds = ['blackout', 'ambush', 'boss_ghost'];
+      const curIdx = (state.jumpScareTestIdx || 0) % kinds.length;
+      const kind = kinds[curIdx];
+      state.jumpScareTestIdx = (curIdx + 1) % kinds.length;
+      forceExitPauseToPlay();
+      triggerJumpScare(kind, true);
+      updateHudDom(true);
+    });
+  }
   if (dom.devStalkerBtn) {
     dom.devStalkerBtn.addEventListener('click', function () {
       forceExitPauseToPlay();
@@ -11066,8 +11954,10 @@ const GAME_ASSETS = {
     if (dom.beamStyleBtn) dom.beamStyleBtn.style.display = '';
     if (dom.hudHeroPortrait) dom.hudHeroPortrait.classList.add('hidden');
     state.rePuzzle = null;
+    state.jumpScare = null;
     state.flashlightFlickerTimer = 0;
     if (typeof ThreeEngine !== 'undefined') {
+      if (ThreeEngine.setDoorLocked) ThreeEngine.setDoorLocked(false);
       if (ThreeEngine.setGlbStandby) ThreeEngine.setGlbStandby();
       if (ThreeEngine.restoreScpTheme) ThreeEngine.restoreScpTheme('re_corridor');
     }
@@ -12280,6 +13170,7 @@ const GAME_ASSETS = {
     if (typeof renderReSaveCard === 'function') renderReSaveCard();
     if (typeof renderReChapterGrids === 'function') renderReChapterGrids();
     if (typeof syncMeritLabels === 'function') syncMeritLabels();
+    if (typeof syncJumpScareUi === 'function') syncJumpScareUi();
     state.phase = 'portal';
     if (dom.portalModal) dom.portalModal.classList.remove('hidden');
     if (dom.lobbyModal) dom.lobbyModal.classList.add('hidden');
@@ -12288,7 +13179,7 @@ const GAME_ASSETS = {
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
       try {
-        navigator.serviceWorker.register('./sw.js?v=12.4').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=12.5').catch(() => {});
       } catch (_e) {}
     }
 

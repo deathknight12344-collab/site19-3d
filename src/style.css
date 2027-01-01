@@ -2144,4 +2144,78 @@
       .re-mod-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
-
+    /* v12.5 Portable Herb Pouch, Jump Scare Toggle & Stage Tactical Rank Box (zero shadowBlur) */
+    .thumb-fab.herb-fab {
+      border-color: #4ade80;
+      background: linear-gradient(180deg, rgba(22, 101, 52, 0.88), rgba(6, 78, 59, 0.94));
+    }
+    .thumb-fab.herb-fab.empty {
+      opacity: 0.42;
+      border-color: #475569;
+      background: rgba(15, 23, 42, 0.72);
+    }
+    .thumb-fab.herb-fab.buff-active {
+      opacity: 0.98 !important;
+      border-color: #86efac;
+      background: linear-gradient(180deg, rgba(21, 128, 61, 0.95), rgba(5, 150, 105, 0.95));
+    }
+    .jumpscare-toggle-row {
+      margin-top: 2px;
+    }
+    .jumpscare-toggle-row .seg-btn {
+      flex: 1;
+      border-color: rgba(244, 63, 94, 0.65);
+    }
+    .jumpscare-toggle-row .seg-btn.selected {
+      border-color: #fb7185;
+      background: linear-gradient(180deg, rgba(136, 19, 55, 0.82), rgba(76, 5, 25, 0.90));
+      color: #ffe4e6;
+    }
+    .perk-rank-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      margin: 6px 0 8px;
+      border-radius: 10px;
+      border: 2px solid #38bdf8;
+      background: rgba(8, 17, 34, 0.92);
+    }
+    .perk-rank-box.hidden {
+      display: none !important;
+    }
+    .perk-rank-box.rank-S { border-color: #fde047; background: rgba(66, 32, 6, 0.88); }
+    .perk-rank-box.rank-A { border-color: #38bdf8; background: rgba(8, 47, 73, 0.88); }
+    .perk-rank-box.rank-B { border-color: #4ade80; background: rgba(6, 78, 59, 0.88); }
+    .perk-rank-box.rank-C { border-color: #f472b6; background: rgba(80, 7, 36, 0.88); }
+    .perk-rank-badge {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1.5px solid currentColor;
+    }
+    .perk-rank-badge.rank-S { color: #fde047; }
+    .perk-rank-badge.rank-A { color: #38bdf8; }
+    .perk-rank-badge.rank-B { color: #4ade80; }
+    .perk-rank-badge.rank-C { color: #f472b6; }
+    .perk-rank-body {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+    .perk-rank-stats {
+      font-size: 11px;
+      font-weight: 800;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+    .perk-rank-reward {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde047;
+      margin-top: 2px;
+    }
